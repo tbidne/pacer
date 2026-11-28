@@ -12,6 +12,7 @@ module Pacer.Data.Distance
     Miles,
 
     -- ** Functions
+    displayBuilderShort,
     liftDist,
     liftDist2,
     liftDistLeft2,
@@ -27,6 +28,7 @@ module Pacer.Data.Distance
     SomeDistance (..),
 
     -- ** Functions
+    applySomeDist,
     liftSomeDist,
     liftSomeDist2,
     liftSomeDistLeft2,
@@ -39,8 +41,9 @@ module Pacer.Data.Distance
   )
 where
 
+import Data.Text qualified as T
 import Pacer.Class.Parser (MParser, Parser (parser))
-import Pacer.Class.Units (singFactor)
+import Pacer.Class.Units (Units (normValue), singFactor)
 import Pacer.Data.Distance.Units
   ( ConvertDistance (ConvertedDistance, ToConstraints, convertDistance_),
     DistanceUnit (Kilometer, Meter, Mile),
@@ -212,6 +215,55 @@ liftDistLeft2 ::
   Distance d1 a
 liftDistLeft2 @d1 f x = f x . convertDistance_ @_ @d1
 
+-- | Examples. Tested via Pace display unit tests.
+--
+-- - km
+-- - 2km
+-- - 2.5km
+-- - 400m
+displayBuilderShort ::
+  forall d a.
+  ( AMonoid a,
+    Fromℤ a,
+    MetricSpace a,
+    Ord a,
+    Show a,
+    SingI d,
+    Toℝ a
+  ) =>
+  Distance d a ->
+  TextBuilderLinear
+displayBuilderShort dist@(MkDistance d) =
+  mconcat
+    [ xBuilder,
+      displayBuilder dunit
+    ]
+  where
+    dunit = distanceUnitOf dist
+    distNorm = MkDistance $ normValue dunit
+
+    xBuilder = case dunit of
+      -- Round meters to nearest int
+      Meter -> displayBuilder $ round @_ @Int xDouble
+      -- Km and Mi will drop the quantity if it is the norm (1). Otherwise
+      -- they drop tailing zeroes. No space between quantity and units.
+      Kilometer ->
+        if dist == distNorm
+          then mempty
+          else displayBuilder xDoubleTxt
+      Mile ->
+        if dist == distNorm
+          then mempty
+          else displayBuilder xDoubleTxt
+
+    xDouble = toℝ d
+
+    xDoubleTxt =
+      T.dropWhileEnd (\c -> c == '.' || c == '0')
+        . packText
+        . printf "%.2f"
+        $ xDouble
+
 -------------------------------------------------------------------------------
 --                                SomeDistance                               --
 -------------------------------------------------------------------------------
@@ -364,6 +416,12 @@ distanceParser = do
 -------------------------------------------------------------------------------
 --                                    Misc                                   --
 -------------------------------------------------------------------------------
+
+applySomeDist ::
+  (forall d. (SingI d) => Distance d a -> b) ->
+  SomeDistance a ->
+  b
+applySomeDist f (MkSomeDistance u dist) = withSingI u $ f dist
 
 liftSomeDist ::
   (Fromℤ a, Ord a, Semifield a, Show a) =>

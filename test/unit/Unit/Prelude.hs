@@ -73,7 +73,8 @@ import Pacer.Data.Distance
   )
 import Pacer.Data.Distance.Units (SDistanceUnit)
 import Pacer.Data.Duration (Duration (MkDuration))
-import Pacer.Data.Pace (Pace (MkPace), PaceDistF, SomePace (MkSomePace))
+import Pacer.Data.Pace (Pace, SomePace (MkSomePace))
+import Pacer.Data.Pace qualified as Pace
 import Pacer.Prelude as X hiding (IO)
 import System.FilePath (FilePath)
 import System.IO as X (IO)
@@ -218,10 +219,10 @@ mkSomeDistanceD s = MkSomeDistance s . mkDistanceD
 mkDurationD :: Double -> Duration Double
 mkDurationD = MkDuration . unsafePositive
 
-mkPaceD :: forall d. (PaceDistF d) => Double -> Pace d Double
-mkPaceD = MkPace . MkDuration . unsafePositive
+mkPaceD :: forall d. Double -> Pace d Double
+mkPaceD = Pace.fromDuration . MkDuration . unsafePositive
 
-mkSomePaceD :: forall d. (PaceDistF d) => SDistanceUnit d -> Double -> SomePace Double
+mkSomePaceD :: forall d. SDistanceUnit d -> Double -> SomePace Double
 mkSomePaceD s = MkSomePace s . mkPaceD
 
 testGoldenParamsOs :: GoldenParams -> TestTree

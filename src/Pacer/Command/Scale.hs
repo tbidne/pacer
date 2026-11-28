@@ -25,6 +25,7 @@ handle ::
     Field a,
     Fromℚ a,
     HasCallStack,
+    MetricSpace a,
     Ord a,
     Show a,
     Terminal :> es,
@@ -64,7 +65,7 @@ handle @es @a params = case params ^. #quantity of
           convFunction <- case params ^. #unit of
             Nothing -> pure $ id @(SomePace a)
             Just unit -> case unit of
-              Meter -> throwM PEx.CommandScalePaceMeters
+              Meter -> pure $ Dist.hideDistance . DistU.convertDistance Meter
               Kilometer -> pure $ Dist.hideDistance . DistU.convertDistance Kilometer
               Mile -> pure $ Dist.hideDistance . DistU.convertDistance Mile
 

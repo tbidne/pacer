@@ -69,7 +69,8 @@ import Pacer.Data.Distance.Units
   )
 import Pacer.Data.Distance.Units qualified as DistU
 import Pacer.Data.Duration (Duration (unDuration))
-import Pacer.Data.Pace (PaceDistF, SomePace (MkSomePace))
+import Pacer.Data.Pace (SomePace (MkSomePace))
+import Pacer.Data.Pace qualified as Pace
 import Pacer.Exception (CreateChartE (CreateChartFilterEmpty))
 import Pacer.Prelude
 import Pacer.Utils qualified as U
@@ -87,11 +88,14 @@ mkYJson dunit yVal yType yId =
   where
     mkYLabel :: YAxisType -> Text
     mkYLabel = \case
-      YAxisDistance -> dstTxt
+      YAxisDistance -> display dunit
       YAxisDuration -> "time"
-      YAxisPace -> "pace /" <> dstTxt
-      where
-        dstTxt = display dunit
+      -- See NOTE: [Chart Units]
+      YAxisPace ->
+        "pace /" <> case dunit of
+          Meter -> "400m"
+          Kilometer -> "km"
+          Mile -> "mi"
 
 -- | Data for a chart with a single Y axis.
 data ChartY = MkChartY
@@ -168,11 +172,6 @@ type AccY = NESeq (Tuple2 Timestamp Double)
 
 -- | Accumulator for chart with two Y axes.
 type AccY1 = NESeq (Tuple3 Timestamp Double Double)
-
-hasPace :: ChartData -> Bool
-hasPace (ChartDataY y) = y ^. #yType == YAxisPace
-hasPace (ChartDataY1 y) =
-  (y ^. #yType == YAxisPace) || (y ^. #y1Type == YAxisPace)
 
 -- | Turns a sequence of activities and a chart request into a chart.
 mkChartData ::
@@ -302,7 +301,6 @@ handleChartType @es @a mChartType someActivities = case mChartType of
 mkChartDataSets ::
   forall a es.
   ( Fromℤ a,
-    Logger :> es,
     Ord a,
     Semifield a,
     Show a,
@@ -323,16 +321,6 @@ mkChartDataSets @a finalDistUnit request activities@(MkSomeActivity sd _ :<|| _)
               yType = request ^. #yAxis
            in ChartDataY1 (MkChartY1 vals yType y1Type finalDistUnit)
 
-  -- Log a message if meters and pace were requested.
-  when (hasPace chartData && finalDistUnit == Meter) $ do
-    let msg =
-          mconcat
-            [ "Requested meters for chart '",
-              request ^. #title,
-              "', converting pace to km."
-            ]
-    $(Logger.logInfo) msg
-
   pure chartData
   where
     toAccY :: SomeActivity a -> AccY
@@ -349,7 +337,6 @@ mkChartDataSets @a finalDistUnit request activities@(MkSomeActivity sd _ :<|| _)
     toYHelper axisType (MkSomeActivity s r) = case axisType of
       YAxisDistance ->
         withSingI s $ case finalDistUnit of
-          -- See NOTE: [Chart Units]
           Meter -> toDistRaw (DistU.convertDistance Meter r)
           Kilometer -> toDistRaw (DistU.convertToKilometers r)
           Mile -> toDistRaw (DistU.convertDistance Mile r)
@@ -357,12 +344,16 @@ mkChartDataSets @a finalDistUnit request activities@(MkSomeActivity sd _ :<|| _)
       YAxisPace ->
         withSingI s $ case finalDistUnit of
           -- See NOTE: [Chart Units]
-          Meter -> toPaceRaw (DistU.convertToKilometers r)
+          Meter -> toPaceRaw (DistU.convertDistance Meter r)
           Kilometer -> toPaceRaw (DistU.convertToKilometers r)
           Mile -> toPaceRaw (DistU.convertDistance Mile r)
 
-    toPaceRaw :: (PaceDistF d) => Activity d a -> Double
-    toPaceRaw = toℝ . view (#unPace % #unDuration) . Activity.derivePace
+    toPaceRaw :: (SingI d) => Activity d a -> Double
+    toPaceRaw =
+      toℝ
+        . view (#unPace % _1 % #unDuration)
+        . Pace.normalize
+        . Activity.derivePace
 
     toDistRaw :: Activity d a -> Double
     toDistRaw = toℝ . view (#distance % #unDistance)
@@ -378,30 +369,10 @@ mkChartDataSets @a finalDistUnit request activities@(MkSomeActivity sd _ :<|| _)
 --   duration: <time>
 --   pace: m, km, mi
 --
--- However, we explicitly do not allow pace to be used with meters, so the
--- question of what to do if the user specifies 'meters' in a chart request
--- (charts[i].unit = "m") arises.
+-- The pace must be normalized, hence it is /400m, /km, or /mi.
 --
--- Previously, we converted both YAxisDistance and YAxisPace to km, so no
--- warnings/errors, but only km was allowed. We now decide to let distance
--- respect meters, though pace is still converted. We do this for several
--- reasons:
---
--- - In general, we should respect the user's choice when we can, and meters
---   are perfectly sensible for some distances (e.g. track events).
---
--- - We should allow graphing distance by meters and pace by km, but there is
---   only one distance unit in chart-requests at the moment, so pace cannot
---   then error.
---
--- - If we ever add something like elevation, meters makes sense there as
---   well.
---
--- Hence we log a message for conversions, but otherwise respect the choice.
--- This raises the possibility of specifying multiple units e.g.
--- distance_unit and pace_unit, because as of now we cannot have
--- distance in meters and pace in miles, which is also reasonable. But that
--- is a low priority.
+-- It would be nice to allow for multiple units e.g. distance_unit and
+-- pace_unit. But that is a low priority.
 
 -- | A moving window has the group representative be the median element.
 smoothWindow ::

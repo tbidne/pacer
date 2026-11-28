@@ -28,19 +28,15 @@ import Pacer.Data.Distance
     HasDistance (hideDistance),
     SomeDistance (MkSomeDistance),
   )
-import Pacer.Data.Distance.Units
-  ( DistanceUnit (Kilometer, Meter, Mile),
-    SDistanceUnit (SKilometer, SMeter, SMile),
-  )
+import Pacer.Data.Distance.Units (DistanceUnit (Kilometer, Meter, Mile))
 import Pacer.Data.Distance.Units qualified as DistU
 import Pacer.Data.Duration (Duration (MkDuration))
 import Pacer.Data.Duration qualified as Duration
 import Pacer.Data.Pace
   ( Pace (MkPace),
-    PaceDistF,
     SomePace (MkSomePace),
-    mkPace,
   )
+import Pacer.Data.Pace qualified as Pace
 import Pacer.Exception qualified as PEx
 import Pacer.Prelude
 
@@ -50,6 +46,7 @@ handle ::
   ( Display a,
     Fromℤ a,
     HasCallStack,
+    MetricSpace a,
     Ord a,
     Semifield a,
     Show a,
@@ -81,13 +78,8 @@ handle @es @a params = case params ^. #quantity of
       let duration = case paceOptUnits of
             Left pace -> deriveSomeDuration dist pace
             Right paceDuration -> case dist of
-              MkSomeDistance sdist distx ->
-                case sdist of
-                  SMeter ->
-                    let disty = DistU.convertDistance Kilometer distx
-                     in deriveDuration disty (MkPace @Kilometer paceDuration)
-                  SKilometer -> deriveDuration distx (MkPace paceDuration)
-                  SMile -> deriveDuration distx (MkPace paceDuration)
+              MkSomeDistance _ distx ->
+                deriveDuration distx (Pace.fromDuration paceDuration)
       handleDisplay duration
 
     handlePace :: Duration a -> SomeDistance a -> Eff es Unit
@@ -96,7 +88,7 @@ handle @es @a params = case params ^. #quantity of
       case params ^. #unit of
         Nothing -> handleDisplay pace
         Just unit -> case unit of
-          Meter -> throwM PEx.CommandDerivePaceMeters
+          Meter -> handleDisplay $ DistU.convertDistance Meter pace
           Kilometer -> handleDisplay $ DistU.convertDistance Kilometer pace
           Mile -> handleDisplay $ DistU.convertDistance Mile pace
 
@@ -106,8 +98,12 @@ handle @es @a params = case params ^. #quantity of
 -- | Given a distance and a duration, derives the pace.
 derivePace ::
   forall d a.
-  ( MGroup a,
-    PaceDistF d
+  ( AMonoid a,
+    Fromℤ a,
+    MGroup a,
+    Ord a,
+    Show a,
+    SingI d
   ) =>
   -- | Distance.
   Distance d a ->
@@ -115,8 +111,7 @@ derivePace ::
   Duration a ->
   -- | Pace.
   Pace d a
-derivePace distance duration =
-  mkPace $ duration .% distance ^. #unDistance
+derivePace distance duration = Pace.normalize $ Pace.mkPace duration distance
 
 -- | Given an existentially-quantified distance and a duration, derives
 -- the pace.
@@ -130,25 +125,21 @@ deriveSomePace ::
   -- | Pace.
   SomePace a
 deriveSomePace (MkSomeDistance sdist distance) duration =
-  case sdist of
-    SMeter ->
-      let distanceKm = DistU.convertToKilometers distance
-       in hideDistance $ derivePace distanceKm duration
-    SKilometer ->
-      hideDistance $ derivePace distance duration
-    SMile ->
-      hideDistance $ derivePace distance duration
+  withSingI sdist
+    $ hideDistance
+    $ derivePace distance duration
 
 -- | Given a distance and pace, derives the duration.
 deriveDuration ::
-  (MSemigroup a) =>
+  (MGroup a) =>
   -- | Distance.
   Distance d a ->
   -- | Pace.
   Pace d a ->
   -- | Duration.
   Duration a
-deriveDuration distance = (.* distance ^. #unDistance) . view #unPace
+deriveDuration dist (MkPace paceDur paceDist) =
+  (paceDur .* (dist ^. #unDistance)) .% (paceDist ^. #unDistance)
 
 -- | Given existentially-quantified distance and pace, derives the duration.
 -- Different distance units are converted.
@@ -184,12 +175,11 @@ deriveDistance ::
   Pace d a ->
   -- | Distance.
   Distance d a
-deriveDistance @_ @a duration (MkPace (MkDuration paceDuration)) =
-  MkDistance $ scaleDuration duration
+deriveDistance duration (MkPace (MkDuration paceDuration) paceDist) =
+  MkDistance dist
   where
-    -- monomorphic on Second so that we have to use toSeconds
-    scaleDuration :: Duration a -> Positive a
-    scaleDuration = view #unDuration . (.% paceDuration)
+    paceFactor = duration ^. #unDuration .%. paceDuration
+    dist = paceFactor .*. paceDist ^. #unDistance
 
 -- | Given a duration and existentially-quantified pace, derives the
 -- distance.

@@ -5,17 +5,7 @@ module Unit.Pacer.Command.Derive
 where
 
 import Pacer.Command.Derive qualified as Derive
-import Pacer.Data.Distance
-  ( SomeDistance (MkSomeDistance),
-  )
-import Pacer.Data.Distance.Units
-  ( DistanceUnit (Kilometer),
-    SDistanceUnit
-      ( SKilometer,
-        SMeter
-      ),
-  )
-import Pacer.Data.Distance.Units qualified as DistU
+import Pacer.Data.Distance (SomeDistance)
 import Pacer.Data.Duration (Duration)
 import Pacer.Data.Pace (SomePace)
 import Unit.Pacer.Data.Distance qualified as Unit.Distance
@@ -45,20 +35,9 @@ testDeriveDistance =
       let pace :: SomePace Double
           pace = parseOrDie paceTxt
 
-          -- When calculating distance, pace must be given units, and the
-          -- only allowed units are kilometers or miles. Hence, while one of
-          -- our arguments in quantities may be given in meters (for other
-          -- testing), here it must be km. We therefore convert meters to
-          -- kilometers.
           distOut = parseOrDie @(SomeDistance Double) distTxt
-          distOut' = case distOut of
-            MkSomeDistance s dist -> case s of
-              SMeter ->
-                MkSomeDistance SKilometer
-                  $ DistU.convertDistance Kilometer dist
-              _ -> MkSomeDistance s dist
 
-          distDispTxt = display distOut'
+          distDispTxt = display distOut
 
           tSec = parseOrDie @(Duration Double) durationTxt
 
@@ -158,11 +137,11 @@ quantities :: List (Tuple3 Text Text Text)
 quantities =
   [ ("4m50s /km", "42.20 km", "3h23m58s"),
     ("5m00s /km", "42.20 km", "3h31m00s"),
-    ("5m00s /km", "42190 m", "3h30m57s"),
+    ("2m /400m", "42190 m", "3h30m57s"),
     ("8m03s /mi", "26.21 mi", "3h30m59s"),
     ("5m30s /km", "42.19 km", "3h52m03s"),
     ("4m30s /km", "21.10 km", "1h34m57s"),
-    ("4m30s /km", "21100 m", "1h34m57s"),
+    ("1m48s /400m", "21100 m", "1h34m57s"),
     ("4m45s /km", "21.10 km", "1h40m14s"),
     ("7m39s /mi", "13.10 mi", "1h40m13s"),
     ("5m00s /km", "21.10 km", "1h45m30s")

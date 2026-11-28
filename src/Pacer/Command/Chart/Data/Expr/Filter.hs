@@ -48,6 +48,7 @@ instance
   ( AMonoid a,
     Display a,
     Fromℤ a,
+    MetricSpace a,
     MSemigroup a,
     Ord a,
     Show a,

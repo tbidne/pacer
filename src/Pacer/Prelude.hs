@@ -468,6 +468,8 @@ import Optics.Core as X
     (%?),
     (^.),
     (^?),
+    _1,
+    _2,
     _Just,
     _Nothing,
   )

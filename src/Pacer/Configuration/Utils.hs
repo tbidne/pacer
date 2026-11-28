@@ -48,6 +48,7 @@ import Pacer.Class.Parser qualified as P
 import Pacer.Data.Distance (DistanceUnit, SomeDistance)
 import Pacer.Data.Duration (Duration)
 import Pacer.Data.Pace (SomePace)
+import Pacer.Data.Pace qualified as Pace
 import Pacer.Prelude
 
 -- | Represents the pace. For some conversions, the units are optional,
@@ -71,6 +72,7 @@ paceOptUnitsParserHelp ::
   forall a.
   ( Fromℚ a,
     Ord a,
+    P.Parser a,
     Semifield a,
     Show a
   ) =>
@@ -93,7 +95,8 @@ paceOptUnitsParserHelp @a helpTxt =
         Ok duration -> pure $ Right duration
         Err err1 -> do
           case P.parseAll s of
-            Ok pace -> pure $ Left pace
+            -- See NOTE: [Normalizing Pace input]
+            Ok pace -> pure $ Left $ Pace.liftSomePace Pace.normalize pace
             Err err2 ->
               fail
                 $ mconcat
@@ -164,6 +167,8 @@ ddpArgsParser paceOptUnitsHelp = do
         mSomeDistance
       }
 
+-- REVIEW: Now that we allow paces to include denominators other than 1,
+-- should we also allow quantities here i.e. change to Distance?
 distanceUnitParser :: Parser DistanceUnit
 distanceUnitParser =
   OA.option
@@ -221,13 +226,14 @@ somePaceParser ::
   forall a.
   ( Fromℚ a,
     Ord a,
+    P.Parser a,
     Semifield a,
     Show a
   ) =>
   Parser (SomePace a)
 somePaceParser =
   OA.option
-    readParseable
+    readSomePace
     ( mconcat
         [ OA.long "pace",
           OA.metavar "TIME_STR (/UNIT)",
@@ -256,6 +262,19 @@ readPath pathParser = do
 
 -- In general, we want parseAll when parsing CLI args since we want any extra
 -- characters to cause a parse failure.
+
+-- NOTE: [Normalizing Pace input]
+--
+-- All Pace inputs should be normalized.
+readSomePace ::
+  ( Fromℚ a,
+    Ord a,
+    P.Parser a,
+    Semifield a,
+    Show a
+  ) =>
+  ReadM (SomePace a)
+readSomePace = Pace.liftSomePace Pace.normalize <$> readParseable
 
 readParseable :: (P.Parser a) => ReadM a
 readParseable =

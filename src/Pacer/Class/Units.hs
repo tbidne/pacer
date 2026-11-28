@@ -25,6 +25,8 @@ class Units a where
   -- @
   baseFactor :: (Fromℤ b) => a -> b
 
+  normValue :: (Fromℤ b) => a -> b
+
 -- | Retrieves the 'baseFactor' from the singleton witness.
 singFactor ::
   forall k (a :: k) b.

@@ -32,7 +32,7 @@ Pacer defines several quantities that require the user to specify the units. We 
 
 - **duration:** "time strings" like `1h2m3s` for `1 hour, 2 minutes, and 3 seconds`. Each component is optional e.g. `1h3s` or `2m`.
 
-- **pace:** `<duration> /<distance>` e.g. `5m30s /km`. Note that `meters` are not allowed with paces; only `kilometers` or `miles`. In cases where the context is clear, the trailing unit is not required. Also note that because paces are always given in terms of `1 km` or `1 mi`, the full versions are *singular*, not plural e.g. `4m /kilometer`.
+- **pace:** `<duration> /<distance>` e.g. `5m30s /km`, `90s /400m`. In cases where the context is clear, the trailing unit is not required.
 
 Parsing is designed to be moderately flexible, so numeric values can optionally be separated from the units by whitespace (quotes are then required) e.g. `'4 km'` or `4km`.
 
@@ -50,8 +50,10 @@ Parsing is designed to be moderately flexible, so numeric values can optionally 
 --duration 4m30s
 --duration 300s
 
+--pace 1m20s/400m
 --pace '4m20s /km'
 --pace 5m/mi
+--pace 10m/2mi
 
 # Pace unit can be omitted when it can be inferred from context e.g. no need
 # to specify 'km' twice here:
@@ -106,11 +108,7 @@ minutes : digits 'm'
 seconds : digits 's'
 
 ; Pace is a number followed by the unit.
-pace
-  : numeric '/km'
-  | numeric '/kilometer'
-  | numeric '/mi'
-  | numeric '/mile'
+pace : numeric '/' [digits] distance-unit
 
 numeric
   : digits

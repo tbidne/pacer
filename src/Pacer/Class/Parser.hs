@@ -32,6 +32,9 @@ module Pacer.Class.Parser
     prefix,
     binary,
 
+    -- * Combinators
+    optionalTry,
+
     -- * Comment stripping
     stripComments,
 
@@ -471,3 +474,8 @@ fslashW8 = i2w8 $ Ch.ord '/'
 
 i2w8 :: Int -> Word8
 i2w8 = fromIntegral
+
+-- | Optional + try i.e. returns Just iff the parser succeeds, otherwise
+-- backtracks.
+optionalTry :: MParser a -> MParser (Maybe a)
+optionalTry = MP.optional . MP.try

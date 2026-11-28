@@ -113,19 +113,12 @@ testChartUnitMeters getTestDir = testGoldenParams getTestDir params
               "--build-dir",
               buildDir p
             ],
-          outFileName =
-            GoldenOutputFileAssertLogs
-              [ospPathSep|build/charts.json|]
-              checkLog,
+          outFileName = GoldenOutputFile [ospPathSep|build/charts.json|],
           testDesc = "Chart unit meters",
           testName = [osp|testChartUnitMeters|]
         }
     buildDir p = unsafeDecode $ p </> [osp|build|]
     dataDir = unsafeDecode [ospPathSep|test/functional/data/testChartUnitMeters|]
-
-    checkLog =
-      T.isInfixOf
-        "Requested meters for chart 'Runs in m', converting pace to km."
 
 testFilter :: IO OsPath -> TestTree
 testFilter = testChart "Filter example" [osp|testFilter|]

@@ -1,34 +1,32 @@
 {-# LANGUAGE AllowAmbiguousTypes #-}
+{-# LANGUAGE TemplateHaskell #-}
 {-# LANGUAGE UndecidableInstances #-}
 
 module Pacer.Data.Pace
   ( -- * Pace
     Pace (..),
-    PaceDistF,
 
     -- ** Creation
     mkPace,
+    fromDuration,
 
     -- ** Elimination
     unPace,
 
+    -- ** Functions
+    normalize,
+
     -- * SomePace
     SomePace (..),
-
-    -- ** Creation
-    mkSomePace,
-
-    -- ** Elimination
-    unSomePace,
+    applySomePace,
+    applySomePace2,
+    liftSomePace,
   )
 where
 
-import GHC.TypeError (Unsatisfiable)
-import GHC.TypeError qualified as TE
-import GHC.TypeLits (symbolVal)
 import Pacer.Class.Parser (Parser (parser))
 import Pacer.Class.Parser qualified as P
-import Pacer.Class.Units (singFactor)
+import Pacer.Class.Units (normValue, singFactor)
 import Pacer.Data.Distance
   ( Distance (MkDistance),
     DistanceUnit (Kilometer, Meter, Mile),
@@ -39,77 +37,73 @@ import Pacer.Data.Distance
         distanceUnitOf,
         hideDistance
       ),
-    SomeDistance,
+    SomeDistance (MkSomeDistance),
+    displayBuilderShort,
   )
 import Pacer.Data.Distance.Units
   ( ConvertDistance (ConvertedDistance, convertDistance_),
-    SDistanceUnit (SKilometer, SMile),
+    SDistanceUnit (SKilometer, SMeter, SMile),
   )
 import Pacer.Data.Distance.Units qualified as DistU
 import Pacer.Data.Duration (Duration (MkDuration))
 import Pacer.Prelude
-import Pacer.Utils qualified as Utils
 import Text.Megaparsec.Char qualified as MPC
 
 -------------------------------------------------------------------------------
 --                                    Pace                                   --
 -------------------------------------------------------------------------------
 
--- | Represents a duration per distance e.g. 4'30" per kilometer. We only
--- allow the distance to be kilometers or miles. Meters are disallowed as
--- they chance for mistakes are high (i.e. almost all paces per meter are
--- zero since they are so low).
+-- | Represents a duration per distance e.g. 4'30" per kilometer.
 type Pace :: DistanceUnit -> Type -> Type
-data Pace d a where
-  MkPace :: (PaceDistF d) => Duration a -> Pace d a
+data Pace d a = MkPace
+  { duration :: Duration a,
+    distance :: Distance d a
+  }
+
+makeFieldLabelsNoPrefix ''Pace
 
 -------------------------------------------------------------------------------
 --                                Base Classes                               --
 -------------------------------------------------------------------------------
 
 instance (NFData a) => NFData (Pace d a) where
-  rnf (MkPace d) = d `deepseq` ()
+  rnf (MkPace t d) = t `deepseq` d `deepseq` ()
 
 -- Getter just so we do not have to add PaceDistF to a bunch of functions that
 -- only require elimination.
 instance
   ( k ~ A_Getter,
-    x ~ Duration a,
-    y ~ Duration a
+    x ~ Tuple2 (Duration a) (Distance d a),
+    y ~ Tuple2 (Duration a) (Distance d a)
   ) =>
   LabelOptic "unPace" k (Pace d a) (Pace d a) x y
   where
   labelOptic = to unPace
 
--- NOTE:
---
--- - Duration is monomorphized to Second. There is no technical requirement
---   for this (indeed, a previous iteration had the type param exposed).
---   But this is both simpler internally and, more importantly, there does
---   not appear to be any reason why we would want to support time units.
-
-type PaceDistF :: DistanceUnit -> Constraint
-type family PaceDistF d where
-  PaceDistF Meter = Unsatisfiable (TE.Text Utils.PaceMetersErrMsg)
-  PaceDistF Kilometer = CUnit
-  PaceDistF Mile = CUnit
+-- NOTE: Eq normalizes. This is not technically necessary, as we do not seem
+-- to rely on equality anywhere (or at least there are no tests, that do).
+-- That said, it is safer and almost certainly the right thing to do.
 
 instance
-  ( Eq a,
+  ( AMonoid a,
     Fromℤ a,
     MetricSpace a,
     MGroup a,
+    Ord a,
+    Show a,
     SingI d
   ) =>
   Eq (Pace d a)
   where
-  x == y = x ^. #unPace == y ^. #unPace
+  x == y = normalize x ^. #unPace == normalize y ^. #unPace
 
 instance
-  ( Fromℤ a,
+  ( AMonoid a,
+    Fromℤ a,
     MetricSpace a,
     MGroup a,
     Ord a,
+    Show a,
     SingI d
   ) =>
   Ord (Pace d a)
@@ -118,45 +112,45 @@ instance
 
 instance (Show a, SingI d) => Show (Pace d a) where
   showsPrec :: forall e. (SingI e) => Int -> Pace e a -> String -> String
-  showsPrec @e i (MkPace p) =
+  showsPrec i (MkPace t d) =
     showParen
       (i >= 11)
       ( showString "MkPace "
-          . showsPrec 11 p
+          . showsPrec 11 t
           . showSpace
           . showsPrec 11 d
       )
-    where
-      d = fromSingI @_ @e
 
 instance
-  ( Display a,
+  ( AMonoid a,
+    Display a,
     Fromℤ a,
+    MetricSpace a,
     MSemigroup a,
+    Ord a,
+    Show a,
     SingI d,
     Toℚ a
   ) =>
   Display (Pace d a)
   where
   displayBuilder :: forall e. (SingI e) => Pace e a -> TextBuilderLinear
-  displayBuilder @e (MkPace x) =
+  displayBuilder (MkPace t dist) =
     mconcat
-      [ displayBuilder x,
+      [ displayBuilder t,
         " /",
-        displayBuilder d
+        displayBuilderShort dist
       ]
-    where
-      d = fromSingI @_ @e
 
 -------------------------------------------------------------------------------
 --                                   Algebra                                 --
 -------------------------------------------------------------------------------
 
 instance (MSemigroup a) => MSemiSpace (Pace d a) (Positive a) where
-  MkPace x .* k = MkPace (x .* k)
+  MkPace t d .* k = MkPace (t .* k) d
 
 instance (MGroup a) => MSpace (Pace d a) (Positive a) where
-  MkPace x .% k = MkPace (x .% k)
+  MkPace t d .% k = MkPace (t .% k) d
 
 -------------------------------------------------------------------------------
 --                                    Units                                  --
@@ -165,7 +159,6 @@ instance (MGroup a) => MSpace (Pace d a) (Positive a) where
 instance
   ( Fromℤ a,
     Ord a,
-    PaceDistF d,
     Semifield a,
     Show a,
     SingI d
@@ -173,17 +166,44 @@ instance
   ConvertDistance (Pace d a)
   where
   type ConvertedDistance (Pace d a) e = Pace e a
-  type ToConstraints (Pace d a) e = PaceDistF e
+  type ToConstraints (Pace d a) _ = CUnit
 
-  convertDistance_ :: forall d1 d2. (PaceDistF d2, SingI d1, SingI d2) => Pace d1 a -> Pace d2 a
-  -- Note this is backwards from distance (.% fromBase) . (.* toBase) because
-  -- our units are a divisor, not a multiplier (i.e. 4 /km vs. 4 km).
-  convertDistance_ @d1 @d2 = MkPace . (.* fromBase) . (.% toBase) . view #unPace
+  -- Say we have p1 := 10min/2mi, and we want meters. Then our base conversion
+  -- factor is
+  --
+  --   unitFactor := 1 mi / 1_609 m
+  --
+  -- Hence the converted value is
+  --
+  --   p2 := (600s / 2mi) * unitFactor
+  --      == 0.18645...
+  --
+  -- Then normalize to /400m, so
+  --
+  --  p2_norm := p2 * 400
+  --          == 75s
+  --
+  -- We finish with 1m15s/400m.
+  --
+  -- Note that since the user only chooses the output /unit/, not the quantity,
+  -- our only sensible choice is to normalize the output.
+  convertDistance_ :: forall d1 d2. (SingI d1, SingI d2) => Pace d1 a -> Pace d2 a
+  convertDistance_ @d1 @d2 (MkPace (MkDuration t1) (MkDistance d1)) =
+    MkPace
+      (MkDuration t2)
+      (MkDistance d2Norm)
     where
-      toBase = singFactor @_ @d1
-      fromBase = singFactor @_ @d2
+      d2Val = fromSingI @_ @d2
+      d2Norm = normValue d2Val
 
-instance (MMonoid a, PaceDistF d, SingI d) => HasDistance (Pace d a) where
+      t2 = ((t1 .%. d1) .*. unitFactor) .*. d2Norm
+
+      unitFactor = toBase .%. fromBase
+
+      fromBase = singFactor @_ @d1
+      toBase = singFactor @_ @d2
+
+instance (MMonoid a, SingI d) => HasDistance (Pace d a) where
   type DistanceVal (Pace d a) = Distance d a
   type HideDistance (Pace d a) = SomePace a
 
@@ -192,7 +212,7 @@ instance (MMonoid a, PaceDistF d, SingI d) => HasDistance (Pace d a) where
 
   distanceOf _ = MkDistance one
 
-  hideDistance :: forall e. (PaceDistF e, SingI e) => Pace e a -> SomePace a
+  hideDistance :: forall e. (SingI e) => Pace e a -> SomePace a
   hideDistance @e = MkSomePace (sing @e)
 
 -------------------------------------------------------------------------------
@@ -212,24 +232,46 @@ instance
   ( AMonoid a,
     Fromℤ a,
     Ord a,
-    PaceDistF d,
     Show a
   ) =>
   Parser (Pace d a)
   where
-  parser = MkPace <$> parser
+  parser = MkPace <$> parser <*> pure (MkDistance $ fromℤ 1)
 
 -------------------------------------------------------------------------------
 --                                    Misc                                   --
 -------------------------------------------------------------------------------
 
--- | Creates a pace from a duration.
-mkPace :: (PaceDistF d) => Duration a -> Pace d a
+normalize ::
+  ( AMonoid a,
+    Fromℤ a,
+    Ord a,
+    MGroup a,
+    SingI d,
+    Show a
+  ) =>
+  Pace d a ->
+  Pace d a
+normalize (MkPace t d) =
+  MkPace
+    (t .* k)
+    (MkDistance dNorm)
+  where
+    dNorm = normValue $ distanceUnitOf d
+
+    k = dNorm .%. d ^. #unDistance
+
+-- | Creates a pace from a duration and distance.
+mkPace :: Duration a -> Distance d a -> Pace d a
 mkPace = MkPace
 
+-- | Creates a pace from a duration.
+fromDuration :: forall d a. (AMonoid a, Fromℤ a, Ord a, Show a) => Duration a -> Pace d a
+fromDuration dur = mkPace dur (MkDistance $ fromℤ 1)
+
 -- | Eliminates a pace to the underlying duration.
-unPace :: Pace d a -> Duration a
-unPace (MkPace d) = d
+unPace :: Pace d a -> Tuple2 (Duration a) (Distance d a)
+unPace (MkPace t d) = (t, d)
 
 -------------------------------------------------------------------------------
 --                                  SomePace                                 --
@@ -238,7 +280,7 @@ unPace (MkPace d) = d
 -- | Pace, existentially quantifying the distance unit.
 type SomePace :: Type -> Type
 data SomePace a where
-  MkSomePace :: (PaceDistF d) => Sing d -> Pace d a -> SomePace a
+  MkSomePace :: Sing d -> Pace d a -> SomePace a
 
 -------------------------------------------------------------------------------
 --                                Base Classes                               --
@@ -270,9 +312,6 @@ instance
   where
   (<=) = applySomePace2 (<=)
 
-instance HasField "unSomePace" (SomePace a) (Duration a) where
-  getField = unSomePace
-
 instance (Show a) => Show (SomePace a) where
   showsPrec i (MkSomePace s x) =
     showParen
@@ -284,9 +323,13 @@ instance (Show a) => Show (SomePace a) where
       )
 
 instance
-  ( Display a,
+  ( AMonoid a,
+    Display a,
     Fromℤ a,
+    MetricSpace a,
     MSemigroup a,
+    Ord a,
+    Show a,
     Toℚ a
   ) =>
   Display (SomePace a)
@@ -316,9 +359,9 @@ instance
   ConvertDistance (SomePace a)
   where
   type ConvertedDistance (SomePace a) e = Pace e a
-  type ToConstraints (SomePace a) e = PaceDistF e
+  type ToConstraints (SomePace a) _ = CUnit
 
-  convertDistance_ :: (PaceDistF e, SingI e) => SomePace a -> Pace e a
+  convertDistance_ :: (SingI e) => SomePace a -> Pace e a
   convertDistance_ (MkSomePace s p) = withSingI s $ convertDistance_ p
 
 instance (MMonoid a) => HasDistance (SomePace a) where
@@ -342,47 +385,45 @@ instance (MMonoid a) => HasDistance (SomePace a) where
 -- See NOTE: [Pace Parsing]
 
 instance
-  (AMonoid a, Fromℤ a, Ord a, Show a) =>
+  (AMonoid a, Fromℚ a, Ord a, Parser a, Show a) =>
   Parser (SomePace a)
   where
-  parser :: forall b. (AMonoid b, Fromℤ b, Ord b, Show b) => P.MParser (SomePace b)
+  parser :: forall b. (AMonoid b, Fromℚ b, Ord b, Parser b, Show b) => P.MParser (SomePace b)
   parser @b = do
-    MkDuration x <- parser @(Duration b)
+    dur <- parser @(Duration b)
     MPC.space
     MPC.char '/'
 
-    -- We do not use DistanceUnit's built-in parsing because we want the
-    -- long units here (kilometer and mile) to be __singular__, not plural.
-    eDUnit <-
-      asum
-        [ P.string "meters" $> Left "meters",
-          P.string "km" $> Right Kilometer,
-          P.string "kilometers" $> Left "kilometers",
-          P.string "kilometer" $> Right Kilometer,
-          P.string "miles" $> Left "miles",
-          P.string "mile" $> Right Mile,
-          P.string "mi" $> Right Mile,
-          P.char 'm' $> Right Meter
-        ]
+    -- Parser either a distance ('4 km') or unit ('km')
+    parseDistance dur <|> parseDistanceUnit dur
+    where
+      parseDistance dur = do
+        sd@(MkSomeDistance _ (MkDistance d)) <- parser @(SomeDistance b)
+        let dunit = distanceUnitOf sd
 
-    case eDUnit of
-      Left "meters" -> fail $ symbolVal (Proxy @Utils.PaceMetersErrMsg)
-      Left d -> fail $ "Pace unit " ++ d ++ " should be singular"
-      Right Meter -> fail $ symbolVal (Proxy @Utils.PaceMetersErrMsg)
-      Right Kilometer -> pure $ MkSomePace SKilometer $ MkPace (MkDuration x)
-      Right Mile -> pure $ MkSomePace SMile $ MkPace (MkDuration x)
+        pure $ mkSomePace dur dunit d
+
+      parseDistanceUnit dur = do
+        dunit <- parser @DistanceUnit
+        let d = fromℤ 1
+
+        pure $ mkSomePace dur dunit d
+
+      mkSomePace dur dunit d =
+        case dunit of
+          Meter -> MkSomePace SMeter (MkPace dur (MkDistance d))
+          Kilometer -> MkSomePace SKilometer (MkPace dur (MkDistance d))
+          Mile -> MkSomePace SMile (MkPace dur (MkDistance d))
 
 -------------------------------------------------------------------------------
 --                                    Misc                                   --
 -------------------------------------------------------------------------------
 
--- | Exposes the underlying duration.
-unSomePace :: SomePace a -> Duration a
-unSomePace (MkSomePace _ (MkPace x)) = x
-
--- | Hides the distance.
-mkSomePace :: forall d a. (PaceDistF d, SingI d) => Pace d a -> SomePace a
-mkSomePace @d = MkSomePace (sing @d)
+applySomePace ::
+  (forall d. (SingI d) => Pace d a -> r) ->
+  SomePace a ->
+  r
+applySomePace f (MkSomePace u p) = withSingI u f p
 
 applySomePace2 ::
   (Fromℤ a, Ord a, Semifield a, Show a) =>
@@ -392,3 +433,9 @@ applySomePace2 ::
   r
 applySomePace2 f p1 p2 =
   DistU.convertToKilometers p1 `f` DistU.convertToKilometers p2
+
+liftSomePace ::
+  (forall d. (SingI d) => Pace d a -> Pace d a) ->
+  SomePace a ->
+  SomePace a
+liftSomePace f (MkSomePace u p) = withSingI u $ MkSomePace u $ f p

@@ -75,11 +75,10 @@ import Pacer.Data.Distance
   )
 import Pacer.Data.Distance.Units
   ( ConvertDistance (ConvertedDistance, convertDistance_),
-    SDistanceUnit (SKilometer, SMeter, SMile),
   )
 import Pacer.Data.Distance.Units qualified as DistU
 import Pacer.Data.Duration (Duration (unDuration))
-import Pacer.Data.Pace (Pace, PaceDistF, SomePace)
+import Pacer.Data.Pace (Pace, SomePace)
 import Pacer.Prelude
 import Pacer.Utils qualified as Utils
 import Pacer.Utils.Json
@@ -171,8 +170,12 @@ instance (SingI dist) => HasDistance (Activity dist a) where
 
 -- | Derives the pace from a activity.
 derivePace ::
-  ( MGroup a,
-    PaceDistF d
+  ( AMonoid a,
+    Fromℤ a,
+    MGroup a,
+    Ord a,
+    Show a,
+    SingI d
   ) =>
   Activity d a ->
   Pace d a
@@ -855,10 +858,7 @@ deriveSomePace ::
   ) =>
   SomeActivity a ->
   SomePace a
-deriveSomePace (MkSomeActivity sr r) = case sr of
-  SMeter -> hideDistance $ derivePace (DistU.convertToKilometers r)
-  SKilometer -> hideDistance $ derivePace r
-  SMile -> hideDistance $ derivePace r
+deriveSomePace (MkSomeActivity sr r) = withSingI sr $ hideDistance $ derivePace r
 
 applySomeActivity2 ::
   (Fromℤ a, Ord a, Semifield a, Show a) =>

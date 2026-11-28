@@ -21,9 +21,7 @@ import Data.Foldable qualified as F
 import Data.List qualified as L
 import Data.Set (Set)
 import FileSystem.OsPath (decodeLenient)
-import GHC.TypeLits (symbolVal)
 import Pacer.Prelude
-import Pacer.Utils qualified as Utils
 import Pacer.Utils.Show qualified as Utils.Show
 
 -- | Exception for CLI scale command.
@@ -32,15 +30,12 @@ data CommandConvertE
     CommandConvertArgs0
   | -- | Wanted 1 quantity, received 2.
     CommandConvertArgs2
-  | -- | Error for converting pace with out unit in meters, not allowed.
-    CommandConvertPaceMeters
   deriving stock (Show)
 
 instance Exception CommandConvertE where
   displayException = \case
     CommandConvertArgs0 -> argsErr "0"
     CommandConvertArgs2 -> argsErr "2"
-    CommandConvertPaceMeters -> symbolVal (Proxy @Utils.PaceMetersErrMsg)
     where
       argsErr i =
         "Convert requires exactly 1 quantity, received "
@@ -59,8 +54,6 @@ data CommandDeriveE
     CommandDeriveDurationUnit
   | -- | Deriving distance requires pace with units.
     CommandDeriveNoPaceUnit
-  | -- | Error for deriving pace with out unit in meters, not allowed.
-    CommandDerivePaceMeters
   deriving stock (Show)
 
 instance Exception CommandDeriveE where
@@ -70,7 +63,6 @@ instance Exception CommandDeriveE where
     CommandDeriveArgs3 -> argsErr "3"
     CommandDeriveDurationUnit -> "--unit is not used when deriving duration."
     CommandDeriveNoPaceUnit -> "Deriving distance requires that pace has units."
-    CommandDerivePaceMeters -> symbolVal (Proxy @Utils.PaceMetersErrMsg)
     where
       argsErr i =
         "Derive requires exactly 2 quantities, received "
@@ -89,8 +81,6 @@ data CommandScaleE
     CommandScaleDurationUnit
   | -- | Factor is required.
     CommandScaleFactorRequired
-  | -- | Error for scaling pace with out unit in meters, not allowed.
-    CommandScalePaceMeters
   | -- | Error for scaling pace with out unit when original unit not given,
     -- nonsensical. The text arg is the original pace without units, so we
     -- can produce an example of correct usage.
@@ -104,7 +94,6 @@ instance Exception CommandScaleE where
     CommandScaleArgs3 -> argsErr "3"
     CommandScaleDurationUnit -> "--unit is not used when scaling duration."
     CommandScaleFactorRequired -> "--factor is required for --distance and --duration."
-    CommandScalePaceMeters -> symbolVal (Proxy @Utils.PaceMetersErrMsg)
     CommandScalePaceUnitNoUnit example ->
       mconcat
         [ "Scaling pace with --unit requires that the original units are ",
@@ -185,7 +174,7 @@ instance Exception ChartFileMissingE where
 data GarminE
   = -- | Error decoding a garmin file.
     GarminDecode String
-  | -- | Error for specifing garmin unit as meters.
+  | -- | Error for specifying garmin unit as meters.
     GarminMeters
   | -- | Generic garmin error.
     GarminOther String
