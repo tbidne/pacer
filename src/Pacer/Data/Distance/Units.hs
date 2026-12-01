@@ -15,7 +15,7 @@ module Pacer.Data.Distance.Units
     ConvertDistance (..),
     convertDistance,
     convertToMeters,
-    convertToKilometers
+    convertToKilometers,
   )
 where
 
@@ -23,7 +23,7 @@ where
 
 import Pacer.Class.Parser (Parser (parser))
 import Pacer.Class.Parser qualified as P
-import Pacer.Class.Units (Units (baseFactor, normValue))
+import Pacer.Class.Units (Units (baseFactor))
 import Pacer.Prelude
 import Pacer.Utils.Json (FromJSON (parseJSON), ToJSON (toJSON))
 import Pacer.Utils.Json qualified as Json
@@ -77,10 +77,6 @@ instance Units DistanceUnit where
   baseFactor Meter = fromℤ 1
   baseFactor Kilometer = fromℤ 1_000
   baseFactor Mile = fromℤ 1_609
-
-  normValue Meter = fromℤ 400
-  normValue Kilometer = fromℤ 1
-  normValue Mile = fromℤ 1
 
 -------------------------------------------------------------------------------
 --                                 Singleton                                 --

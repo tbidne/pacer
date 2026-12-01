@@ -17,6 +17,7 @@ module Pacer.Data.Distance
     liftDist2,
     liftDistLeft2,
     forceUnit,
+    paceDistance,
 
     -- ** Distances
     marathon,
@@ -43,7 +44,7 @@ where
 
 import Data.Text qualified as T
 import Pacer.Class.Parser (MParser, Parser (parser))
-import Pacer.Class.Units (Units (normValue), singFactor)
+import Pacer.Class.Units (singFactor)
 import Pacer.Data.Distance.Units
   ( ConvertDistance (ConvertedDistance, ToConstraints, convertDistance_),
     DistanceUnit (Kilometer, Meter, Mile),
@@ -233,14 +234,14 @@ displayBuilderShort ::
   ) =>
   Distance d a ->
   TextBuilderLinear
-displayBuilderShort dist@(MkDistance d) =
+displayBuilderShort @d dist@(MkDistance d) =
   mconcat
     [ xBuilder,
       displayBuilder dunit
     ]
   where
     dunit = distanceUnitOf dist
-    distNorm = MkDistance $ normValue dunit
+    distNorm = paceDistance @d
 
     xBuilder = case dunit of
       -- Round meters to nearest int
@@ -263,6 +264,23 @@ displayBuilderShort dist@(MkDistance d) =
         . packText
         . printf "%.2f"
         $ xDouble
+
+-- | Gives the default distance when creating Paces.
+paceDistance ::
+  forall d a.
+  ( AMonoid a,
+    Fromℤ a,
+    Ord a,
+    Show a,
+    SingI d
+  ) =>
+  Distance d a
+paceDistance @d = MkDistance . fromℤ $ case dunit of
+  Meter -> 400
+  Kilometer -> 1
+  Mile -> 1
+  where
+    dunit = fromSing (sing @d)
 
 -------------------------------------------------------------------------------
 --                                SomeDistance                               --

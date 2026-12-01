@@ -123,6 +123,7 @@ library
     Pacer.Data.Distance.Units
     Pacer.Data.Duration
     Pacer.Data.Pace
+    Pacer.Data.Rate
     Pacer.Data.Result
     Pacer.Driver
     Pacer.Exception

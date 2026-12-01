@@ -15,8 +15,9 @@ import Pacer.Data.Distance
   )
 import Pacer.Data.Distance.Units (SDistanceUnit (SKilometer, SMeter, SMile))
 import Pacer.Data.Duration (Duration (MkDuration))
-import Pacer.Data.Pace (Pace (MkPace), SomePace (MkSomePace))
+import Pacer.Data.Pace (Pace (MkPace), SomePace (MkSomePace), mkPace)
 import Pacer.Data.Pace qualified as Pace
+import Pacer.Data.Rate (Rate (MkRate, distance))
 import Unit.Pacer.Data.Distance.Units qualified as Units
 import Unit.Pacer.Data.Duration qualified as D
 import Unit.Pacer.Data.Duration qualified as Duration
@@ -145,14 +146,14 @@ testDisplayCases = testCase "Displays expected" $ do
   "5'20\" /mi" @=? display (Pace.fromDuration @Mile @Double (MkDuration $ fromℤ 320))
   "5'20\" /km" @=? display (mkSp SKilometer (Pace.fromDuration $ MkDuration $ fromℤ 320))
   "5'20\" /mi" @=? display (mkSp SMile (Pace.fromDuration $ MkDuration $ fromℤ 320))
-  "1'02\" /400m" @=? display (mkSp SMeter (MkPace (MkDuration $ fromℤ 62) (MkDistance $ fromℤ 400)))
-  "1'02\" /500m" @=? display (mkSp SMeter (MkPace (MkDuration $ fromℤ 62) (MkDistance $ fromℤ 500)))
-  "6'40\" /2km" @=? display (mkSp SKilometer (MkPace (MkDuration $ fromℤ 400) (MkDistance $ fromℚ 2.00)))
-  "6'40\" /2.5km" @=? display (mkSp SKilometer (MkPace (MkDuration $ fromℤ 400) (MkDistance $ fromℚ 2.50)))
-  "6'40\" /2.05km" @=? display (mkSp SKilometer (MkPace (MkDuration $ fromℤ 400) (MkDistance $ fromℚ 2.05)))
-  "6'40\" /2mi" @=? display (mkSp SMile (MkPace (MkDuration $ fromℤ 400) (MkDistance $ fromℚ 2.00)))
-  "6'40\" /2.5mi" @=? display (mkSp SMile (MkPace (MkDuration $ fromℤ 400) (MkDistance $ fromℚ 2.50)))
-  "6'40\" /2.05mi" @=? display (mkSp SMile (MkPace (MkDuration $ fromℤ 400) (MkDistance $ fromℚ 2.05)))
+  "1'02\" /400m" @=? display (mkSp SMeter (mkPace (MkDuration $ fromℤ 62) (MkDistance $ fromℤ 400)))
+  "1'02\" /500m" @=? display (mkSp SMeter (mkPace (MkDuration $ fromℤ 62) (MkDistance $ fromℤ 500)))
+  "6'40\" /2km" @=? display (mkSp SKilometer (mkPace (MkDuration $ fromℤ 400) (MkDistance $ fromℚ 2.00)))
+  "6'40\" /2.5km" @=? display (mkSp SKilometer (mkPace (MkDuration $ fromℤ 400) (MkDistance $ fromℚ 2.50)))
+  "6'40\" /2.05km" @=? display (mkSp SKilometer (mkPace (MkDuration $ fromℤ 400) (MkDistance $ fromℚ 2.05)))
+  "6'40\" /2mi" @=? display (mkSp SMile (mkPace (MkDuration $ fromℤ 400) (MkDistance $ fromℚ 2.00)))
+  "6'40\" /2.5mi" @=? display (mkSp SMile (mkPace (MkDuration $ fromℤ 400) (MkDistance $ fromℚ 2.50)))
+  "6'40\" /2.05mi" @=? display (mkSp SMile (mkPace (MkDuration $ fromℤ 400) (MkDistance $ fromℚ 2.05)))
 
 normalizeTests :: TestTree
 normalizeTests =
@@ -170,7 +171,7 @@ testNormalizeProps = testProp desc "testNormalizeProps" $ do
   pace === paceNormalized
 
   case paceNormalized of
-    MkSomePace sz (MkPace _ dist) -> case sz of
+    MkSomePace sz (MkPace (MkRate {distance = dist})) -> case sz of
       SMeter -> dist === MkDistance (fromℤ 400)
       SKilometer -> dist === MkDistance (fromℤ 1)
       SMile -> dist === MkDistance (fromℤ 1)
@@ -179,9 +180,9 @@ testNormalizeProps = testProp desc "testNormalizeProps" $ do
 
 testNormalizeCases :: TestTree
 testNormalizeCases = testCase "Normalizes expected" $ do
-  "1'30\" /400m" @=? display (normalizeSp $ mkSp SMeter (MkPace (MkDuration $ fromℤ 45) (MkDistance $ fromℚ 200)))
-  "5'00\" /km" @=? display (normalizeSp $ mkSp SKilometer (MkPace (MkDuration $ fromℤ 600) (MkDistance $ fromℚ 2)))
-  "5'00\" /mi" @=? display (normalizeSp $ mkSp SMile (MkPace (MkDuration $ fromℤ 600) (MkDistance $ fromℚ 2)))
+  "1'30\" /400m" @=? display (normalizeSp $ mkSp SMeter (mkPace (MkDuration $ fromℤ 45) (MkDistance $ fromℚ 200)))
+  "5'00\" /km" @=? display (normalizeSp $ mkSp SKilometer (mkPace (MkDuration $ fromℤ 600) (MkDistance $ fromℚ 2)))
+  "5'00\" /mi" @=? display (normalizeSp $ mkSp SMile (mkPace (MkDuration $ fromℤ 600) (MkDistance $ fromℚ 2)))
 
 normalizeSp :: SomePace Double -> SomePace Double
 normalizeSp = Pace.liftSomePace Pace.normalize

@@ -351,7 +351,7 @@ mkChartDataSets @a finalDistUnit request activities@(MkSomeActivity sd _ :<|| _)
     toPaceRaw :: (SingI d) => Activity d a -> Double
     toPaceRaw =
       toℝ
-        . view (#unPace % _1 % #unDuration)
+        . view (#unPace % #duration % #unDuration)
         . Pace.normalize
         . Activity.derivePace
 

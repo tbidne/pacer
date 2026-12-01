@@ -138,8 +138,8 @@ deriveDuration ::
   Pace d a ->
   -- | Duration.
   Duration a
-deriveDuration dist (MkPace paceDur paceDist) =
-  (paceDur .* (dist ^. #unDistance)) .% (paceDist ^. #unDistance)
+deriveDuration dist (MkPace r) =
+  (r ^. #duration .* (dist ^. #unDistance)) .% (r ^. #distance % #unDistance)
 
 -- | Given existentially-quantified distance and pace, derives the duration.
 -- Different distance units are converted.
@@ -175,9 +175,12 @@ deriveDistance ::
   Pace d a ->
   -- | Distance.
   Distance d a
-deriveDistance duration (MkPace (MkDuration paceDuration) paceDist) =
+deriveDistance duration (MkPace r) =
   MkDistance dist
   where
+    MkDuration paceDuration = r ^. #duration
+    paceDist = r ^. #distance
+
     paceFactor = duration ^. #unDuration .%. paceDuration
     dist = paceFactor .*. paceDist ^. #unDistance
 
