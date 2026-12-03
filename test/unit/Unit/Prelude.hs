@@ -38,6 +38,8 @@ module Unit.Prelude
     mkDurationD,
     mkPaceD,
     mkSomePaceD,
+    mkSpeedD,
+    mkSomeSpeedD,
 
     -- * Misc
     pShowBS,
@@ -75,6 +77,8 @@ import Pacer.Data.Distance.Units (SDistanceUnit)
 import Pacer.Data.Duration (Duration (MkDuration))
 import Pacer.Data.Pace (Pace, SomePace (MkSomePace))
 import Pacer.Data.Pace qualified as Pace
+import Pacer.Data.Rate (Rate (MkRate, distance, duration))
+import Pacer.Data.Speed (SomeSpeed (MkSomeSpeed), Speed (MkSpeed))
 import Pacer.Prelude as X hiding (IO)
 import System.FilePath (FilePath)
 import System.IO as X (IO)
@@ -224,6 +228,17 @@ mkPaceD = Pace.fromDuration . MkDuration . unsafePositive
 
 mkSomePaceD :: forall d. SDistanceUnit d -> Double -> SomePace Double
 mkSomePaceD s = MkSomePace s . mkPaceD
+
+mkSpeedD :: forall d. Double -> Double -> Speed d Double
+mkSpeedD dist dur =
+  MkSpeed
+    $ MkRate
+      { distance = MkDistance $ unsafePositive dist,
+        duration = MkDuration $ unsafePositive dur
+      }
+
+mkSomeSpeedD :: forall d. SDistanceUnit d -> Double -> Double -> SomeSpeed Double
+mkSomeSpeedD s dist = MkSomeSpeed s . mkSpeedD dist
 
 testGoldenParamsOs :: GoldenParams -> TestTree
 testGoldenParamsOs goldenParams = testGoldenParams goldenParams'

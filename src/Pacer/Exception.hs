@@ -30,12 +30,18 @@ data CommandConvertE
     CommandConvertArgs0
   | -- | Wanted 1 quantity, received 2.
     CommandConvertArgs2
+  | -- | Wanted 1 quantity, received 3.
+    CommandConvertArgs3
+  | -- | Rate type only allowed for rate output.
+    CommandConvertInvalidRate
   deriving stock (Show)
 
 instance Exception CommandConvertE where
   displayException = \case
     CommandConvertArgs0 -> argsErr "0"
     CommandConvertArgs2 -> argsErr "2"
+    CommandConvertArgs3 -> argsErr "3"
+    CommandConvertInvalidRate -> "--rate is only allowed when converting --pace or --speed."
     where
       argsErr i =
         "Convert requires exactly 1 quantity, received "
@@ -50,10 +56,16 @@ data CommandDeriveE
     CommandDeriveArgs1
   | -- | Wanted 2 quantities, received 3.
     CommandDeriveArgs3
+  | -- | Wanted 2 quantities, received 4.
+    CommandDeriveArgs4
   | -- | Output units are not used with derive duration.
     CommandDeriveDurationUnit
+  | -- | Rate type only allowed for rate output.
+    CommandDeriveInvalidRate
   | -- | Deriving distance requires pace with units.
     CommandDeriveNoPaceUnit
+  | -- | Pace and speed are not allowed.
+    CommandDerivePaceAndSpeed
   deriving stock (Show)
 
 instance Exception CommandDeriveE where
@@ -61,8 +73,11 @@ instance Exception CommandDeriveE where
     CommandDeriveArgs0 -> argsErr "0"
     CommandDeriveArgs1 -> argsErr "1"
     CommandDeriveArgs3 -> argsErr "3"
+    CommandDeriveArgs4 -> argsErr "4"
     CommandDeriveDurationUnit -> "--unit is not used when deriving duration."
+    CommandDeriveInvalidRate -> "--rate is only allowed when deriving pace."
     CommandDeriveNoPaceUnit -> "Deriving distance requires that pace has units."
+    CommandDerivePaceAndSpeed -> "Only one of --pace or --speed is allowed."
     where
       argsErr i =
         "Derive requires exactly 2 quantities, received "
@@ -77,10 +92,16 @@ data CommandScaleE
     CommandScaleArgs2
   | -- | Wanted 1 quantity, received 3.
     CommandScaleArgs3
+  | -- | Wanted 1 quantity, received 4.
+    CommandScaleArgs4
   | -- | Output units are not used with scale duration.
     CommandScaleDurationUnit
   | -- | Factor is required.
     CommandScaleFactorRequired
+  | -- | Rate type only allowed for rate output.
+    CommandScaleInvalidRate
+  | -- | Can only convert rate when unit is given.
+    CommandScalePaceRateNoUnit Text
   | -- | Error for scaling pace with out unit when original unit not given,
     -- nonsensical. The text arg is the original pace without units, so we
     -- can produce an example of correct usage.
@@ -92,8 +113,17 @@ instance Exception CommandScaleE where
     CommandScaleArgs0 -> argsErr "0"
     CommandScaleArgs2 -> argsErr "2"
     CommandScaleArgs3 -> argsErr "3"
+    CommandScaleArgs4 -> argsErr "4"
     CommandScaleDurationUnit -> "--unit is not used when scaling duration."
     CommandScaleFactorRequired -> "--factor is required for --distance and --duration."
+    CommandScaleInvalidRate -> "--rate is only allowed when scaling --pace or --speed."
+    CommandScalePaceRateNoUnit example ->
+      mconcat
+        [ "Scaling pace with --rate requires that the original units are ",
+          "given e.g. --pace '",
+          unpackText example,
+          "'."
+        ]
     CommandScalePaceUnitNoUnit example ->
       mconcat
         [ "Scaling pace with --unit requires that the original units are ",

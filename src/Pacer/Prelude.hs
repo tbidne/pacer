@@ -23,6 +23,9 @@ module Pacer.Prelude
     foldMapA,
     foldMapA1,
 
+    -- * Sums
+    Either3 (..),
+
     -- * ByteString
     -- ** Lazy
     LazyByteString,
@@ -234,6 +237,7 @@ import Data.Singletons as X
 import Data.String as X (IsString, String)
 import Data.Text as X (Text)
 import Data.Text qualified as T
+import Data.Text.Builder.Linear as X (runBuilder)
 import Data.Text.Builder.Linear qualified as TBL
 import Data.Text.Display as X (Display (displayBuilder), display)
 import Data.Text.Encoding (encodeUtf8)
@@ -718,3 +722,9 @@ foldMapA f = getAp <$> foldMap (Ap . f)
 
 foldMapA1 :: (Applicative m, Foldable1 t, Semigroup b) => (a -> m b) -> t a -> m b
 foldMapA1 f = getAp <$> foldMap1 (Ap . f)
+
+data Either3 e1 e2 e3
+  = E31 e1
+  | E32 e2
+  | E33 e3
+  deriving stock (Eq, Show)

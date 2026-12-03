@@ -23,20 +23,22 @@ import Pacer.Command.Derive.Params
   ( DeriveParamsFinal,
     DeriveQuantity (DeriveDistance, DeriveDuration, DerivePace),
   )
+import Pacer.Command.Utils qualified as Utils
 import Pacer.Data.Distance
   ( Distance (MkDistance),
     HasDistance (hideDistance),
     SomeDistance (MkSomeDistance),
   )
-import Pacer.Data.Distance.Units (DistanceUnit (Kilometer, Meter, Mile))
 import Pacer.Data.Distance.Units qualified as DistU
 import Pacer.Data.Duration (Duration (MkDuration))
-import Pacer.Data.Duration qualified as Duration
 import Pacer.Data.Pace
   ( Pace (MkPace),
     SomePace (MkSomePace),
   )
 import Pacer.Data.Pace qualified as Pace
+import Pacer.Data.Rate (RateType (RatePace, RateSpeed))
+import Pacer.Data.Speed (SomeSpeed)
+import Pacer.Data.Speed qualified as Speed
 import Pacer.Exception qualified as PEx
 import Pacer.Prelude
 
@@ -60,40 +62,48 @@ handle @es @a params = case params ^. #quantity of
   DeriveDuration paceOptUnits dist -> handleDuration paceOptUnits dist
   DerivePace duration dist -> handlePace duration dist
   where
-    handleDistance :: Duration a -> SomePace a -> Eff es Unit
-    handleDistance duration pace = do
-      let dist = deriveSomeDistance duration pace
+    handleDistance :: Duration a -> Either (SomePace a) (SomeSpeed a) -> Eff es Unit
+    handleDistance duration ePaceSpeed = do
+      let dist = case ePaceSpeed of
+            Left pace -> deriveSomeDistance duration pace
+            Right speed -> deriveSomeDistanceSpeed duration speed
+
+      when (is (#rate % _Just) params)
+        $ throwM PEx.CommandDeriveInvalidRate
+
       case params ^. #unit of
-        Nothing -> handleDisplay dist
+        Nothing -> Utils.putDisplayLn dist
         Just unit -> case toSing unit of
           SomeSing @_ @e s -> withSingI s $ do
             let dist' = DistU.convertDistance e dist
-            handleDisplay dist'
+            Utils.putDisplayLn dist'
 
-    handleDuration :: Either (SomePace a) (Duration a) -> SomeDistance a -> Eff es Unit
+    handleDuration :: Either3 (SomePace a) (Duration a) (SomeSpeed a) -> SomeDistance a -> Eff es Unit
     handleDuration paceOptUnits dist = do
       when (is (#unit % _Just) params)
         $ throwM PEx.CommandDeriveDurationUnit
 
+      when (is (#rate % _Just) params)
+        $ throwM PEx.CommandDeriveInvalidRate
+
       let duration = case paceOptUnits of
-            Left pace -> deriveSomeDuration dist pace
-            Right paceDuration -> case dist of
+            E31 pace -> deriveSomeDuration dist pace
+            E32 paceDuration -> case dist of
               MkSomeDistance _ distx ->
                 deriveDuration distx (Pace.fromDuration paceDuration)
-      handleDisplay duration
+            E33 speed -> deriveSomeDurationSpeed dist speed
+      Utils.putDisplayLn duration
 
     handlePace :: Duration a -> SomeDistance a -> Eff es Unit
     handlePace duration dist = do
       let pace = deriveSomePace dist duration
-      case params ^. #unit of
-        Nothing -> handleDisplay pace
-        Just unit -> case unit of
-          Meter -> handleDisplay $ DistU.convertDistance Meter pace
-          Kilometer -> handleDisplay $ DistU.convertDistance Kilometer pace
-          Mile -> handleDisplay $ DistU.convertDistance Mile pace
 
-    handleDisplay :: forall x. (Display x) => x -> Eff es Unit
-    handleDisplay = putTextLn . display
+      case params ^. #rate of
+        Nothing -> Utils.displayConvert pace unit
+        Just RatePace -> Utils.displayConvert pace unit
+        Just RateSpeed -> Utils.displayConvert (Speed.fromSomePace pace) unit
+      where
+        unit = params ^. #unit
 
 -- | Given a distance and a duration, derives the pace.
 derivePace ::
@@ -165,6 +175,22 @@ deriveSomeDuration
           $ withSingI space
           $ DistU.convertDistance distUnit distance
 
+deriveSomeDurationSpeed ::
+  ( Fromℤ a,
+    Ord a,
+    Semifield a,
+    Show a
+  ) =>
+  -- | Existentially-quantified distance.
+  SomeDistance a ->
+  -- | Existentially-quantified pace.
+  SomeSpeed a ->
+  -- | Duration.
+  Duration a
+deriveSomeDurationSpeed distance =
+  deriveSomeDuration distance
+    . Speed.applySomeSpeed (hideDistance . Speed.toPace)
+
 -- | Given a duration and pace, derives the distance.
 deriveDistance ::
   forall d a.
@@ -197,3 +223,23 @@ deriveSomeDistance ::
   SomeDistance a
 deriveSomeDistance duration (MkSomePace space pace) =
   MkSomeDistance space $ deriveDistance duration pace
+
+-- | Given a duration and existentially-quantified pace, derives the
+-- distance.
+deriveSomeDistanceSpeed ::
+  forall a.
+  ( AMonoid a,
+    Fromℤ a,
+    MGroup a,
+    Ord a,
+    Show a
+  ) =>
+  -- | Duration.
+  Duration a ->
+  -- | Existentially-quantified Pace.
+  SomeSpeed a ->
+  -- | Existentially-quantified Distance.
+  SomeDistance a
+deriveSomeDistanceSpeed duration =
+  deriveSomeDistance duration
+    . Speed.applySomeSpeed (hideDistance . Speed.toPace)

@@ -68,7 +68,7 @@ import Pacer.Data.Distance.Units
   ( DistanceUnit (Kilometer, Meter, Mile),
   )
 import Pacer.Data.Distance.Units qualified as DistU
-import Pacer.Data.Duration (Duration (unDuration))
+import Pacer.Data.Duration (Duration)
 import Pacer.Data.Pace (SomePace (MkSomePace))
 import Pacer.Data.Pace qualified as Pace
 import Pacer.Exception (CreateChartE (CreateChartFilterEmpty))

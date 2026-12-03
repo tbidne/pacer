@@ -18,14 +18,17 @@ module Pacer.Command.Scale.Params
 where
 
 import Pacer.Configuration.Phase (ConfigPhase (ConfigPhaseArgs, ConfigPhaseFinal))
-import Pacer.Configuration.Utils (DistanceDurationPaceArgs, PaceOptUnits)
+import Pacer.Configuration.Utils (DistanceDurationPaceSpeedArgs, PaceOptUnits)
 import Pacer.Data.Distance (DistanceUnit, SomeDistance)
 import Pacer.Data.Duration (Duration)
+import Pacer.Data.Rate (RateType)
+import Pacer.Data.Speed (SomeSpeed)
 import Pacer.Exception
   ( CommandScaleE
       ( CommandScaleArgs0,
         CommandScaleArgs2,
-        CommandScaleArgs3
+        CommandScaleArgs3,
+        CommandScaleArgs4
       ),
   )
 import Pacer.Prelude
@@ -35,9 +38,10 @@ data ScaleQuantity a
   = ScaleDistance (SomeDistance a)
   | ScaleDuration (Duration a)
   | ScalePace (PaceOptUnits a)
+  | ScaleSpeed (SomeSpeed a)
 
 type family ScaleQuantityF p a where
-  ScaleQuantityF ConfigPhaseArgs a = DistanceDurationPaceArgs a
+  ScaleQuantityF ConfigPhaseArgs a = DistanceDurationPaceSpeedArgs a
   ScaleQuantityF ConfigPhaseFinal a = ScaleQuantity a
 
 -- | Scale parameters.
@@ -47,6 +51,8 @@ data ScaleParams p a = MkScaleParams
     factor :: Maybe (Positive a),
     -- | Quantity to scale.
     quantity :: ScaleQuantityF p a,
+    -- | Possible output rate.
+    rate :: Maybe RateType,
     -- | Possible output unit.
     unit :: Maybe DistanceUnit
   }
@@ -73,18 +79,26 @@ evolvePhase ::
 evolvePhase args =
   case ( ddpArgs ^. #mSomeDistance,
          ddpArgs ^. #mDuration,
-         ddpArgs ^. #mPaceOptUnits
+         ddpArgs ^. #mPaceOptUnits,
+         ddpArgs ^. #mSomeSpeed
        ) of
-    (Just _, Just _, Just _) -> throwM CommandScaleArgs3
-    (Nothing, Nothing, Nothing) -> throwM CommandScaleArgs0
-    (Just a, Nothing, Nothing) ->
-      pure $ MkScaleParams factor (ScaleDistance a) unit
-    (Nothing, Just b, Nothing) ->
-      pure $ MkScaleParams factor (ScaleDuration b) unit
-    (Nothing, Nothing, Just c) ->
-      pure $ MkScaleParams factor (ScalePace c) unit
+    (Just _, Just _, Just _, Just _) -> throwM CommandScaleArgs4
+    (Just _, Just _, Just _, Nothing) -> throwM CommandScaleArgs3
+    (Just _, Just _, Nothing, Just _) -> throwM CommandScaleArgs3
+    (Just _, Nothing, Just _, Just _) -> throwM CommandScaleArgs3
+    (Nothing, Just _, Just _, Just _) -> throwM CommandScaleArgs3
+    (Nothing, Nothing, Nothing, Nothing) -> throwM CommandScaleArgs0
+    (Just a, Nothing, Nothing, Nothing) ->
+      pure $ MkScaleParams factor (ScaleDistance a) rate unit
+    (Nothing, Just b, Nothing, Nothing) ->
+      pure $ MkScaleParams factor (ScaleDuration b) rate unit
+    (Nothing, Nothing, Just c, Nothing) ->
+      pure $ MkScaleParams factor (ScalePace c) rate unit
+    (Nothing, Nothing, Nothing, Just d) ->
+      pure $ MkScaleParams factor (ScaleSpeed d) rate unit
     _ -> throwM CommandScaleArgs2
   where
     ddpArgs = args ^. #quantity
     factor = args ^. #factor
+    rate = args ^. #rate
     unit = args ^. #unit

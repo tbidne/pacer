@@ -28,7 +28,8 @@ import Pacer.Class.Parser (Parser (parser))
 import Pacer.Class.Parser qualified as P
 import Pacer.Class.Units (singFactor)
 import Pacer.Data.Distance
-  ( Distance (MkDistance),
+  ( DisplayCustom (MkDisplayCustom, dropZeroes, roundMeters, spaceUnit),
+    Distance (MkDistance),
     DistanceUnit (Kilometer, Meter, Mile),
     HasDistance
       ( DistanceVal,
@@ -38,9 +39,9 @@ import Pacer.Data.Distance
         hideDistance
       ),
     SomeDistance (MkSomeDistance),
-    displayBuilderShort,
     paceDistance,
   )
+import Pacer.Data.Distance qualified as Dist
 import Pacer.Data.Distance.Units
   ( ConvertDistance (ConvertedDistance, convertDistance_),
     SDistanceUnit (SKilometer, SMeter, SMile),
@@ -127,9 +128,16 @@ instance
     mconcat
       [ displayBuilder dur,
         " /",
-        displayBuilderShort dist
+        Dist.displayBuilderCustom dispSettings dist
       ]
     where
+      dispSettings =
+        MkDisplayCustom
+          { dropZeroes = True,
+            roundMeters = True,
+            spaceUnit = False
+          }
+
       dist = r ^. #distance
       dur = r ^. #duration
 

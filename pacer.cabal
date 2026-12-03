@@ -111,6 +111,7 @@ library
     Pacer.Command.Scale
     Pacer.Command.Scale.Args
     Pacer.Command.Scale.Params
+    Pacer.Command.Utils
     Pacer.Configuration.Args
     Pacer.Configuration.Args.TH
     Pacer.Configuration.Config
@@ -125,6 +126,7 @@ library
     Pacer.Data.Pace
     Pacer.Data.Rate
     Pacer.Data.Result
+    Pacer.Data.Speed
     Pacer.Driver
     Pacer.Exception
     Pacer.Prelude
@@ -216,6 +218,7 @@ test-suite unit
     Unit.Pacer.Data.Distance.Units
     Unit.Pacer.Data.Duration
     Unit.Pacer.Data.Pace
+    Unit.Pacer.Data.Speed
     Unit.Pacer.Driver
     Unit.Pacer.Utils
     Unit.Pacer.Utils.FileSearch

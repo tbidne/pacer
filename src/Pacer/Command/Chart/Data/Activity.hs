@@ -77,7 +77,7 @@ import Pacer.Data.Distance.Units
   ( ConvertDistance (ConvertedDistance, convertDistance_),
   )
 import Pacer.Data.Distance.Units qualified as DistU
-import Pacer.Data.Duration (Duration (unDuration))
+import Pacer.Data.Duration (Duration)
 import Pacer.Data.Pace (Pace, SomePace)
 import Pacer.Prelude
 import Pacer.Utils qualified as Utils

@@ -36,6 +36,8 @@ Pacer defines several quantities that require the user to specify the units. We 
 
 Parsing is designed to be moderately flexible, so numeric values can optionally be separated from the units by whitespace (quotes are then required) e.g. `'4 km'` or `4km`.
 
+- **speed:** `<distance> /<duration>`. This is an alternative to pace e.g. `5 m/s`. Units are always required.
+
 #### Examples
 
 ```
@@ -66,6 +68,10 @@ $ pacer derive --distance 42km --pace 5m
 #
 $ pacer scale --pace 5m -k 0.9
 4'30"
+
+--speed 3m/s
+--speed '15km /h'
+--speed 10mi/h
 ```
 
 #### Grammar
@@ -108,7 +114,15 @@ minutes : digits 'm'
 seconds : digits 's'
 
 ; Pace is a number followed by the unit.
-pace : numeric '/' [digits] distance-unit
+pace
+  : duration '/' [digits] distance-unit
+  | duration
+
+speed
+  : distance '/' 's'
+  | distance '/' 'm'
+  | distance '/' 'h'
+  | distance '/' duration
 
 numeric
   : digits

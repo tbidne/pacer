@@ -18,6 +18,7 @@ import Unit.Pacer.Data.Distance qualified
 import Unit.Pacer.Data.Distance.Units qualified
 import Unit.Pacer.Data.Duration qualified
 import Unit.Pacer.Data.Pace qualified
+import Unit.Pacer.Data.Speed qualified
 import Unit.Pacer.Driver qualified
 import Unit.Pacer.Utils qualified
 import Unit.Pacer.Utils.FileSearch qualified
@@ -46,6 +47,7 @@ main =
         Unit.Pacer.Data.Distance.Units.tests,
         Unit.Pacer.Data.Duration.tests,
         Unit.Pacer.Data.Pace.tests,
+        Unit.Pacer.Data.Speed.tests,
         Unit.Pacer.Driver.tests,
         Unit.Pacer.Utils.tests,
         Unit.Pacer.Utils.FileSearch.tests,

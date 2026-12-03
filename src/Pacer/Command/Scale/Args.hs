@@ -24,11 +24,13 @@ parser ::
 parser = do
   quantity <- Utils.ddpArgsParser "A pace e.g. '4m30s /km', '1h5m /mi', '4m30'."
   factor <- factorParser
+  rate <- OA.optional Utils.rateParser
   unit <- OA.optional Utils.distanceUnitParser
   pure
     $ MkScaleParams
       { quantity,
         factor,
+        rate,
         unit
       }
 

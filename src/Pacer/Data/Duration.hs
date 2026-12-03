@@ -1,3 +1,5 @@
+{-# LANGUAGE AllowAmbiguousTypes #-}
+{-# LANGUAGE TemplateHaskell #-}
 {-# LANGUAGE UndecidableInstances #-}
 
 module Pacer.Data.Duration
@@ -8,14 +10,23 @@ module Pacer.Data.Duration
     toHrMinSec,
 
     -- ** Functions
+    displayBuilderShort,
     toTimeString,
     liftDuration,
     liftDuration2,
+    speedDuration,
   )
 where
 
 import Pacer.Class.Parser (Parser (parser))
 import Pacer.Class.Parser qualified as P
+import Pacer.Data.Distance.Units
+  ( DistanceUnit
+      ( Kilometer,
+        Meter,
+        Mile
+      ),
+  )
 import Pacer.Prelude
 
 -------------------------------------------------------------------------------
@@ -27,6 +38,8 @@ type Duration :: Type -> Type
 newtype Duration a = MkDuration {unDuration :: Positive a}
   deriving stock (Generic, Show)
   deriving anyclass (NFData)
+
+makeFieldLabelsNoPrefix ''Duration
 
 -------------------------------------------------------------------------------
 --                                Base Classes                               --
@@ -115,6 +128,23 @@ liftDuration2 ::
   Duration a
 liftDuration2 f (MkDuration x) (MkDuration y) = MkDuration (f x y)
 
+-- | Gives the default duration when creating speeds.
+speedDuration ::
+  forall (d :: DistanceUnit) a.
+  ( AMonoid a,
+    Fromℤ a,
+    Ord a,
+    Show a,
+    SingI d
+  ) =>
+  Duration a
+speedDuration @d = MkDuration . fromℤ $ case dunit of
+  Meter -> 1
+  Kilometer -> 3_600
+  Mile -> 3_600
+  where
+    dunit = fromSing (sing @d)
+
 toHrMinSec :: (Toℚ a) => Duration a -> Tuple3 Word32 Word32 Word32
 toHrMinSec (MkDuration d) = normalizeTime (h_init, m_init, s_init)
   where
@@ -180,3 +210,27 @@ normalizeTime (h, m, s) = (h_final, m_final, s_final)
       if m_temp == 60
         then (h + 1, 0)
         else (h, m_temp)
+
+-- | Examples. Tested via Pace display unit tests.
+--
+-- - h
+-- - m
+-- - s
+-- - 2h
+-- - 1h2m
+displayBuilderShort ::
+  forall a.
+  ( Fromℤ a,
+    MSemigroup a,
+    Toℚ a
+  ) =>
+  Duration a ->
+  TextBuilderLinear
+displayBuilderShort dur = case toHrMinSec dur of
+  (1, 0, 0) -> "h"
+  (0, 1, 0) -> "m"
+  (0, 0, 1) -> "s"
+  (h, 0, 0) -> displayBuilder h <> "h"
+  (0, m, 0) -> displayBuilder m <> "m"
+  (0, 0, s) -> displayBuilder s <> "s"
+  _ -> displayBuilder dur

@@ -5,13 +5,14 @@ module Pacer.Configuration.Utils
   ( -- * Custom types and parsers
     DistancePaceArgs (..),
     dpArgsParser,
-    DistanceDurationPaceArgs (..),
+    DistanceDurationPaceSpeedArgs (..),
     ddpArgsParser,
     PaceOptUnits,
     paceOptUnitsParserHelp,
 
     -- * Other Parsers
     distanceUnitParser,
+    rateParser,
     someDistanceParser,
     somePaceParser,
 
@@ -49,6 +50,9 @@ import Pacer.Data.Distance (DistanceUnit, SomeDistance)
 import Pacer.Data.Duration (Duration)
 import Pacer.Data.Pace (SomePace)
 import Pacer.Data.Pace qualified as Pace
+import Pacer.Data.Rate (RateType)
+import Pacer.Data.Speed (SomeSpeed)
+import Pacer.Data.Speed qualified as Speed
 import Pacer.Prelude
 
 -- | Represents the pace. For some conversions, the units are optional,
@@ -61,8 +65,8 @@ import Pacer.Prelude
 --
 --     derive --distance '10 km' --pace 5m30s
 --
--- Requring the user to type '/km' on the pace is redundant (hence annoying).
--- Futhermore, we cannot replace this with '--duration 5m30s', since that has
+-- Requiring the user to type '/km' on the pace is redundant (hence annoying).
+-- Furthermore, we cannot replace this with '--duration 5m30s', since that has
 -- an entirely different meaning. Therefore it makes sense to have the units
 -- optional here, so we might as well make the units optional wherever
 -- sensible.
@@ -95,7 +99,7 @@ paceOptUnitsParserHelp @a helpTxt =
         Ok duration -> pure $ Right duration
         Err err1 -> do
           case P.parseAll s of
-            -- See NOTE: [Normalizing Pace input]
+            -- See NOTE: [Normalizing rate input]
             Ok pace -> pure $ Left $ Pace.liftSomePace Pace.normalize pace
             Err err2 ->
               fail
@@ -110,7 +114,9 @@ data DistancePaceArgs a = MkDistancePaceArgs
   { -- | Possible distance.
     mSomeDistance :: Maybe (SomeDistance a),
     -- | Possible pace.
-    mSomePace :: Maybe (SomePace a)
+    mSomePace :: Maybe (SomePace a),
+    -- | Possible speed.
+    mSomeSpeed :: Maybe (SomeSpeed a)
   }
   deriving stock (Eq, Show)
 
@@ -126,22 +132,26 @@ dpArgsParser ::
 dpArgsParser = do
   mSomeDistance <- OA.optional someDistanceParser
   mSomePace <- OA.optional somePaceParser
+  mSomeSpeed <- OA.optional someSpeedParser
 
   pure
     $ MkDistancePaceArgs
       { mSomeDistance,
-        mSomePace
+        mSomePace,
+        mSomeSpeed
       }
 
 -- | Args for derive and scale. All args are optional, though we require
 -- exactly 2 and 1, respectively.
-data DistanceDurationPaceArgs a = MkDistanceDurationPaceArgs
+data DistanceDurationPaceSpeedArgs a = MkDistanceDurationPaceSpeedArgs
   { -- | Possible duration.
     mDuration :: Maybe (Duration a),
     -- | Possible pace.
     mPaceOptUnits :: Maybe (PaceOptUnits a),
     -- | Possible distance.
-    mSomeDistance :: Maybe (SomeDistance a)
+    mSomeDistance :: Maybe (SomeDistance a),
+    -- | Possible speed.
+    mSomeSpeed :: Maybe (SomeSpeed a)
   }
   deriving stock (Eq, Show)
 
@@ -154,17 +164,19 @@ ddpArgsParser ::
     Show a
   ) =>
   String ->
-  Parser (DistanceDurationPaceArgs a)
+  Parser (DistanceDurationPaceSpeedArgs a)
 ddpArgsParser paceOptUnitsHelp = do
   mDuration <- OA.optional durationParser
   mPaceOptUnits <- OA.optional $ paceOptUnitsParserHelp paceOptUnitsHelp
   mSomeDistance <- OA.optional someDistanceParser
+  mSomeSpeed <- OA.optional someSpeedParser
 
   pure
-    $ MkDistanceDurationPaceArgs
+    $ MkDistanceDurationPaceSpeedArgs
       { mDuration,
         mPaceOptUnits,
-        mSomeDistance
+        mSomeDistance,
+        mSomeSpeed
       }
 
 -- REVIEW: Now that we allow paces to include denominators other than 1,
@@ -183,6 +195,22 @@ distanceUnitParser =
     )
   where
     helpTxt = "Output unit e.g. 'km', 'miles'."
+
+rateParser :: Parser RateType
+rateParser =
+  OA.option
+    readParseable
+    ( mconcat
+        [ OA.short 'r',
+          OA.long "rate",
+          OA.metavar "(pace | speed)",
+          OA.completeWith ["pace", "speed"],
+          mkHelp helpTxt
+        ]
+    )
+  where
+    helpTxt =
+      "Converts output rate values (pace or speed) to the given rate type."
 
 durationParser ::
   forall a.
@@ -243,6 +271,25 @@ somePaceParser =
   where
     helpTxt = "A pace e.g. '4m30s /km', '1h5m /mi'."
 
+someSpeedParser ::
+  forall a.
+  ( Fromℚ a,
+    Ord a,
+    P.Parser a,
+    Semifield a,
+    Show a
+  ) =>
+  Parser (SomeSpeed a)
+someSpeedParser =
+  OA.option
+    readSomeSpeed
+    ( mconcat
+        [ OA.long "speed",
+          OA.metavar "DIST /TIME`",
+          mkHelp "A speed e.g. '8m/s', '15km/h'"
+        ]
+    )
+
 readOsPath :: ReadM OsPath
 readOsPath = OA.str >>= OsPath.encodeFail
 
@@ -263,7 +310,7 @@ readPath pathParser = do
 -- In general, we want parseAll when parsing CLI args since we want any extra
 -- characters to cause a parse failure.
 
--- NOTE: [Normalizing Pace input]
+-- NOTE: [Normalizing rate input]
 --
 -- All Pace inputs should be normalized.
 readSomePace ::
@@ -275,6 +322,17 @@ readSomePace ::
   ) =>
   ReadM (SomePace a)
 readSomePace = Pace.liftSomePace Pace.normalize <$> readParseable
+
+-- See NOTE: [Normalizing rate input]
+readSomeSpeed ::
+  ( Fromℚ a,
+    Ord a,
+    P.Parser a,
+    Semifield a,
+    Show a
+  ) =>
+  ReadM (SomeSpeed a)
+readSomeSpeed = Speed.liftSomeSpeed Speed.normalize <$> readParseable
 
 readParseable :: (P.Parser a) => ReadM a
 readParseable =
@@ -318,4 +376,4 @@ mkCommandDescChunk =
     . Chunk.unChunk
 
 makeFieldLabelsNoPrefix ''DistancePaceArgs
-makeFieldLabelsNoPrefix ''DistanceDurationPaceArgs
+makeFieldLabelsNoPrefix ''DistanceDurationPaceSpeedArgs

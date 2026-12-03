@@ -75,6 +75,9 @@ $ pacer convert --distance 5km --unit mi
 
 $ pacer convert --pace '5m20s /mi' --unit km
 3'19" /km
+
+$ pacer convert --pace 5m/km --rate speed
+12 km/h
 ```
 
 > [!WARNING]
@@ -99,6 +102,10 @@ $ pacer derive --distance marathon --pace 4m37s
 # we can also convert the final result to a different unit
 $ pacer derive --distance marathon --duration 3h15m -u mi
 7'26" /mi
+
+# finally, we can convert to speed
+$ pacer derive --distance marathon --duration 3h15m -u mi --rate speed
+8.07 mi/h
 
 $ pacer derive --pace '5m45s /mi' --duration 20m
 3.48 mi
@@ -139,6 +146,22 @@ $ pacer scale --pace 4m
 1.10: 4'24"
 1.15: 4'36"
 1.20: 4'48"
+
+$ pacer scale --speed 5m/s -k 2
+10 m/s
+
+# Can print default values like --pace, though notice that the scale is
+# backwards i.e. lesser values are slower speeds, but lesser paces are
+# faster.
+$ pacer scale --speed 15km/h
+0.85: 12.75 km/h
+0.90: 13.50 km/h
+0.95: 14.25 km/h
+1.00: 15.00 km/h
+1.05: 15.75 km/h
+1.10: 16.50 km/h
+1.15: 17.25 km/h
+1.20: 18.00 km/h
 ```
 
 > [!WARNING]

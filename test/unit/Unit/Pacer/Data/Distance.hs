@@ -5,6 +5,7 @@ module Unit.Pacer.Data.Distance
     tests,
 
     -- * Generators
+    genDistanceText,
     genSomeDistance,
     genSomeDistanceText,
   )
@@ -13,7 +14,13 @@ where
 import Hedgehog.Gen qualified as G
 import Pacer.Class.Parser qualified as Parser
 import Pacer.Data.Distance
-  ( Distance (MkDistance),
+  ( DisplayCustom
+      ( MkDisplayCustom,
+        dropZeroes,
+        roundMeters,
+        spaceUnit
+      ),
+    Distance (MkDistance),
     Kilometers,
     Meters,
     Miles,
@@ -227,7 +234,8 @@ displayTests :: TestTree
 displayTests =
   testGroup
     "Display"
-    [ testDisplayCases
+    [ testDisplayCases,
+      testDisplayCustom
     ]
 
 testDisplayCases :: TestTree
@@ -235,6 +243,40 @@ testDisplayCases = testCase "Displays expected" $ do
   "10001 m" @=? display (mkDistanceD @Meter 10_000.9)
   "10000.90 km" @=? display (mkDistanceD @Kilometer 10_000.9)
   "10000.90 mi" @=? display (mkDistanceD @Mile 10_000.9)
+
+testDisplayCustom :: TestTree
+testDisplayCustom = testCase "Test displayBuilderCustom" $ do
+  -- perms
+  "10.40m" @=? runBuilder (Dist.displayBuilderCustom settings d1)
+  "10.40 m" @=? runBuilder (Dist.displayBuilderCustom (setUnit settings) d1)
+  "10m" @=? runBuilder (Dist.displayBuilderCustom (setRound settings) d1)
+  "10 m" @=? runBuilder (Dist.displayBuilderCustom (setRound $ setUnit settings) d1)
+  "10.4m" @=? runBuilder (Dist.displayBuilderCustom (setDrop settings) d1)
+  "10.4 m" @=? runBuilder (Dist.displayBuilderCustom (setDrop $ setUnit settings) d1)
+  "10 m" @=? runBuilder (Dist.displayBuilderCustom (setDrop $ setRound $ setUnit settings) d1)
+  -- default pace
+  "10m" @=? runBuilder (Dist.displayBuilderCustom (setDrop $ setRound settings) d1)
+  "10.4km" @=? runBuilder (Dist.displayBuilderCustom (setDrop $ setRound settings) d2)
+  -- default speed
+  "10.4 m" @=? runBuilder (Dist.displayBuilderCustom (setUnit $ setDrop settings) d1)
+  "10.4 km" @=? runBuilder (Dist.displayBuilderCustom (setUnit $ setDrop settings) d2)
+  -- full speed
+  "10.40 m" @=? runBuilder (Dist.displayBuilderCustom (setUnit settings) d1)
+  "10.40 km" @=? runBuilder (Dist.displayBuilderCustom (setUnit settings) d2)
+  where
+    d1 = mkDistanceD @Meter 10.40
+    d2 = mkDistanceD @Kilometer 10.40
+
+    setDrop = set' #dropZeroes True
+    setRound = set' #roundMeters True
+    setUnit = set' #spaceUnit True
+
+    settings =
+      MkDisplayCustom
+        { dropZeroes = False,
+          roundMeters = False,
+          spaceUnit = False
+        }
 
 genSomeDistance :: Gen (SomeDistance Double)
 genSomeDistance = do

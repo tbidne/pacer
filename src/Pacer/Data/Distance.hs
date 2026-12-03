@@ -12,7 +12,8 @@ module Pacer.Data.Distance
     Miles,
 
     -- ** Functions
-    displayBuilderShort,
+    DisplayCustom (..),
+    displayBuilderCustom,
     liftDist,
     liftDist2,
     liftDistLeft2,
@@ -216,13 +217,20 @@ liftDistLeft2 ::
   Distance d1 a
 liftDistLeft2 @d1 f x = f x . convertDistance_ @_ @d1
 
--- | Examples. Tested via Pace display unit tests.
---
--- - km
--- - 2km
--- - 2.5km
--- - 400m
-displayBuilderShort ::
+-- | Custom display builder settings.
+data DisplayCustom = MkDisplayCustom
+  { -- | If true, drops trailing zeroes on non-ints. Can truncate floats
+    -- to ints e.g. 20.00 -> 20.
+    dropZeroes :: Bool,
+    -- | If true, rounds meters to the nearest Int. Otherwise, rounds to 2
+    -- decimal places, taking dropZeroes into account.
+    roundMeters :: Bool,
+    -- | Whether to separate units by whitespace.
+    spaceUnit :: Bool
+  }
+
+-- | Custom display builder.
+displayBuilderCustom ::
   forall d a.
   ( AMonoid a,
     Fromℤ a,
@@ -232,38 +240,82 @@ displayBuilderShort ::
     SingI d,
     Toℝ a
   ) =>
+  DisplayCustom ->
   Distance d a ->
   TextBuilderLinear
-displayBuilderShort @d dist@(MkDistance d) =
+displayBuilderCustom @d settings dist@(MkDistance d) =
   mconcat
     [ xBuilder,
+      spaceTxt,
       displayBuilder dunit
     ]
   where
+    MkDisplayCustom {dropZeroes, roundMeters, spaceUnit} = settings
+
+    handleMeters
+      | roundMeters = roundInt
+      | dropZeroes = roundDec2DropZ
+      | otherwise = roundDec2
+
+    handleOther =
+      if dropZeroes
+        then roundDec2DropZ
+        else roundDec2
+
     dunit = distanceUnitOf dist
     distNorm = paceDistance @d
 
+    spaceTxt = if spaceUnit then " " else ""
+
     xBuilder = case dunit of
-      -- Round meters to nearest int
-      Meter -> displayBuilder $ round @_ @Int xDouble
+      -- Handle meters specifically, potentially rounding to nearest int.
+      Meter -> handleMeters xDouble
       -- Km and Mi will drop the quantity if it is the norm (1). Otherwise
       -- they drop tailing zeroes. No space between quantity and units.
       Kilometer ->
         if dist == distNorm
           then mempty
-          else displayBuilder xDoubleTxt
+          else xDoubleTxt
       Mile ->
         if dist == distNorm
           then mempty
-          else displayBuilder xDoubleTxt
+          else xDoubleTxt
 
     xDouble = toℝ d
 
-    xDoubleTxt =
-      T.dropWhileEnd (\c -> c == '.' || c == '0')
-        . packText
-        . printf "%.2f"
-        $ xDouble
+    xDoubleTxt = handleOther xDouble
+
+roundInt :: ℝ -> TextBuilderLinear
+roundInt = displayBuilder @Int . round
+
+roundDec2DropZ :: ℝ -> TextBuilderLinear
+roundDec2DropZ =
+  displayBuilder
+    . dropTrailingZeroes
+    . packText
+    . printf "%.2f"
+
+roundDec2 :: ℝ -> TextBuilderLinear
+roundDec2 =
+  displayBuilder
+    . packText
+    . printf "%.2f"
+
+dropTrailingZeroes :: Text -> Text
+dropTrailingZeroes t
+  -- If post' is empty then there were no decimals
+  | T.null post' = pre
+  -- post' could be a single dot (hence should be removed) if t ended in
+  -- '.' or trailing zeroes '.000...'.
+  | post' == "." = pre
+  -- post' is non-trivial, add it back in.
+  | otherwise = pre <> post'
+  where
+    -- pre is everything before the '.'
+    -- post is '.' and everything after
+    (pre, post) = T.break (== '.') t
+    -- post' is post, dropping trailing zeroes
+    post' = T.dropWhileEnd (== '0') post
 
 -- | Gives the default distance when creating Paces.
 paceDistance ::
@@ -541,3 +593,5 @@ class HasDistance a where
 
   -- | Hides the distance unit.
   hideDistance :: a -> HideDistance a
+
+makeFieldLabelsNoPrefix ''DisplayCustom
