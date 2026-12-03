@@ -12,9 +12,11 @@ module Pacer.Configuration.Utils
 
     -- * Other Parsers
     distanceUnitParser,
+    durationParser,
     rateParser,
     someDistanceParser,
     somePaceParser,
+    switchParser,
 
     -- * Readers
     readOsPath,
@@ -341,6 +343,20 @@ readParseable =
             Ok y -> pure y
             Err err -> fail err
         )
+
+switchParser :: Mod OA.OptionFields Bool -> Parser Bool
+switchParser mods = OA.option r mods'
+  where
+    r =
+      OA.str >>= \case
+        "off" -> pure False
+        "on" -> pure True
+        other -> fail $ "Unrecognized: " ++ other
+
+    mods' =
+      mods
+        <> OA.metavar "(on | off)"
+        <> OA.completeWith ["on", "off"]
 
 mkCommand :: String -> Parser a -> InfoMod a -> Mod CommandFields a
 mkCommand cmdTxt parser helpTxt = OA.command cmdTxt (OA.info parser helpTxt)

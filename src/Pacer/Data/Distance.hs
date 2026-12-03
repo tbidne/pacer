@@ -40,6 +40,11 @@ module Pacer.Data.Distance
 
     -- * Hiding Distance
     HasDistance (..),
+
+    -- * Misc
+    roundDec1DropZ,
+    roundDec2,
+    roundDec2DropZ,
   )
 where
 
@@ -219,7 +224,9 @@ liftDistLeft2 @d1 f x = f x . convertDistance_ @_ @d1
 
 -- | Custom display builder settings.
 data DisplayCustom = MkDisplayCustom
-  { -- | If true, drops trailing zeroes on non-ints. Can truncate floats
+  { -- | If true, leading 1 is dropped.
+    dropOne :: Bool,
+    -- | If true, drops trailing zeroes on non-ints. Can truncate floats
     -- to ints e.g. 20.00 -> 20.
     dropZeroes :: Bool,
     -- | If true, rounds meters to the nearest Int. Otherwise, rounds to 2
@@ -250,7 +257,7 @@ displayBuilderCustom @d settings dist@(MkDistance d) =
       displayBuilder dunit
     ]
   where
-    MkDisplayCustom {dropZeroes, roundMeters, spaceUnit} = settings
+    MkDisplayCustom {dropOne, dropZeroes, roundMeters, spaceUnit} = settings
 
     handleMeters
       | roundMeters = roundInt
@@ -273,11 +280,11 @@ displayBuilderCustom @d settings dist@(MkDistance d) =
       -- Km and Mi will drop the quantity if it is the norm (1). Otherwise
       -- they drop tailing zeroes. No space between quantity and units.
       Kilometer ->
-        if dist == distNorm
+        if dropOne && dist == distNorm
           then mempty
           else xDoubleTxt
       Mile ->
-        if dist == distNorm
+        if dropOne && dist == distNorm
           then mempty
           else xDoubleTxt
 
@@ -294,6 +301,13 @@ roundDec2DropZ =
     . dropTrailingZeroes
     . packText
     . printf "%.2f"
+
+roundDec1DropZ :: ℝ -> TextBuilderLinear
+roundDec1DropZ =
+  displayBuilder
+    . dropTrailingZeroes
+    . packText
+    . printf "%.1f"
 
 roundDec2 :: ℝ -> TextBuilderLinear
 roundDec2 =

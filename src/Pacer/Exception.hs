@@ -11,6 +11,7 @@ module Pacer.Exception
     CommandConvertE (..),
     CommandDeriveE (..),
     CommandScaleE (..),
+    CommandVDotE (..),
 
     -- * Misc
     ShowException (..),
@@ -134,6 +135,36 @@ instance Exception CommandScaleE where
     where
       argsErr i =
         "Scale requires exactly 1 quantity, received "
+          ++ i
+          ++ "."
+
+-- | Exception for CLI vdot command.
+data CommandVDotE
+  = -- | Wanted 2 quantities, received 0.
+    CommandVDotArgs0
+  | -- | Wanted 2 quantities, received 1.
+    CommandVDotArgs1
+  | -- | Wanted 2 quantities, received 3.
+    CommandVDotArgs3
+  | -- | Wanted 2 quantities, received 4.
+    CommandVDotArgs4
+  | -- | Pace required units.
+    CommandVDotNoPaceUnit
+  | -- | Pace and speed are not allowed.
+    CommandVDotPaceAndSpeed
+  deriving stock (Show)
+
+instance Exception CommandVDotE where
+  displayException = \case
+    CommandVDotArgs0 -> argsErr "0"
+    CommandVDotArgs1 -> argsErr "1"
+    CommandVDotArgs3 -> argsErr "3"
+    CommandVDotArgs4 -> argsErr "4"
+    CommandVDotNoPaceUnit -> "Pace requires units when computing vdot with duration."
+    CommandVDotPaceAndSpeed -> "Only one of --pace or --speed is allowed."
+    where
+      argsErr i =
+        "VDot requires exactly 2 quantities, received "
           ++ i
           ++ "."
 

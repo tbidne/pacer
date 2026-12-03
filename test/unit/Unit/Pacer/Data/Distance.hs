@@ -16,6 +16,7 @@ import Pacer.Class.Parser qualified as Parser
 import Pacer.Data.Distance
   ( DisplayCustom
       ( MkDisplayCustom,
+        dropOne,
         dropZeroes,
         roundMeters,
         spaceUnit
@@ -273,7 +274,8 @@ testDisplayCustom = testCase "Test displayBuilderCustom" $ do
 
     settings =
       MkDisplayCustom
-        { dropZeroes = False,
+        { dropOne = False,
+          dropZeroes = False,
           roundMeters = False,
           spaceUnit = False
         }

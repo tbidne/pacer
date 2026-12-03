@@ -58,6 +58,7 @@ import Hedgehog as X
     annotate,
     annotateShow,
     assert,
+    diff,
     failure,
     forAll,
     property,

@@ -28,7 +28,7 @@ import Pacer.Class.Parser (Parser (parser))
 import Pacer.Class.Parser qualified as P
 import Pacer.Class.Units (singFactor)
 import Pacer.Data.Distance
-  ( DisplayCustom (MkDisplayCustom, dropZeroes, roundMeters, spaceUnit),
+  ( DisplayCustom (MkDisplayCustom, dropOne, dropZeroes, roundMeters, spaceUnit),
     Distance (MkDistance),
     DistanceUnit (Kilometer, Meter, Mile),
     HasDistance
@@ -133,7 +133,8 @@ instance
     where
       dispSettings =
         MkDisplayCustom
-          { dropZeroes = True,
+          { dropOne = True,
+            dropZeroes = True,
             roundMeters = True,
             spaceUnit = False
           }

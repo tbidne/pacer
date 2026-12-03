@@ -14,6 +14,7 @@ import Unit.Pacer.Command.Chart.Data.Time.Moment qualified
 import Unit.Pacer.Command.Chart.Data.Time.Timestamp qualified
 import Unit.Pacer.Command.Chart.Params qualified
 import Unit.Pacer.Command.Derive qualified
+import Unit.Pacer.Command.VDot.Calc qualified
 import Unit.Pacer.Data.Distance qualified
 import Unit.Pacer.Data.Distance.Units qualified
 import Unit.Pacer.Data.Duration qualified
@@ -43,6 +44,7 @@ main =
         Unit.Pacer.Command.Chart.Data.Time.Timestamp.tests,
         Unit.Pacer.Command.Chart.Params.tests,
         Unit.Pacer.Command.Derive.tests,
+        Unit.Pacer.Command.VDot.Calc.tests,
         Unit.Pacer.Data.Distance.tests,
         Unit.Pacer.Data.Distance.Units.tests,
         Unit.Pacer.Data.Duration.tests,

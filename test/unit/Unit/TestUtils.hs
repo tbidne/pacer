@@ -16,6 +16,7 @@ module Unit.TestUtils
     genℕMax,
     genDoubleNN,
     genDouble,
+    genDoubleRange,
     genDoublePos,
     genDoubleMinPos,
     genDoubleMax,
@@ -229,6 +230,16 @@ genDouble = do
     Just x -> pure x
     Nothing -> error $ "Could not read double: " <> t'
 
+genDoubleRange :: Int -> Int -> Gen Double
+genDoubleRange low high = do
+  t <- genTextDoubleRange low high
+
+  let t' = unpackText t
+
+  case TR.readMaybe t' of
+    Just x -> pure x
+    Nothing -> error $ "Could not read double: " <> t'
+
 genDoubleMax :: Int -> Gen Double
 genDoubleMax maxInt = do
   t <- genTextDoubleMax maxInt
@@ -315,6 +326,26 @@ genTextDoublePos = do
     ]
   where
     genInt = G.integral @_ @Int (R.exponentialFrom 1 1 1_000_000)
+
+    -- gen 2 decimal places max
+    genFrac = G.integral @_ @Int (R.exponentialFrom 0 0 99)
+
+genTextDoubleRange :: Int -> Int -> Gen Text
+genTextDoubleRange low high = do
+  G.choice
+    [ showt <$> genInt,
+      do
+        n <- genInt
+        d <- genFrac
+        pure
+          $ mconcat
+            [ showt n,
+              ".",
+              showt d
+            ]
+    ]
+  where
+    genInt = G.integral @_ @Int (R.linearFrom low low high)
 
     -- gen 2 decimal places max
     genFrac = G.integral @_ @Int (R.exponentialFrom 0 0 99)

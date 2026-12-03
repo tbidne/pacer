@@ -40,7 +40,7 @@ import Effectful.Logger.Namespace qualified as LoggerNS
 import Effectful.Terminal.Dynamic (putBinary)
 import FileSystem.Path qualified as Path
 import Pacer.Command
-  ( Command (Chart, Convert, Derive, Scale),
+  ( Command (Chart, Convert, Derive, Scale, VDot),
     CommandPhaseArgs,
   )
 import Pacer.Command qualified as Command
@@ -50,6 +50,7 @@ import Pacer.Command.Chart.Server (Server)
 import Pacer.Command.Convert qualified as Convert
 import Pacer.Command.Derive qualified as Derive
 import Pacer.Command.Scale qualified as Scale
+import Pacer.Command.VDot qualified as VDot
 import Pacer.Configuration.Args (parserInfo)
 import Pacer.Configuration.Config (ConfigWithPath (MkConfigWithPath))
 import Pacer.Configuration.Env qualified as Env
@@ -108,6 +109,7 @@ runCommand (cmd, mConfig, cachedPaths, logEnv) = runner $ logAndRethrow $ do
     Convert params -> Convert.handle params
     Derive params -> Derive.handle params
     Scale params -> Scale.handle params
+    VDot params -> VDot.handle params
   where
     runner =
       evalState cachedPaths

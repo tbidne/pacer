@@ -8,6 +8,9 @@ import Options.Applicative (Parser)
 import Options.Applicative qualified as OA
 import Pacer.Class.Parser qualified as P
 import Pacer.Command.Scale.Params
+  ( ScaleParams (MkScaleParams, factor, quantity, rate, unit),
+    ScaleParamsArgs,
+  )
 import Pacer.Configuration.Utils qualified as Utils
 import Pacer.Prelude
 

@@ -112,6 +112,11 @@ library
     Pacer.Command.Scale.Args
     Pacer.Command.Scale.Params
     Pacer.Command.Utils
+    Pacer.Command.VDot
+    Pacer.Command.VDot.Args
+    Pacer.Command.VDot.Calc
+    Pacer.Command.VDot.Output
+    Pacer.Command.VDot.Params
     Pacer.Configuration.Args
     Pacer.Configuration.Args.TH
     Pacer.Configuration.Config
@@ -214,6 +219,7 @@ test-suite unit
     Unit.Pacer.Command.Chart.Data.Time.Timestamp
     Unit.Pacer.Command.Chart.Params
     Unit.Pacer.Command.Derive
+    Unit.Pacer.Command.VDot.Calc
     Unit.Pacer.Data.Distance
     Unit.Pacer.Data.Distance.Units
     Unit.Pacer.Data.Duration
@@ -262,6 +268,7 @@ test-suite functional
     Functional.Pacer.Command.Convert
     Functional.Pacer.Command.Derive
     Functional.Pacer.Command.Scale
+    Functional.Pacer.Command.VDot
     Functional.Prelude
 
   build-depends:

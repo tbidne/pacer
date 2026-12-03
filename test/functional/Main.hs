@@ -10,6 +10,7 @@ import Functional.Pacer.Command.Chart qualified
 import Functional.Pacer.Command.Convert qualified
 import Functional.Pacer.Command.Derive qualified
 import Functional.Pacer.Command.Scale qualified
+import Functional.Pacer.Command.VDot qualified
 import Functional.Prelude
 import System.Environment.Guard
   ( ExpectEnv (ExpectEnvSet),
@@ -29,7 +30,8 @@ main =
         [ Functional.Pacer.Command.Chart.tests getTestDir,
           Functional.Pacer.Command.Convert.tests,
           Functional.Pacer.Command.Derive.tests,
-          Functional.Pacer.Command.Scale.tests
+          Functional.Pacer.Command.Scale.tests,
+          Functional.Pacer.Command.VDot.tests
         ]
 
 setup :: IO OsPath

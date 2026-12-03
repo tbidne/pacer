@@ -16,6 +16,10 @@ module Pacer.Command.Derive
     -- ** Pace
     derivePace,
     deriveSomePace,
+
+    -- ** Speed
+    deriveSpeed,
+    deriveSomeSpeed,
   )
 where
 
@@ -37,7 +41,7 @@ import Pacer.Data.Pace
   )
 import Pacer.Data.Pace qualified as Pace
 import Pacer.Data.Rate (RateType (RatePace, RateSpeed))
-import Pacer.Data.Speed (SomeSpeed)
+import Pacer.Data.Speed (SomeSpeed, Speed)
 import Pacer.Data.Speed qualified as Speed
 import Pacer.Exception qualified as PEx
 import Pacer.Prelude
@@ -123,6 +127,20 @@ derivePace ::
   Pace d a
 derivePace distance duration = Pace.normalize $ Pace.mkPace duration distance
 
+-- | Given a distance and a duration, derives the speed.
+deriveSpeed ::
+  ( AMonoid a,
+    Fromℤ a,
+    Ord a,
+    MGroup a,
+    SingI d,
+    Show a
+  ) =>
+  Distance d a ->
+  Duration a ->
+  Speed d a
+deriveSpeed distance = Speed.fromPace . derivePace distance
+
 -- | Given an existentially-quantified distance and a duration, derives
 -- the pace.
 deriveSomePace ::
@@ -138,6 +156,19 @@ deriveSomePace (MkSomeDistance sdist distance) duration =
   withSingI sdist
     $ hideDistance
     $ derivePace distance duration
+
+-- | Given an existentially-quantified distance and a duration, derives
+-- the speed.
+deriveSomeSpeed ::
+  ( Fromℤ a,
+    Ord a,
+    Show a,
+    Semifield a
+  ) =>
+  SomeDistance a ->
+  Duration a ->
+  SomeSpeed a
+deriveSomeSpeed distance = Speed.fromSomePace . deriveSomePace distance
 
 -- | Given a distance and pace, derives the duration.
 deriveDuration ::

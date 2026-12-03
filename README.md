@@ -21,6 +21,7 @@
   - [Convert](#convert)
   - [Derive](#derive)
   - [Scale](#scale)
+  - [VDot](#vdot)
 - [Installation](#installation)
 - [Building](#building)
   - [Frontend](#frontend)
@@ -82,7 +83,7 @@ $ pacer convert --pace 5m/km --rate speed
 
 > [!WARNING]
 >
-> With convert, pace __must__ include units i.e. either `/km` or `/mi`. Furthermore, pace cannot be given in meters nor converted to meters; only kilometers and miles are allowed.
+> With convert, pace __must__ include units i.e. either `/km` or `/mi`.
 
 ## Derive
 
@@ -173,6 +174,32 @@ $ pacer scale --speed 15km/h
 ```
 $ pacer scale --pace '4m15s' -k 1.1 -u mi
 Scaling pace with --unit requires that the original units are given e.g. --pace '4m15s /km'.
+```
+
+## VDot
+
+The `vdot` command calculates Jack Daniels' vdot score, given a race performance.
+
+### Examples
+
+```
+$ pacer vdot --distance 5km --duration 20m
+V.O2: 49.8
+
+Distance      | Time      | /km   | /mi
+-----------------------------------------
+Marathon      | 3h 11'17" | 4'32" | 7'18"
+Half Marathon | 1h 31'50" | 4'21" | 7'00"
+15 km         | 1h 3'47"  | 4'15" | 6'50"
+10 km         | 41'28"    | 4'09" | 6'40"
+5 km          | 20'00"    | 4'00" | 6'26"
+3 mi          | 19'16"    | 4'00" | 6'25"
+2 mi          | 12'30"    | 3'53" | 6'15"
+3200 m        | 12'25"    | 3'53" | 6'15"
+3 km          | 11'35"    | 3'52" | 6'13"
+1 mi          | 5'51"     | 3'38" | 5'51"
+1600 m        | 5'49"     | 3'38" | 5'51"
+1500 m        | 5'25"     | 3'37" | 5'48"
 ```
 
 # Installation

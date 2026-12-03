@@ -26,6 +26,8 @@ import Pacer.Command.Derive.Args qualified as Derive
 import Pacer.Command.Derive.Params qualified as Derive
 import Pacer.Command.Scale.Args qualified as Scale
 import Pacer.Command.Scale.Params qualified as Scale
+import Pacer.Command.VDot.Args qualified as VDot
+import Pacer.Command.VDot.Params qualified as VDot
 import Pacer.Configuration.Config (ConfigWithPath)
 import Pacer.Configuration.Env.Types (CachedPaths, LogEnv)
 import Pacer.Configuration.Phase
@@ -45,6 +47,8 @@ data Command p a
     Derive (Derive.DeriveParams p a)
   | -- | Scales a value.
     Scale (Scale.ScaleParams p a)
+  | -- | Calculates vdot.
+    VDot (VDot.VDotParams p a)
 
 type CommandPhaseArgs = Command ConfigPhaseArgs
 
@@ -56,11 +60,14 @@ deriving stock instance
     Eq (Derive.DeriveQuantityF p a),
     Eq (Chart.ActivityPathsF p),
     Eq (Chart.BuildDirF p),
+    Eq (ConfigPhaseF p Bool),
+    Eq (ConfigPhaseF p VDot.VDotOutput),
     Eq (ConfigPhaseF p Word16),
     Eq (Chart.MPathF p File),
     Eq (Chart.PathF p Dir),
     Eq (Chart.PathF p File),
-    Eq (Scale.ScaleQuantityF p a)
+    Eq (Scale.ScaleQuantityF p a),
+    Eq (VDot.VDotQuantitiesF p a)
   ) =>
   Eq (Command p a)
 
@@ -70,11 +77,14 @@ deriving stock instance
     Show (Derive.DeriveQuantityF p a),
     Show (Chart.ActivityPathsF p),
     Show (Chart.BuildDirF p),
+    Show (ConfigPhaseF p Bool),
+    Show (ConfigPhaseF p VDot.VDotOutput),
     Show (ConfigPhaseF p Word16),
     Show (Chart.MPathF p File),
     Show (Chart.PathF p Dir),
     Show (Chart.PathF p File),
-    Show (Scale.ScaleQuantityF p a)
+    Show (Scale.ScaleQuantityF p a),
+    Show (VDot.VDotQuantitiesF p a)
   ) =>
   Show (Command p a)
 
@@ -95,6 +105,7 @@ evolvePhase @env cmd mConfig = case cmd of
   Convert params -> Convert <$> Convert.evolvePhase params
   Derive params -> Derive <$> Derive.evolvePhase params
   Scale params -> Scale <$> Scale.evolvePhase params
+  VDot params -> VDot <$> VDot.evolvePhase params
 
 -- | Parse command.
 parser ::
@@ -112,7 +123,8 @@ parser =
         [ Utils.mkCommand "chart" chartParser chartTxt,
           Utils.mkCommand "convert" convertParser convertTxt,
           Utils.mkCommand "derive" deriveParser deriveTxt,
-          Utils.mkCommand "scale" scaleParser scaleTxt
+          Utils.mkCommand "scale" scaleParser scaleTxt,
+          Utils.mkCommand "vdot" vdotParser vdotTxt
         ]
     )
   where
@@ -137,7 +149,10 @@ parser =
       Utils.mkCommandDesc
         "Scales a quantity. Requires exactly one quantity and the scale factor."
 
+    vdotTxt = Utils.mkCommandDesc "Calculates vdot."
+
     chartParser = Chart <$> Chart.parser
     convertParser = Convert <$> Convert.parser
     deriveParser = Derive <$> Derive.parser
     scaleParser = Scale <$> Scale.parser
+    vdotParser = VDot <$> VDot.parser
