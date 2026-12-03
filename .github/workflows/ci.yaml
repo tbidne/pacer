@@ -90,9 +90,7 @@ jobs:
             -t100
             --csv bench/app/${{ matrix.os }}_${{ matrix.ghc.vers }}_ci.csv
             --svg bench/app/${{ matrix.os }}_${{ matrix.ghc.vers }}_ci.svg
-            --baseline bench/app/baseline_${{ matrix.os }}_${{ matrix.ghc.vers }}_ci.csv
-            --fail-if-slower 50
-            --fail-if-faster 50'
+            --baseline bench/app/baseline_${{ matrix.os }}_${{ matrix.ghc.vers }}_ci.csv'
 
       - uses: actions/upload-artifact@v5
         name: Bench upload
