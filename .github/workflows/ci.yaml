@@ -6,7 +6,6 @@ on: # yamllint disable-line rule:truthy rule:comments
     branches:
       - main
       - release
-      - vdot
 
   pull_request:
     branches:
