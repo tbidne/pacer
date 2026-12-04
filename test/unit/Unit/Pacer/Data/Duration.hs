@@ -124,11 +124,11 @@ displayTests =
 
 testDisplayCases :: TestTree
 testDisplayCases = testCase "Displays expected" $ do
-  "0'07\"" @=? display (mkDurationD 7)
-  "0'32\"" @=? display (mkDurationD 32)
-  "1'04\"" @=? display (mkDurationD 64)
-  "1'09\"" @=? display (mkDurationD 69)
-  "1h 28'45\"" @=? display (mkDurationD 5_325)
+  "0:07" @=? display (mkDurationD 7)
+  "0:32" @=? display (mkDurationD 32)
+  "1:04" @=? display (mkDurationD 64)
+  "1:09" @=? display (mkDurationD 69)
+  "1:28:45" @=? display (mkDurationD 5_325)
 
 testDisplay :: TestTree
 testDisplay = testProp desc "testDisplay" $ do
@@ -143,12 +143,12 @@ testDisplay = testProp desc "testDisplay" $ do
 
   -- Use dInt over d for comparisons due to epsilon check.
   if
-    -- 0'30"
-    | dInt < 600 -> 5 === tLen
-    -- 12'02"
-    | dInt < 3600 -> 6 === tLen
-    -- 1h 4'02"
-    | otherwise -> H.diff 8 (<=) tLen
+    -- 0:30
+    | dInt < 600 -> 4 === tLen
+    -- 12:02
+    | dInt < 3600 -> 5 === tLen
+    -- 1:4:02
+    | otherwise -> H.diff 6 (<=) tLen
   where
     desc = "Display properties"
 

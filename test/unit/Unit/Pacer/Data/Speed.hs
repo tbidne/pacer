@@ -180,9 +180,9 @@ testFromPaceIso = testProp desc "testFromPaceIso" $ do
 
 testToPaceCases :: TestTree
 testToPaceCases = testCase "toPace cases" $ do
-  "1'20\" /400m" @=? display (Speed.toSomePace $ mkSs SMeter 5 1)
-  "3'00\" /km" @=? display (Speed.toSomePace $ mkSs SKilometer 10 1_800)
-  "6'00\" /mi" @=? display (Speed.toSomePace $ mkSs SMile 10 3_600)
+  "1:20 /400m" @=? display (Speed.toSomePace $ mkSs SMeter 5 1)
+  "3:00 /km" @=? display (Speed.toSomePace $ mkSs SKilometer 10 1_800)
+  "6:00 /mi" @=? display (Speed.toSomePace $ mkSs SMile 10 3_600)
 
 testFromPaceCases :: TestTree
 testFromPaceCases = testCase "fromPace cases" $ do

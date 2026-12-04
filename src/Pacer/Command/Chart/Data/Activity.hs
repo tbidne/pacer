@@ -288,7 +288,7 @@ instance
 -- NOTE: The ToJSON test here is used entirely for logging. Consequently,
 -- we do not have to care _too_ much about display e.g. the duration is
 -- display as a "time string" (e.g. "5m30s") rather than our normal display,
--- (5'30"). This is a round trip, though if we ever want to display it, we
+-- (5:30). This is a round trip, though if we ever want to display it, we
 -- should change it.
 
 instance

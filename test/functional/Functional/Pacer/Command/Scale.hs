@@ -92,8 +92,8 @@ testScaleDuration = testCase "Scales duration" $ do
     vals =
       zip
         [1 ..]
-        [ (("4m15s", "1.1"), "4'40\""),
-          (("4m15s", "0.8"), "3'24\"")
+        [ (("4m15s", "1.1"), "4:40"),
+          (("4m15s", "0.8"), "3:24")
         ]
 
 testScaleDurationUnitError :: TestTree
@@ -140,16 +140,16 @@ testScalePace = testCase "Scales pace" $ do
     vals =
       zip
         [1 ..]
-        [ (("4m15s", "1.1", Nothing), "4'40\""),
-          (("90s /400m", "0.8", Nothing), "1'12\" /400m"),
-          (("4m15s /km", "0.8", Nothing), "3'24\" /km"),
-          (("4m15s /mi", "0.8", Nothing), "3'24\" /mi"),
+        [ (("4m15s", "1.1", Nothing), "4:40"),
+          (("90s /400m", "0.8", Nothing), "1:12 /400m"),
+          (("4m15s /km", "0.8", Nothing), "3:24 /km"),
+          (("4m15s /mi", "0.8", Nothing), "3:24 /mi"),
           -- rate
-          (("90s /400m", "0.8", Just "pace"), "1'12\" /400m"),
+          (("90s /400m", "0.8", Just "pace"), "1:12 /400m"),
           (("90s /400m", "0.8", Just "speed"), "5.56 m/s"),
-          (("4m15s /km", "0.8", Just "pace"), "3'24\" /km"),
+          (("4m15s /km", "0.8", Just "pace"), "3:24 /km"),
           (("4m15s /km", "0.8", Just "speed"), "17.65 km/h"),
-          (("4m15s /mi", "0.8", Just "pace"), "3'24\" /mi"),
+          (("4m15s /mi", "0.8", Just "pace"), "3:24 /mi"),
           (("4m15s /mi", "0.8", Just "speed"), "17.65 mi/h")
         ]
 
@@ -162,35 +162,35 @@ testScalePaceUnit = testCase "Scales pace with unit" $ do
     vals =
       zip
         [1 ..]
-        [ (("90s /400m", "2", "m", Nothing), "3'00\" /400m"),
-          (("90s /400m", "2", "km", Nothing), "7'30\" /km"),
-          (("90s /400m", "2", "mi", Nothing), "12'04\" /mi"),
-          (("4m15s /km", "2", "m", Nothing), "3'24\" /400m"),
-          (("4m15s /km", "2", "km", Nothing), "8'30\" /km"),
-          (("4m15s /km", "2", "mi", Nothing), "13'41\" /mi"),
-          (("4m15s /mi", "2", "meters", Nothing), "2'07\" /400m"),
-          (("4m15s /mi", "2", "kilometers", Nothing), "5'17\" /km"),
-          (("4m15s /mi", "2", "miles", Nothing), "8'30\" /mi"),
+        [ (("90s /400m", "2", "m", Nothing), "3:00 /400m"),
+          (("90s /400m", "2", "km", Nothing), "7:30 /km"),
+          (("90s /400m", "2", "mi", Nothing), "12:04 /mi"),
+          (("4m15s /km", "2", "m", Nothing), "3:24 /400m"),
+          (("4m15s /km", "2", "km", Nothing), "8:30 /km"),
+          (("4m15s /km", "2", "mi", Nothing), "13:41 /mi"),
+          (("4m15s /mi", "2", "meters", Nothing), "2:07 /400m"),
+          (("4m15s /mi", "2", "kilometers", Nothing), "5:17 /km"),
+          (("4m15s /mi", "2", "miles", Nothing), "8:30 /mi"),
           -- rate m
-          (("90s /400m", "2", "m", Just "pace"), "3'00\" /400m"),
+          (("90s /400m", "2", "m", Just "pace"), "3:00 /400m"),
           (("90s /400m", "2", "m", Just "speed"), "2.22 m/s"),
-          (("90s /400m", "2", "km", Just "pace"), "7'30\" /km"),
+          (("90s /400m", "2", "km", Just "pace"), "7:30 /km"),
           (("90s /400m", "2", "km", Just "speed"), "8 km/h"),
-          (("90s /400m", "2", "mi", Just "pace"), "12'04\" /mi"),
+          (("90s /400m", "2", "mi", Just "pace"), "12:04 /mi"),
           (("90s /400m", "2", "mi", Just "speed"), "4.97 mi/h"),
           -- rate km
-          (("4m15s /km", "2", "m", Just "pace"), "3'24\" /400m"),
+          (("4m15s /km", "2", "m", Just "pace"), "3:24 /400m"),
           (("4m15s /km", "2", "m", Just "speed"), "1.96 m/s"),
-          (("4m15s /km", "2", "km", Just "pace"), "8'30\" /km"),
+          (("4m15s /km", "2", "km", Just "pace"), "8:30 /km"),
           (("4m15s /km", "2", "km", Just "speed"), "7.06 km/h"),
-          (("4m15s /km", "2", "mi", Just "pace"), "13'41\" /mi"),
+          (("4m15s /km", "2", "mi", Just "pace"), "13:41 /mi"),
           (("4m15s /km", "2", "mi", Just "speed"), "4.39 mi/h"),
           -- rate mi
-          (("4m15s /mi", "2", "meters", Just "pace"), "2'07\" /400m"),
+          (("4m15s /mi", "2", "meters", Just "pace"), "2:07 /400m"),
           (("4m15s /mi", "2", "meters", Just "speed"), "3.15 m/s"),
-          (("4m15s /mi", "2", "kilometers", Just "pace"), "5'17\" /km"),
+          (("4m15s /mi", "2", "kilometers", Just "pace"), "5:17 /km"),
           (("4m15s /mi", "2", "kilometers", Just "speed"), "11.36 km/h"),
-          (("4m15s /mi", "2", "miles", Just "pace"), "8'30\" /mi"),
+          (("4m15s /mi", "2", "miles", Just "pace"), "8:30 /mi"),
           (("4m15s /mi", "2", "miles", Just "speed"), "7.06 mi/h")
         ]
 
@@ -224,15 +224,15 @@ testScalePaceNoFactor = testCase "Scales pace without factor" $ do
     expected =
       T.intercalate
         "\n"
-        [ "0.80: 3'12\"",
-          "0.85: 3'24\"",
-          "0.90: 3'36\"",
-          "0.95: 3'48\"",
-          "1.00: 4'00\"",
-          "1.05: 4'12\"",
-          "1.10: 4'24\"",
-          "1.15: 4'36\"",
-          "1.20: 4'48\""
+        [ "0.80: 3:12",
+          "0.85: 3:24",
+          "0.90: 3:36",
+          "0.95: 3:48",
+          "1.00: 4:00",
+          "1.05: 4:12",
+          "1.10: 4:24",
+          "1.15: 4:36",
+          "1.20: 4:48"
         ]
 
 testScalePaceNoFactorRate :: TestTree
@@ -244,15 +244,15 @@ testScalePaceNoFactorRate = testCase "Scales pace without factor with --rate" $ 
     expectedPaces =
       T.intercalate
         "\n"
-        [ "0.80: 3'12\" /km",
-          "0.85: 3'24\" /km",
-          "0.90: 3'36\" /km",
-          "0.95: 3'48\" /km",
-          "1.00: 4'00\" /km",
-          "1.05: 4'12\" /km",
-          "1.10: 4'24\" /km",
-          "1.15: 4'36\" /km",
-          "1.20: 4'48\" /km"
+        [ "0.80: 3:12 /km",
+          "0.85: 3:24 /km",
+          "0.90: 3:36 /km",
+          "0.95: 3:48 /km",
+          "1.00: 4:00 /km",
+          "1.05: 4:12 /km",
+          "1.10: 4:24 /km",
+          "1.15: 4:36 /km",
+          "1.20: 4:48 /km"
         ]
 
     expectedSpeeds =
@@ -277,15 +277,15 @@ testScalePaceNoFactorConvert = testCase "Scales pace without factor with unit an
     expected =
       T.intercalate
         "\n"
-        [ "0.80: 5'09\" /mi",
-          "0.85: 5'28\" /mi",
-          "0.90: 5'48\" /mi",
-          "0.95: 6'07\" /mi",
-          "1.00: 6'26\" /mi",
-          "1.05: 6'45\" /mi",
-          "1.10: 7'05\" /mi",
-          "1.15: 7'24\" /mi",
-          "1.20: 7'43\" /mi"
+        [ "0.80: 5:09 /mi",
+          "0.85: 5:28 /mi",
+          "0.90: 5:48 /mi",
+          "0.95: 6:07 /mi",
+          "1.00: 6:26 /mi",
+          "1.05: 6:45 /mi",
+          "1.10: 7:05 /mi",
+          "1.15: 7:24 /mi",
+          "1.20: 7:43 /mi"
         ]
 
 testScalePaceNoFactorUnitError :: TestTree
@@ -321,13 +321,13 @@ testScaleSpeed = testCase "Scales speed" $ do
         [1 ..]
         [ (("10 m/s", "0.8", Nothing), "8 m/s"),
           (("10 m/s", "0.8", Just "speed"), "8 m/s"),
-          (("10 m/s", "0.8", Just "pace"), "0'50\" /400m"),
+          (("10 m/s", "0.8", Just "pace"), "0:50 /400m"),
           (("10 km/h", "0.8", Nothing), "8 km/h"),
           (("10 km/h", "0.8", Just "speed"), "8 km/h"),
-          (("10 km/h", "0.8", Just "pace"), "7'30\" /km"),
+          (("10 km/h", "0.8", Just "pace"), "7:30 /km"),
           (("10 mi/h", "0.8", Nothing), "8 mi/h"),
           (("10 mi/h", "0.8", Just "speed"), "8 mi/h"),
-          (("10 mi/h", "0.8", Just "pace"), "7'30\" /mi")
+          (("10 mi/h", "0.8", Just "pace"), "7:30 /mi")
         ]
 
 testScaleSpeedUnit :: TestTree
@@ -348,9 +348,9 @@ testScaleSpeedUnit = testCase "Scales speed with unit" $ do
           (("10 m/s", "2", "km", Just "speed"), "72 km/h"),
           (("10 m/s", "2", "mi", Just "speed"), "44.75 mi/h"),
           -- rate pace
-          (("10 m/s", "2", "m", Just "pace"), "0'20\" /400m"),
-          (("10 m/s", "2", "km", Just "pace"), "0'50\" /km"),
-          (("10 m/s", "2", "mi", Just "pace"), "1'20\" /mi"),
+          (("10 m/s", "2", "m", Just "pace"), "0:20 /400m"),
+          (("10 m/s", "2", "km", Just "pace"), "0:50 /km"),
+          (("10 m/s", "2", "mi", Just "pace"), "1:20 /mi"),
           -- no rate
           (("10 km/h", "2", "m", Nothing), "5.56 m/s"),
           (("10 km/h", "2", "km", Nothing), "20 km/h"),
@@ -360,9 +360,9 @@ testScaleSpeedUnit = testCase "Scales speed with unit" $ do
           (("10 km/h", "2", "km", Just "speed"), "20 km/h"),
           (("10 km/h", "2", "mi", Just "speed"), "12.43 mi/h"),
           -- rate pace
-          (("10 km/h", "2", "m", Just "pace"), "1'12\" /400m"),
-          (("10 km/h", "2", "km", Just "pace"), "3'00\" /km"),
-          (("10 km/h", "2", "mi", Just "pace"), "4'50\" /mi"),
+          (("10 km/h", "2", "m", Just "pace"), "1:12 /400m"),
+          (("10 km/h", "2", "km", Just "pace"), "3:00 /km"),
+          (("10 km/h", "2", "mi", Just "pace"), "4:50 /mi"),
           -- no rate
           (("10 mi/h", "2", "m", Nothing), "8.94 m/s"),
           (("10 mi/h", "2", "km", Nothing), "32.18 km/h"),
@@ -372,9 +372,9 @@ testScaleSpeedUnit = testCase "Scales speed with unit" $ do
           (("10 mi/h", "2", "km", Just "speed"), "32.18 km/h"),
           (("10 mi/h", "2", "mi", Just "speed"), "20 mi/h"),
           -- rate pace
-          (("10 mi/h", "2", "m", Just "pace"), "0'45\" /400m"),
-          (("10 mi/h", "2", "km", Just "pace"), "1'52\" /km"),
-          (("10 mi/h", "2", "mi", Just "pace"), "3'00\" /mi")
+          (("10 mi/h", "2", "m", Just "pace"), "0:45 /400m"),
+          (("10 mi/h", "2", "km", Just "pace"), "1:52 /km"),
+          (("10 mi/h", "2", "mi", Just "pace"), "3:00 /mi")
         ]
 
 testScaleSpeedNoFactor :: TestTree
@@ -419,15 +419,15 @@ testScaleSpeedNoFactorRate = testCase "Scales speed without factor with --rate" 
     expectedPaces =
       T.intercalate
         "\n"
-        [ "0.80: 0'50\" /400m",
-          "0.85: 0'47\" /400m",
-          "0.90: 0'44\" /400m",
-          "0.95: 0'42\" /400m",
-          "1.00: 0'40\" /400m",
-          "1.05: 0'38\" /400m",
-          "1.10: 0'36\" /400m",
-          "1.15: 0'35\" /400m",
-          "1.20: 0'33\" /400m"
+        [ "0.80: 0:50 /400m",
+          "0.85: 0:47 /400m",
+          "0.90: 0:44 /400m",
+          "0.95: 0:42 /400m",
+          "1.00: 0:40 /400m",
+          "1.05: 0:38 /400m",
+          "1.10: 0:36 /400m",
+          "1.15: 0:35 /400m",
+          "1.20: 0:33 /400m"
         ]
 
 testScaleSpeedNoFactorConvert :: TestTree

@@ -92,29 +92,29 @@ testDeriveToDuration = testCase "Derives duration" $ do
     vals =
       zip
         [1 ..]
-        [ (("42000 m", Left "4m30s"), "3150h 0'00\""),
-          (("42000 m", Left "1m48s /400m"), "3h 9'00\""),
-          (("42000 meters", Left "4m30s /km"), "3h 9'00\""),
-          (("42000 m", Left "4m30s /mi"), "1h 57'28\""),
-          (("42 km", Left "4m30s"), "3h 9'00\""),
-          (("42 km", Left "1m48s /400m"), "3h 9'00\""),
-          (("42 kilometers", Left "4m30s /km"), "3h 9'00\""),
-          (("42 km", Left "4m30s /mi"), "1h 57'28\""),
-          (("10 mi", Left "4m30s"), "45'00\""),
-          (("10 mi", Left "1m48s /400m"), "1h 12'24\""),
-          (("10 miles", Left "4m30s /km"), "1h 12'24\""),
-          (("10 mi", Left "4m30s /mi"), "45'00\""),
-          (("marathon", Left "5m"), "3h 30'58\""),
-          (("marathon", Left "2m /400m"), "3h 30'58\""),
-          (("marathon", Left "5m /km"), "3h 30'58\""),
-          (("marathon", Left "5m /mi"), "2h 11'07\""),
-          (("half-marathon", Left "5m"), "1h 45'29\""),
-          (("half", Left "2m /400m"), "1h 45'29\""),
-          (("half-marathon", Left "5m /km"), "1h 45'29\""),
-          (("half-marathon", Left "5m /mi"), "1h 5'34\""),
-          (("10 km", Right "5m/s"), "33'20\""),
-          (("10 km", Right "10km/h"), "1h 0'00\""),
-          (("10 km", Right "8mi/h"), "46'37\"")
+        [ (("42000 m", Left "4m30s"), "3150:00:00"),
+          (("42000 m", Left "1m48s /400m"), "3:09:00"),
+          (("42000 meters", Left "4m30s /km"), "3:09:00"),
+          (("42000 m", Left "4m30s /mi"), "1:57:28"),
+          (("42 km", Left "4m30s"), "3:09:00"),
+          (("42 km", Left "1m48s /400m"), "3:09:00"),
+          (("42 kilometers", Left "4m30s /km"), "3:09:00"),
+          (("42 km", Left "4m30s /mi"), "1:57:28"),
+          (("10 mi", Left "4m30s"), "45:00"),
+          (("10 mi", Left "1m48s /400m"), "1:12:24"),
+          (("10 miles", Left "4m30s /km"), "1:12:24"),
+          (("10 mi", Left "4m30s /mi"), "45:00"),
+          (("marathon", Left "5m"), "3:30:58"),
+          (("marathon", Left "2m /400m"), "3:30:58"),
+          (("marathon", Left "5m /km"), "3:30:58"),
+          (("marathon", Left "5m /mi"), "2:11:07"),
+          (("half-marathon", Left "5m"), "1:45:29"),
+          (("half", Left "2m /400m"), "1:45:29"),
+          (("half-marathon", Left "5m /km"), "1:45:29"),
+          (("half-marathon", Left "5m /mi"), "1:05:34"),
+          (("10 km", Right "5m/s"), "33:20"),
+          (("10 km", Right "10km/h"), "1:00:00"),
+          (("10 km", Right "8mi/h"), "46:37")
         ]
 
 testDeriveToDurationUnitError :: TestTree
@@ -148,15 +148,15 @@ testDeriveToPace = testCase "Derives pace" $ do
     vals =
       zip
         [1 ..]
-        [ (("42 m", "3h30s", Nothing), "28h 39'03\" /400m"),
-          (("42 km", "3h30s", Nothing), "4'18\" /km"),
-          (("42 mi", "3h30s", Nothing), "4'18\" /mi"),
-          (("10 meters", "4h", Nothing), "160h 0'00\" /400m"),
-          (("10 kilometers", "4h", Nothing), "24'00\" /km"),
-          (("10 miles", "4h", Nothing), "24'00\" /mi"),
-          (("marathon", "4h20s", Nothing), "5'42\" /km"),
-          (("half-marathon", "3h30s", Nothing), "8'33\" /km"),
-          (("15 km", "2h", Just "pace"), "8'00\" /km"),
+        [ (("42 m", "3h30s", Nothing), "28:39:03 /400m"),
+          (("42 km", "3h30s", Nothing), "4:18 /km"),
+          (("42 mi", "3h30s", Nothing), "4:18 /mi"),
+          (("10 meters", "4h", Nothing), "160:00:00 /400m"),
+          (("10 kilometers", "4h", Nothing), "24:00 /km"),
+          (("10 miles", "4h", Nothing), "24:00 /mi"),
+          (("marathon", "4h20s", Nothing), "5:42 /km"),
+          (("half-marathon", "3h30s", Nothing), "8:33 /km"),
+          (("15 km", "2h", Just "pace"), "8:00 /km"),
           (("15 km", "2h", Just "speed"), "7.5 km/h")
         ]
 
@@ -169,12 +169,12 @@ testDeriveToPaceUnit = testCase "Derives pace with unit" $ do
     vals =
       zip
         [1 ..]
-        [ (("marathon", "4h20s", Nothing, "m"), "2'17\" /400m"),
-          (("marathon", "4h20s", Nothing, "km"), "5'42\" /km"),
-          (("marathon", "4h20s", Nothing, "mi"), "9'10\" /mi"),
-          (("26.2 miles", "3h", Nothing, "km"), "4'16\" /km"),
-          (("26.2 miles", "3h", Nothing, "mi"), "6'52\" /mi"),
-          (("marathon", "3h", Nothing, "m"), "1'42\" /400m"),
+        [ (("marathon", "4h20s", Nothing, "m"), "2:17 /400m"),
+          (("marathon", "4h20s", Nothing, "km"), "5:42 /km"),
+          (("marathon", "4h20s", Nothing, "mi"), "9:10 /mi"),
+          (("26.2 miles", "3h", Nothing, "km"), "4:16 /km"),
+          (("26.2 miles", "3h", Nothing, "mi"), "6:52 /mi"),
+          (("marathon", "3h", Nothing, "m"), "1:42 /400m"),
           (("15 km", "2h", Just "speed", "m"), "2.08 m/s"),
           (("15 km", "2h", Just "speed", "km"), "7.5 km/h"),
           (("15 km", "2h", Just "speed", "mi"), "4.66 mi/h")

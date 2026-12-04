@@ -131,8 +131,8 @@ testParsePaceFailureCases = testCase "Parse failures" $ do
         ("Multiple units", "4m30s /km /mi"),
         ("Wrong order", "/km 4m30s")
       ]
-    vals = [("With units", "4'30\" /km")]
-    someVals = [("No units", "4'30\"")]
+    vals = [("With units", "4:30 /km")]
+    someVals = [("No units", "4:30")]
     units = [Meter, Kilometer, Mile]
 
 displayTests :: TestTree
@@ -144,19 +144,19 @@ displayTests =
 
 testDisplayCases :: TestTree
 testDisplayCases = testCase "Displays expected" $ do
-  "3'09\" /km" @=? display (Pace.fromDuration @Kilometer @Double (MkDuration $ fromℤ 189))
-  "5'20\" /km" @=? display (Pace.fromDuration @Kilometer @Double (MkDuration $ fromℤ 320))
-  "5'20\" /mi" @=? display (Pace.fromDuration @Mile @Double (MkDuration $ fromℤ 320))
-  "5'20\" /km" @=? display (mkSp SKilometer 320 1)
-  "5'20\" /mi" @=? display (mkSp SMile 320 1)
-  "1'02\" /400m" @=? display (mkSp SMeter 62 400)
-  "1'02\" /500m" @=? display (mkSp SMeter 62 500)
-  "6'40\" /2km" @=? display (mkSp SKilometer 400 2.00)
-  "6'40\" /2.5km" @=? display (mkSp SKilometer 400 2.50)
-  "6'40\" /2.05km" @=? display (mkSp SKilometer 400 2.05)
-  "6'40\" /2mi" @=? display (mkSp SMile 400 2.00)
-  "6'40\" /2.5mi" @=? display (mkSp SMile 400 2.50)
-  "6'40\" /2.05mi" @=? display (mkSp SMile 400 2.05)
+  "3:09 /km" @=? display (Pace.fromDuration @Kilometer @Double (MkDuration $ fromℤ 189))
+  "5:20 /km" @=? display (Pace.fromDuration @Kilometer @Double (MkDuration $ fromℤ 320))
+  "5:20 /mi" @=? display (Pace.fromDuration @Mile @Double (MkDuration $ fromℤ 320))
+  "5:20 /km" @=? display (mkSp SKilometer 320 1)
+  "5:20 /mi" @=? display (mkSp SMile 320 1)
+  "1:02 /400m" @=? display (mkSp SMeter 62 400)
+  "1:02 /500m" @=? display (mkSp SMeter 62 500)
+  "6:40 /2km" @=? display (mkSp SKilometer 400 2.00)
+  "6:40 /2.5km" @=? display (mkSp SKilometer 400 2.50)
+  "6:40 /2.05km" @=? display (mkSp SKilometer 400 2.05)
+  "6:40 /2mi" @=? display (mkSp SMile 400 2.00)
+  "6:40 /2.5mi" @=? display (mkSp SMile 400 2.50)
+  "6:40 /2.05mi" @=? display (mkSp SMile 400 2.05)
 
 normalizeTests :: TestTree
 normalizeTests =
@@ -183,9 +183,9 @@ testNormalizeProps = testProp desc "testNormalizeProps" $ do
 
 testNormalizeCases :: TestTree
 testNormalizeCases = testCase "Normalizes expected" $ do
-  "1'30\" /400m" @=? display (normalizeSp $ mkSp SMeter 45 200)
-  "5'00\" /km" @=? display (normalizeSp $ mkSp SKilometer 600 2)
-  "5'00\" /mi" @=? display (normalizeSp $ mkSp SMile 600 2)
+  "1:30 /400m" @=? display (normalizeSp $ mkSp SMeter 45 200)
+  "5:00 /km" @=? display (normalizeSp $ mkSp SKilometer 600 2)
+  "5:00 /mi" @=? display (normalizeSp $ mkSp SMile 600 2)
 
 normalizeSp :: SomePace Double -> SomePace Double
 normalizeSp = Pace.liftSomePace Pace.normalize

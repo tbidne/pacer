@@ -61,10 +61,9 @@ instance
   displayBuilder x =
     mconcat
       [ hTxt,
-        displayBuilder m,
-        "'",
-        pad2 s <> displayBuilder s,
-        "\""
+        mTxt,
+        ":",
+        pad2 s <> displayBuilder s
       ]
     where
       (h, m, s) = toHrMinSec x
@@ -72,7 +71,12 @@ instance
       hTxt =
         if h == 0
           then ""
-          else displayBuilder h <> "h "
+          else displayBuilder h <> ":"
+
+      mTxt =
+        if h == 0
+          then displayBuilder m
+          else pad2 m <> displayBuilder m
 
       pad2 i
         | i < 10 = "0"

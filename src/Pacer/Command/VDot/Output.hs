@@ -38,13 +38,13 @@ displayVDotFull params vdot = T.intercalate "\n" [vdotTxt, header, body]
         green
         ( mconcat
             [ rpadN 14 "Distance",
-              rpadN 12 "| Time",
-              rpadN 8 "| /km",
+              rpadN 10 "| Time",
+              rpadN 7 "| /km",
               "| /mi"
             ]
         )
 
-    header2 = colorFn green (T.replicate 41 "-")
+    header2 = colorFn green (T.replicate 37 "-")
 
     body =
       T.intercalate "\n" $ zip dists colorStream <&> \(dist, color) ->
@@ -58,7 +58,7 @@ displayVDotFull params vdot = T.intercalate "\n" [vdotTxt, header, body]
               $ mconcat
                 [ label,
                   " | ",
-                  rpadN 9 $ display equivDur,
+                  rpadN 7 $ display equivDur,
                   " | ",
                   display paceKm,
                   " | ",

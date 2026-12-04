@@ -76,7 +76,7 @@ import Text.Megaparsec.Char qualified as MPC
 --                                   Speed                                   --
 -------------------------------------------------------------------------------
 
--- | Represents a duration per distance e.g. 4'30" per kilometer.
+-- | Represents a duration per distance e.g. 4:30 per kilometer.
 type Speed :: DistanceUnit -> Type -> Type
 newtype Speed d a = MkSpeed {unSpeed :: Rate RateSpeed d a}
   deriving stock (Show)

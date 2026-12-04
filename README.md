@@ -75,7 +75,7 @@ $ pacer convert --distance 5km --unit mi
 3.11 mi
 
 $ pacer convert --pace '5m20s /mi' --unit km
-3'19" /km
+3:19 /km
 
 $ pacer convert --pace 5m/km --rate speed
 12 km/h
@@ -94,15 +94,15 @@ The `derive` command derives a third quantity from two others.
 ```
 # derives the pace from distance and duration
 $ pacer derive --distance marathon --duration 3h15m
-4'37" /km
+4:37 /km
 
 # reverse of the above (slight difference due to rounding)
 $ pacer derive --distance marathon --pace 4m37s
-3h 14'48"
+3:14:48
 
 # we can also convert the final result to a different unit
 $ pacer derive --distance marathon --duration 3h15m -u mi
-7'26" /mi
+7:26 /mi
 
 # finally, we can convert to speed
 $ pacer derive --distance marathon --duration 3h15m -u mi --rate speed
@@ -131,23 +131,23 @@ $ pacer scale --distance marathon -k 0.5 -u miles
 13.11 mi
 
 $ pacer scale --pace '4m15s /km' -k 1.1
-4'40" /km
+4:40 /km
 
 # pace units are optional
 $ pacer scale --pace 4m15s -k 1.1
-4'40"
+4:40
 
 # Pace can be used without a factor, showing some default values.
 $ pacer scale --pace 4m
-0.80: 3'12"
-0.85: 3'24"
-0.90: 3'36"
-0.95: 3'48"
-1.00: 4'00"
-1.05: 4'12"
-1.10: 4'24"
-1.15: 4'36"
-1.20: 4'48"
+0.80: 3:12
+0.85: 3:24
+0.90: 3:36
+0.95: 3:48
+1.00: 4:00
+1.05: 4:12
+1.10: 4:24
+1.15: 4:36
+1.20: 4:48
 
 $ pacer scale --speed 5m/s -k 2
 10 m/s
@@ -188,18 +188,18 @@ V.O2: 49.8
 
 Distance      | Time      | /km   | /mi
 -----------------------------------------
-Marathon      | 3h 11'17" | 4'32" | 7'18"
-Half Marathon | 1h 31'50" | 4'21" | 7'00"
-15 km         | 1h 3'47"  | 4'15" | 6'50"
-10 km         | 41'28"    | 4'09" | 6'40"
-5 km          | 20'00"    | 4'00" | 6'26"
-3 mi          | 19'16"    | 4'00" | 6'25"
-2 mi          | 12'30"    | 3'53" | 6'15"
-3200 m        | 12'25"    | 3'53" | 6'15"
-3 km          | 11'35"    | 3'52" | 6'13"
-1 mi          | 5'51"     | 3'38" | 5'51"
-1600 m        | 5'49"     | 3'38" | 5'51"
-1500 m        | 5'25"     | 3'37" | 5'48"
+Marathon      | 3:11:17 | 4:32 | 7:18
+Half Marathon | 1:31:50 | 4:21 | 7:00
+15 km         | 1:3:47  | 4:15 | 6:50
+10 km         | 41:28    | 4:09 | 6:40
+5 km          | 20:00    | 4:00 | 6:26
+3 mi          | 19:16    | 4:00 | 6:25
+2 mi          | 12:30    | 3:53 | 6:15
+3200 m        | 12:25    | 3:53 | 6:15
+3 km          | 11:35    | 3:52 | 6:13
+1 mi          | 5:51     | 3:38 | 5:51
+1600 m        | 5:49     | 3:38 | 5:51
+1500 m        | 5:25     | 3:37 | 5:48
 ```
 
 # Installation

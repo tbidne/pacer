@@ -75,17 +75,17 @@ paces =
 
 pacesExpected :: List Text
 pacesExpected =
-  [ "1'15\" /400m",
-    "3'08\" /km",
-    "5'02\" /mi",
-    "1'42\" /400m",
-    "4'15\" /km",
-    "6'50\" /mi",
-    "5'09\" /mi",
-    "1'03\" /400m",
-    "2'38\" /km",
-    "4'15\" /mi",
-    "4'00\" /mi"
+  [ "1:15 /400m",
+    "3:08 /km",
+    "5:02 /mi",
+    "1:42 /400m",
+    "4:15 /km",
+    "6:50 /mi",
+    "5:09 /mi",
+    "1:03 /400m",
+    "2:38 /km",
+    "4:15 /mi",
+    "4:00 /mi"
   ]
 
 testConvertPaceRatePace :: TestTree
@@ -188,15 +188,15 @@ testConvertSpeedRatePace = testCase "Converts speed to pace" $ do
         (zip speeds expected)
 
     expected =
-      [ "1'20\" /400m",
-        "3'20\" /km",
-        "5'22\" /mi",
-        "1'36\" /400m",
-        "4'00\" /km",
-        "6'26\" /mi",
-        "0'45\" /400m",
-        "1'52\" /km",
-        "3'00\" /mi"
+      [ "1:20 /400m",
+        "3:20 /km",
+        "5:22 /mi",
+        "1:36 /400m",
+        "4:00 /km",
+        "6:26 /mi",
+        "0:45 /400m",
+        "1:52 /km",
+        "3:00 /mi"
       ]
 
 argsErrorTests :: TestTree

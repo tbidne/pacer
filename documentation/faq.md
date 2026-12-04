@@ -61,13 +61,13 @@ Parsing is designed to be moderately flexible, so numeric values can optionally 
 # to specify 'km' twice here:
 #
 $ pacer derive --distance 42km --pace 5m
-3h 30'00"
+3:30:00
 
 # The pace unit is also not required when it is irrelevant e.g. when
 # scaling:
 #
 $ pacer scale --pace 5m -k 0.9
-4'30"
+4:30
 
 --speed 3m/s
 --speed '15km /h'
