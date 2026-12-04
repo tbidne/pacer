@@ -124,12 +124,9 @@ dists =
     MkSomeDistance SKilometer (MkDistance $ unsafePositive 15),
     MkSomeDistance SKilometer (MkDistance $ unsafePositive 10),
     MkSomeDistance SKilometer (MkDistance $ unsafePositive 5),
-    MkSomeDistance SMile (MkDistance $ unsafePositive 3),
     MkSomeDistance SMile (MkDistance $ unsafePositive 2),
-    MkSomeDistance SMeter (MkDistance $ unsafePositive 3_200),
     MkSomeDistance SKilometer (MkDistance $ unsafePositive 3),
     MkSomeDistance SMile (MkDistance $ unsafePositive 1),
-    MkSomeDistance SMeter (MkDistance $ unsafePositive 1_600),
     MkSomeDistance SMeter (MkDistance $ unsafePositive 1_500)
   ]
 
