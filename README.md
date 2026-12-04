@@ -77,7 +77,7 @@ $ pacer convert --distance 5km --unit mi
 $ pacer convert --pace '5m20s /mi' --unit km
 3:19 /km
 
-$ pacer convert --pace 5m/km --rate speed
+$ pacer convert --pace 5:00/km --rate speed
 12 km/h
 ```
 
@@ -103,10 +103,6 @@ $ pacer derive --distance marathon --pace 4m37s
 # we can also convert the final result to a different unit
 $ pacer derive --distance marathon --duration 3h15m -u mi
 7:26 /mi
-
-# finally, we can convert to speed
-$ pacer derive --distance marathon --duration 3h15m -u mi --rate speed
-8.07 mi/h
 
 $ pacer derive --pace '5m45s /mi' --duration 20m
 3.48 mi

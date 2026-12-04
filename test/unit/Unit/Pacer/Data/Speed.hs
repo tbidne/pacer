@@ -67,7 +67,10 @@ testParseSpeedCases = testCase "Parses text to expected SomeSpeed" $ do
         (5, 3_600, Kilometer, "5km/h"),
         (18, 10_800, Kilometer, "18km/3h"),
         (5, 3_600, Mile, "5mi/h"),
-        (18, 10_800, Mile, "18mi/3h")
+        (18, 10_800, Mile, "18mi/3h"),
+        -- Clock time.
+        (18, 3, Meter, "18m/00:03"),
+        (18, 10_800, Mile, "18mi/3:00:00")
       ]
 
     zVals =

@@ -55,7 +55,9 @@ testParseDurationCases = testCase "Parses Duration" $ do
         "208m120s",
         "3h30m",
         "3h30m0s",
-        "2h15m4500s"
+        "2h15m4500s",
+        "3:30:00",
+        "03:30:00"
       ]
 
     zstrs =
@@ -65,7 +67,10 @@ testParseDurationCases = testCase "Parses Duration" $ do
         "0m",
         "0m0s",
         "0s",
-        "0"
+        "0",
+        "00",
+        "00:00",
+        "00:00:00"
       ]
 
 testParseDurationFailureCases :: TestTree
@@ -229,10 +234,25 @@ genDurationNum = Utils.genDoublePos
 genDurationGtN :: Double -> Gen (Duration Double)
 genDurationGtN x = MkDuration . (.+. unsafePositive x) <$> Utils.genDoublePos
 
--- Generates a time string like "1d2h3m4s", where we have between 1 and 4
--- units.
 genDurationPosText :: Gen Text
 genDurationPosText = do
+  G.choice [genDurationTimeString, genDurationClockText]
+
+genDurationClockText :: Gen Text
+genDurationClockText = do
+  nz <- genBlockNE
+  units <- G.list (R.linear 1 2) genBlock
+  unitsNz <- G.shuffle (nz : units)
+
+  pure $ T.intercalate ":" unitsNz
+  where
+    genBlock = showt <$> G.integral @_ @Int (R.linear 0 99)
+    genBlockNE = showt <$> G.integral @_ @Int (R.linear 1 99)
+
+-- Generates a time string like "1d2h3m4s", where we have between 1 and 4
+-- units.
+genDurationTimeString :: Gen Text
+genDurationTimeString = do
   toTake <- G.integral (R.linear 0 3)
   (nonZero, maybeZeroes) <- genAllUnitsShuffledPos
   let someUnits = snd <$> sortOn fst (nonZero : take toTake maybeZeroes)

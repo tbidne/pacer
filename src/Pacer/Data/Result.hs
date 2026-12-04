@@ -4,6 +4,9 @@ module Pacer.Data.Result
   ( Result (..),
     ResultDefault,
 
+    -- * Construction
+    fromMaybe,
+
     -- * Elimination
     onResult,
     onErr,
@@ -11,6 +14,7 @@ module Pacer.Data.Result
     errorErr,
     failErr,
     throwErr,
+    toMaybe,
   )
 where
 
@@ -78,6 +82,14 @@ instance Bifoldable Result where
 
 instance Bitraversable Result where
   bitraverse f g = onResult (fmap Err . f) (fmap Ok . g)
+
+fromMaybe :: e -> Maybe a -> Result e a
+fromMaybe _ (Just x) = Ok x
+fromMaybe e Nothing = Err e
+
+toMaybe :: Result e a -> Maybe a
+toMaybe (Ok x) = Just x
+toMaybe (Err _) = Nothing
 
 -- | Eliminates 'Err' via 'error'.
 errorErr :: (HasCallStack) => ResultDefault a -> a

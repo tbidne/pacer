@@ -18,6 +18,8 @@ module Pacer.Data.Duration
   )
 where
 
+import Data.Char qualified as Ch
+import Data.Text qualified as T
 import Pacer.Class.Parser (Parser (parser))
 import Pacer.Class.Parser qualified as P
 import Pacer.Data.Distance.Units
@@ -28,6 +30,7 @@ import Pacer.Data.Distance.Units
       ),
   )
 import Pacer.Prelude
+import Text.Megaparsec qualified as MP
 
 -------------------------------------------------------------------------------
 --                                  Duration                                 --
@@ -112,8 +115,17 @@ instance
   Parser (Duration a)
   where
   parser = do
-    -- read text like "1d2h3m4s", parse w/ relative time into seconds.
-    MkDuration <$> P.parsePosTimeString
+    txt <-
+      MP.takeWhile1P
+        (Just "time-string")
+        (\c -> Ch.isDigit c || c `T.elem` chars)
+
+    MP.try (p1 txt) <|> p2 txt
+    where
+      p1 = fmap MkDuration . P.parsePosTimeString
+      p2 = fmap MkDuration . P.parseClockString
+
+      chars = "hmds:"
 
 -------------------------------------------------------------------------------
 --                                    Misc                                   --

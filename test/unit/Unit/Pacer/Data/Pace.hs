@@ -81,12 +81,15 @@ testParsePaceCases = testCase "Parses text to expected SomePace" $ do
   where
     vals =
       [ (3_600, "1h"),
+        (3_600, "1:00:00"),
         (3_840, "1h4m"),
         (3_870, "1h4m30s"),
+        (3_870, "01:04:30"),
         (240, "4m"),
         (270, "4m30s"),
         (30, "30s"),
-        (30, "30")
+        (30, "30"),
+        (30, "00:30")
       ]
 
     units =

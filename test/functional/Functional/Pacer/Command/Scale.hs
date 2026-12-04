@@ -93,7 +93,9 @@ testScaleDuration = testCase "Scales duration" $ do
       zip
         [1 ..]
         [ (("4m15s", "1.1"), "4:40"),
-          (("4m15s", "0.8"), "3:24")
+          (("4:15", "1.1"), "4:40"),
+          (("4m15s", "0.8"), "3:24"),
+          (("4:15", "0.8"), "3:24")
         ]
 
 testScaleDurationUnitError :: TestTree
@@ -142,6 +144,7 @@ testScalePace = testCase "Scales pace" $ do
         [1 ..]
         [ (("4m15s", "1.1", Nothing), "4:40"),
           (("90s /400m", "0.8", Nothing), "1:12 /400m"),
+          (("1:30 /400m", "0.8", Nothing), "1:12 /400m"),
           (("4m15s /km", "0.8", Nothing), "3:24 /km"),
           (("4m15s /mi", "0.8", Nothing), "3:24 /mi"),
           -- rate
@@ -327,7 +330,8 @@ testScaleSpeed = testCase "Scales speed" $ do
           (("10 km/h", "0.8", Just "pace"), "7:30 /km"),
           (("10 mi/h", "0.8", Nothing), "8 mi/h"),
           (("10 mi/h", "0.8", Just "speed"), "8 mi/h"),
-          (("10 mi/h", "0.8", Just "pace"), "7:30 /mi")
+          (("10 mi/h", "0.8", Just "pace"), "7:30 /mi"),
+          (("10 mi/1:00:00", "0.8", Just "pace"), "7:30 /mi")
         ]
 
 testScaleSpeedUnit :: TestTree

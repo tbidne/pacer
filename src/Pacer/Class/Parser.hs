@@ -19,6 +19,7 @@ module Pacer.Class.Parser
 
     -- ** TimeString
     parsePosTimeString,
+    parseClockString,
 
     -- * Lexing,
     lexeme,
@@ -54,6 +55,7 @@ import Data.Text qualified as T
 import Data.Time.Format (ParseTime)
 import Data.Time.Format qualified as Format
 import Data.Time.Relative qualified as Rel
+import Pacer.Data.Result qualified as Result
 import Pacer.Prelude
 import Text.Megaparsec
   ( MonadParsec,
@@ -212,27 +214,68 @@ isComma = (==) ','
 
 -- | Read text like "1d2h3m4s", parse w/ relative time into positive seconds.
 parsePosTimeString ::
-  forall a.
-  (AMonoid a, Fromℤ a, Ord a, Show a) =>
-  MParser (Positive a)
-parsePosTimeString = do
-  t <-
-    MP.takeWhile1P
-      (Just "time-string")
-      (\c -> Ch.isDigit c || c `T.elem` chars)
+  forall m a.
+  (AMonoid a, Fromℤ a, MonadFail m, Ord a, Show a) =>
+  Text ->
+  m (Positive a)
+parsePosTimeString t = do
   case Rel.fromString (unpackText t) of
     Left err -> fail $ "Could not read duration: " ++ err
     Right rt -> do
       let secondsℕ = Rel.toSeconds rt
           secondsℤ = toℤ secondsℕ
-          -- NOTE: This is potentially unsafe e.g. if @a@ happens to be
-          -- @Positive b@. For this reason, we include the positive check here
-          -- as it is clearer that a should be a primitive, not Positive.
-          secondsA = fromℤ secondsℤ
 
-      mkPositiveFail secondsA
+      -- See NOTE: [Positive fromℤ]
+      fromℤFail secondsℤ
+
+parseClockString ::
+  forall m a.
+  (AMonoid a, Fromℤ a, MonadFail m, Ord a, Show a) =>
+  Text ->
+  m (Positive a)
+parseClockString txt = case p of
+  -- See NOTE: [Positive fromℤ]
+  Ok secondsℤ -> fromℤFail secondsℤ
+  Err err -> fail $ "Unrecognized time: " ++ err
   where
-    chars = "hmds"
+    p :: ResultDefault Integer
+    p = do
+      cs <- for (T.split (== ':') txt) $ \c ->
+        let cStr = unpackText c
+            msg = "Could not read time: " ++ cStr
+         in Result.fromMaybe msg
+              . TR.readMaybe @Integer
+              $ cStr
+
+      case cs of
+        [h, m, s] -> pure $ h * 3_600 + m * 60 + s
+        [m, s] -> pure $ m * 60 + s
+        [s] -> pure s
+        other ->
+          Err
+            $ "Failed parsing time '"
+            ++ unpackText txt
+            ++ "':"
+            ++ show other
+
+-- NOTE: [Positive fromℤ]
+--
+-- fromℤ is potentially unsafe e.g. if @a@ happens to be @Positive b@.
+-- This is a serious problem, because it will call 'error', which will die
+-- quickly, ruining any other logic we might have (e.g. <|>).
+--
+-- For this reason, we separate the (Integer -> a) and (a -> Positive a)
+-- checks, using MonadFail for the latter.
+fromℤFail ::
+  ( AMonoid a,
+    Fromℤ a,
+    MonadFail m,
+    Ord a,
+    Show a
+  ) =>
+  Integer ->
+  m (Positive a)
+fromℤFail = mkPositiveFail . fromℤ
 
 readDigits :: (Read n) => Text -> MParser n
 readDigits b =

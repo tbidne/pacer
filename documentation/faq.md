@@ -30,7 +30,7 @@ Pacer defines several quantities that require the user to specify the units. We 
 
   Note that these do not take in a unit. The unit will be based on the context, and if it is ambiguous, defaults to `kilometers`.
 
-- **duration:** "time strings" like `1h2m3s` for `1 hour, 2 minutes, and 3 seconds`. Each component is optional e.g. `1h3s` or `2m`.
+- **duration:** "time strings" like `1h2m3s` for `1 hour, 2 minutes, and 3 seconds`. Each component is optional e.g. `1h3s` or `2m`. Can also be a "clock string" like `4:50`.
 
 - **pace:** `<duration> /<distance>` e.g. `5m30s /km`, `90s /400m`. In cases where the context is clear, the trailing unit is not required.
 
@@ -51,10 +51,12 @@ Parsing is designed to be moderately flexible, so numeric values can optionally 
 --duration 1h2m3s
 --duration 4m30s
 --duration 300s
+--duration 4:50
+--duration 1:02:30
 
 --pace 1m20s/400m
 --pace '4m20s /km'
---pace 5m/mi
+--pace 5:00/mi
 --pace 10m/2mi
 
 # Pace unit can be omitted when it can be inferred from context e.g. no need
@@ -71,7 +73,7 @@ $ pacer scale --pace 5m -k 0.9
 
 --speed 3m/s
 --speed '15km /h'
---speed 10mi/h
+--speed 10mi/1:00:00
 ```
 
 #### Grammar
@@ -99,9 +101,17 @@ miles
   : 'mi'
   | 'miles'
 
-; Duration is some combination of components, where at least one is required.
-; A plain integer without any trailing unit is interpreted as seconds.
+; Duration is either a clock-string or a time-string.
 duration
+  : clock-string
+  | time-string
+
+clock-string : [digits ':'] [digits ':'] digits
+
+; A time-string is some combination of components, where at least one is
+; required. A plain integer without any trailing unit is interpreted as
+; seconds.
+time-string
   : days    [hours]   [minutes] [seconds]
   | hours   [minutes] [seconds]
   | minutes [seconds]
