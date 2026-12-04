@@ -74,7 +74,7 @@ displayVDotFull params vdot = T.intercalate "\n" [vdotTxt, header, body]
 
     body =
       T.intercalate "\n" $ zip dists colorStream <&> \(dist, color) ->
-        let equivDur = Calc.vDotToDist vdot dist
+        let equivDur = Calc.calcVDotDist vdot dist
             pace = Derive.deriveSomePace dist equivDur
             paceKm = DistU.convertDistance Kilometer pace ^. #unPace % #duration
             paceMi = DistU.convertDistance Mile pace ^. #unPace % #duration

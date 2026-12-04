@@ -8,23 +8,24 @@ tests :: TestTree
 tests =
   testGroup
     "Pacer.Command.VDot"
-    [ testVDotSimple,
+    [ testVDotDist,
       testVDotFull,
+      testVDotSimple,
       argsErrorTests
     ]
 
-testVDotSimple :: TestTree
-testVDotSimple = testCase "VDot simple" $ do
+testVDotDist :: TestTree
+testVDotDist = testCase "VDot distance" $ do
   runMultiArgs mkArgs vals
   where
-    mkArgs args = ["vdot", "--color", "off", "--output", "simple"] ++ args
+    mkArgs args = ["vdot", "--color", "off", "--output"] ++ args
     vals =
       zip
         [1 ..]
-        [ (["--distance", "5km", "--duration", "20m"], "49.8"),
-          (["--distance", "marathon", "--duration", "3h"], "53.5"),
-          (["--distance", "marathon", "--duration", "1h59m30s"], "86.5"),
-          (["--duration", "30m", "--speed", "3m/s"], "34")
+        [ (["10km", "--distance", "5km", "--duration", "20m"], "41:28"),
+          (["5km", "--distance", "marathon", "--duration", "3h"], "18:48"),
+          (["5km", "--distance", "marathon", "--duration", "1h59m30s"], "12:26"),
+          (["1mi", "--duration", "30m", "--speed", "3m/s"], "8:14")
         ]
 
 testVDotFull :: TestTree
@@ -57,6 +58,20 @@ testVDotFull = testCase "VDot full" $ do
           "1 mi          | 5:29    | 3:25 | 5:29",
           "1600 m        | 5:27    | 3:24 | 5:29",
           "1500 m        | 5:05    | 3:23 | 5:27"
+        ]
+
+testVDotSimple :: TestTree
+testVDotSimple = testCase "VDot simple" $ do
+  runMultiArgs mkArgs vals
+  where
+    mkArgs args = ["vdot", "--color", "off", "--output", "simple"] ++ args
+    vals =
+      zip
+        [1 ..]
+        [ (["--distance", "5km", "--duration", "20m"], "49.8"),
+          (["--distance", "marathon", "--duration", "3h"], "53.5"),
+          (["--distance", "marathon", "--duration", "1h59m30s"], "86.5"),
+          (["--duration", "30m", "--speed", "3m/s"], "34")
         ]
 
 argsErrorTests :: TestTree

@@ -25,7 +25,7 @@ parser ::
   ) =>
   Parser (ScaleParamsArgs a)
 parser = do
-  quantity <- Utils.ddpArgsParser "A pace e.g. '4m30s /km', '1h5m /mi', '4m30'."
+  quantity <- Utils.ddpArgsParser "A pace e.g. '4m30s/km', '1h5m /mi', '4:30'."
   factor <- factorParser
   rate <- OA.optional Utils.rateParser
   unit <- OA.optional Utils.distanceUnitParser

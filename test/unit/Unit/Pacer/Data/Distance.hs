@@ -249,26 +249,32 @@ testDisplayCustom :: TestTree
 testDisplayCustom = testCase "Test displayBuilderCustom" $ do
   -- perms
   "10.40m" @=? runBuilder (Dist.displayBuilderCustom settings d1)
+  "10.40m" @=? runBuilder (Dist.displayBuilderCustom (setDropO settings) d1)
   "10.40 m" @=? runBuilder (Dist.displayBuilderCustom (setUnit settings) d1)
   "10m" @=? runBuilder (Dist.displayBuilderCustom (setRound settings) d1)
   "10 m" @=? runBuilder (Dist.displayBuilderCustom (setRound $ setUnit settings) d1)
-  "10.4m" @=? runBuilder (Dist.displayBuilderCustom (setDrop settings) d1)
-  "10.4 m" @=? runBuilder (Dist.displayBuilderCustom (setDrop $ setUnit settings) d1)
-  "10 m" @=? runBuilder (Dist.displayBuilderCustom (setDrop $ setRound $ setUnit settings) d1)
+  "10.4m" @=? runBuilder (Dist.displayBuilderCustom (setDropZ settings) d1)
+  "10.4 m" @=? runBuilder (Dist.displayBuilderCustom (setDropZ $ setUnit settings) d1)
+  "10 m" @=? runBuilder (Dist.displayBuilderCustom (setDropZ $ setRound $ setUnit settings) d1)
   -- default pace
-  "10m" @=? runBuilder (Dist.displayBuilderCustom (setDrop $ setRound settings) d1)
-  "10.4km" @=? runBuilder (Dist.displayBuilderCustom (setDrop $ setRound settings) d2)
+  "10m" @=? runBuilder (Dist.displayBuilderCustom (setDropO $ setDropZ $ setRound settings) d1)
+  "10.4km" @=? runBuilder (Dist.displayBuilderCustom (setDropO $ setDropZ $ setRound settings) d2)
+  "mi" @=? runBuilder (Dist.displayBuilderCustom (setDropO $ setDropZ $ setRound settings) d3)
   -- default speed
-  "10.4 m" @=? runBuilder (Dist.displayBuilderCustom (setUnit $ setDrop settings) d1)
-  "10.4 km" @=? runBuilder (Dist.displayBuilderCustom (setUnit $ setDrop settings) d2)
+  "10.4 m" @=? runBuilder (Dist.displayBuilderCustom (setDropO $ setUnit $ setDropZ settings) d1)
+  "10.4 km" @=? runBuilder (Dist.displayBuilderCustom (setDropO $ setUnit $ setDropZ settings) d2)
+  " mi" @=? runBuilder (Dist.displayBuilderCustom (setDropO $ setUnit $ setDropZ settings) d3)
   -- full speed
-  "10.40 m" @=? runBuilder (Dist.displayBuilderCustom (setUnit settings) d1)
-  "10.40 km" @=? runBuilder (Dist.displayBuilderCustom (setUnit settings) d2)
+  "10.40 m" @=? runBuilder (Dist.displayBuilderCustom (setDropO $ setUnit settings) d1)
+  "10.40 km" @=? runBuilder (Dist.displayBuilderCustom (setDropO $ setUnit settings) d2)
+  " mi" @=? runBuilder (Dist.displayBuilderCustom (setDropO $ setUnit settings) d3)
   where
     d1 = mkDistanceD @Meter 10.40
     d2 = mkDistanceD @Kilometer 10.40
+    d3 = mkDistanceD @Mile 1
 
-    setDrop = set' #dropZeroes True
+    setDropO = set' #dropOne True
+    setDropZ = set' #dropZeroes True
     setRound = set' #roundMeters True
     setUnit = set' #spaceUnit True
 

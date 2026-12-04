@@ -1,3 +1,5 @@
+{-# LANGUAGE OverloadedLists #-}
+
 module Pacer.Command.VDot.Args
   ( parser,
   )
@@ -7,7 +9,7 @@ import Options.Applicative (Parser)
 import Options.Applicative qualified as OA
 import Pacer.Class.Parser qualified as P
 import Pacer.Command.VDot.Params
-  ( VDotOutput (VDotOutputFull, VDotOutputSimple),
+  ( VDotOutput (VDotOutputDist, VDotOutputFull, VDotOutputSimple),
     VDotParams (MkVDotParams, color, output, quantity),
     VDotParamsArgs,
   )
@@ -25,9 +27,9 @@ parser ::
   ) =>
   Parser (VDotParamsArgs a)
 parser = do
+  quantity <- Utils.ddpArgsParser "A pace e.g. '4m30s/km', '1h5m /mi', '4:30'."
   color <- colorParser
   output <- outputParser
-  quantity <- Utils.ddpArgsParser "A pace e.g. '4m30s /km', '1h5m /mi', '4m30'."
   pure
     $ MkVDotParams
       { color,
@@ -44,28 +46,35 @@ colorParser = OA.optional (Utils.switchParser mods)
           Utils.mkHelp helpTxt
         ]
 
-    helpTxt = "Enables output colors. Defaults to 'on'."
+    helpTxt = "Enables output colors. Defaults to 'on' for --output full."
 
-outputParser :: Parser (Maybe VDotOutput)
+outputParser ::
+  ( AMonoid a,
+    Fromℚ a,
+    Ord a,
+    P.Parser a,
+    Show a
+  ) =>
+  Parser (Maybe (VDotOutput a))
 outputParser =
   OA.optional
     $ OA.option
       r
       ( mconcat
           [ OA.long "output",
+            OA.metavar "(full | simple | DIST)",
             OA.completeWith ["full", "simple"],
-            Utils.mkHelp helpTxt
+            Utils.itemize
+              [ "Output type.",
+                "full: Prints a table of equivalent race performances. The default.",
+                "simple: Prints vdot score.",
+                "DIST: Given a distance, prints the equivalent time performance."
+              ]
           ]
       )
   where
-    helpTxt =
-      mconcat
-        [ "Output type. Defaults to 'full'. If color is unspecified, then ",
-          "'simple' sets color to 'off'."
-        ]
-
     r =
-      OA.str >>= \case
+      OA.str @Text >>= \case
         "simple" -> pure VDotOutputSimple
         "full" -> pure VDotOutputFull
-        other -> fail $ "Unrecognized: " <> other
+        other -> fmap VDotOutputDist $ failErr $ P.parseAll other

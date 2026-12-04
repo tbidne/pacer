@@ -53,7 +53,7 @@ testVDotDist = testProp desc "testVDotDist" $ do
   -- Hence let's just make the check a bit weaker.
   diff vdot vdotEq vdotFinal
   where
-    desc = "vdot ~ vDotToDist vdot <dist>"
+    desc = "vdot ~ calcVDotDist vdot <dist>"
 
 -- This is essentially cases of testVDotDist that failed on CI before we
 -- relaxed equals.
@@ -70,7 +70,7 @@ testVDotDistCases = testCase desc $ do
 
     assertBool msg (vdot `vdotEq` vdotFinal)
   where
-    desc = "vDotToDist cases"
+    desc = "calcVDotDist cases"
 
     vals :: List (Tuple2 VDot (SomeDistance Double))
     vals =
@@ -89,7 +89,7 @@ deriveVDot ::
   Tuple4 (Duration Double) (SomeSpeed Double) VDot VDot
 deriveVDot vdot dist = (dur, speed, vdotDerived, vdotFinal)
   where
-    dur = Calc.vDotToDist vdot dist
+    dur = Calc.calcVDotDist vdot dist
     speed = Derive.deriveSomeSpeed dist dur
     vdotDerived = Calc.calcVdot speed dur
 

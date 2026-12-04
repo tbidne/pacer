@@ -1,12 +1,13 @@
 module Pacer.Command.VDot.Calc
   ( VDot (..),
     calcVdot,
-    vDotToDist,
+    calcVDotDist,
   )
 where
 
 import GHC.Float (exp)
 import GHC.Real ((^))
+import Numeric.Data.Positive qualified as Pos
 import Pacer.Command.Derive qualified as Derive
 import Pacer.Data.Distance (SomeDistance)
 import Pacer.Data.Distance qualified as Dist
@@ -55,19 +56,28 @@ calcVdot speed duration = MkVDot $ vo2 / share
 
 -- | Given a vdot v and some distance d, returns a time t that corresponds
 -- to the same vdot for d.
-vDotToDist ::
+calcVDotDist ::
+  (Fromℤ a, Ord a, Semifield a, Show a, Toℝ a) =>
   VDot ->
-  SomeDistance Double ->
+  SomeDistance a ->
   Duration Double
-vDotToDist vdot dist =
+calcVDotDist vdot dist =
   -- Starting our bisect at very wide (unrealistic) ranges i.e. 30 seconds
   -- and 1 day. Runs for at most 50 steps, though in practice it converges
   -- much more quickly.
   bisect 30 86_400 50
   where
+    -- TODO: Use unsafeLiftPositive once we update smart-math
+    posToℝ (UnsafePositive x) = Pos.unsafePositive (toℝ x)
+
+    distD =
+      Dist.liftSomeDist
+        (Dist.liftDist posToℝ)
+        dist
+
     bisect :: Double -> Double -> Int -> Duration Double
     bisect !low !high !fuel =
-      let speed = Derive.deriveSomeSpeed dist med
+      let speed = Derive.deriveSomeSpeed distD med
           medD = (low + high) / 2
           med = MkDuration (unsafePositive medD)
           medVdot = calcVdot speed med

@@ -37,7 +37,7 @@ parser = do
   where
     helpTxt =
       mconcat
-        [ "A pace e.g. '4m30s /km', '1h5m /mi', '4m30'. If the units are not ",
+        [ "A pace e.g. '4m30s/km', '1h5m /mi', '4:30'. If the units are not ",
           "given, we use the distance's units. Only kilometers and miles are ",
           "allowed."
         ]

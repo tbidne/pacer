@@ -201,9 +201,9 @@ instance
 -------------------------------------------------------------------------------
 
 liftDist ::
-  (Positive a -> Positive a) ->
+  (Positive a -> Positive b) ->
   Distance d a ->
-  Distance d a
+  Distance d b
 liftDist f (MkDistance x) = MkDistance (f x)
 
 liftDist2 ::
@@ -509,9 +509,9 @@ applySomeDist f (MkSomeDistance u dist) = withSingI u $ f dist
 
 liftSomeDist ::
   (Fromℤ a, Ord a, Semifield a, Show a) =>
-  (forall d. Distance d a -> Distance d a) ->
+  (forall d. Distance d a -> Distance d b) ->
   SomeDistance a ->
-  SomeDistance a
+  SomeDistance b
 liftSomeDist f x = hideDistance (f $ convertToMeters x)
 
 -- | Lifts a binary 'Distance' function to 'SomeDistance' by converting both

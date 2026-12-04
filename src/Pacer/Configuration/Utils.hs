@@ -28,6 +28,10 @@ module Pacer.Configuration.Utils
     mkCommandDesc,
     mkCommandDescChunk,
 
+    -- * Itemize
+    itemize,
+    itemizeNoLine,
+
     -- * Misc
     mkHelp,
     mkHelpNoLine,
@@ -40,11 +44,12 @@ import Options.Applicative
   ( CommandFields,
     InfoMod,
     Mod,
+    OptionFields,
     Parser,
     ReadM,
   )
 import Options.Applicative qualified as OA
-import Options.Applicative.Help (Chunk, Doc)
+import Options.Applicative.Help (Chunk (Chunk), Doc)
 import Options.Applicative.Help.Chunk qualified as Chunk
 import Options.Applicative.Help.Pretty qualified as Pretty
 import Pacer.Class.Parser qualified as P
@@ -89,7 +94,7 @@ paceOptUnitsParserHelp @a helpTxt =
     read
     ( mconcat
         [ OA.long "pace",
-          OA.metavar "TIME_STR [/UNIT]",
+          OA.metavar "TIME[/UNIT]",
           mkHelp helpTxt
         ]
     )
@@ -131,7 +136,7 @@ dpArgsParser ::
     Show a
   ) =>
   Parser (DistancePaceArgs a)
-dpArgsParser = do
+dpArgsParser = OA.parserOptionGroup "Quantities:" $ do
   mSomeDistance <- OA.optional someDistanceParser
   mSomePace <- OA.optional somePaceParser
   mSomeSpeed <- OA.optional someSpeedParser
@@ -167,7 +172,7 @@ ddpArgsParser ::
   ) =>
   String ->
   Parser (DistanceDurationPaceSpeedArgs a)
-ddpArgsParser paceOptUnitsHelp = do
+ddpArgsParser paceOptUnitsHelp = OA.parserOptionGroup "Quantities:" $ do
   mDuration <- OA.optional durationParser
   mPaceOptUnits <- OA.optional $ paceOptUnitsParserHelp paceOptUnitsHelp
   mSomeDistance <- OA.optional someDistanceParser
@@ -227,8 +232,8 @@ durationParser =
     readParseable
     ( mconcat
         [ OA.long "duration",
-          OA.metavar "TIME_STR",
-          mkHelp "A length of time e.g. '1h2m3s'."
+          OA.metavar "TIME",
+          mkHelp "A length of time e.g. '1h2m3s', '4:30'."
         ]
     )
 
@@ -246,7 +251,7 @@ someDistanceParser =
     readParseable
     ( mconcat
         [ OA.long "distance",
-          OA.metavar "DIST_STR",
+          OA.metavar "DIST",
           OA.completeWith ["marathon", "half-marathon", "half"],
           mkHelp "A distance with units e.g. '4 km'."
         ]
@@ -266,12 +271,12 @@ somePaceParser =
     readSomePace
     ( mconcat
         [ OA.long "pace",
-          OA.metavar "TIME_STR (/UNIT)",
+          OA.metavar "TIME(/UNIT)",
           mkHelp helpTxt
         ]
     )
   where
-    helpTxt = "A pace e.g. '4m30s /km', '1h5m /mi'."
+    helpTxt = "A pace e.g. '4m30s/km', '1h5m /mi', '4:30/km'."
 
 someSpeedParser ::
   forall a.
@@ -287,8 +292,8 @@ someSpeedParser =
     readSomeSpeed
     ( mconcat
         [ OA.long "speed",
-          OA.metavar "DIST /TIME`",
-          mkHelp "A speed e.g. '8m/s', '15km/h'"
+          OA.metavar "DIST/TIME",
+          mkHelpNoLine "A speed e.g. '8m/s', '15km/h'"
         ]
     )
 
@@ -390,6 +395,34 @@ mkCommandDescChunk =
   OA.progDescDoc
     . fmap (<> Pretty.hardline)
     . Chunk.unChunk
+
+itemize :: NonEmpty String -> Mod OptionFields a
+itemize =
+  OA.helpDoc
+    . Chunk.unChunk
+    . fmap (<> Pretty.line)
+    . itemizeHelper
+
+-- | 'itemize' that does not append a trailing newline. Useful for the last
+-- option in a group, as groups already start a newline.
+itemizeNoLine :: NonEmpty String -> Mod OptionFields a
+itemizeNoLine =
+  OA.helpDoc
+    . Chunk.unChunk
+    . itemizeHelper
+
+itemizeHelper :: NonEmpty String -> Chunk Doc
+itemizeHelper (intro :| ds) =
+  Chunk.vcatChunks
+    ( Chunk.paragraph intro
+        : (Chunk . Just) Pretty.softline
+        : (toItem <$> ds)
+    )
+  where
+    toItem d =
+      fmap (Pretty.nest 2)
+        . Chunk.paragraph
+        $ ("- " <> d)
 
 makeFieldLabelsNoPrefix ''DistancePaceArgs
 makeFieldLabelsNoPrefix ''DistanceDurationPaceSpeedArgs

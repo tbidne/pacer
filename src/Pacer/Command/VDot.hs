@@ -7,10 +7,11 @@ import Pacer.Command.Derive qualified as Derive
 import Pacer.Command.Derive.Params
   ( DeriveQuantity (DeriveDistance, DeriveDuration, DerivePace),
   )
+import Pacer.Command.Utils qualified as Utils
 import Pacer.Command.VDot.Calc qualified as Calc
 import Pacer.Command.VDot.Output qualified as Output
 import Pacer.Command.VDot.Params
-  ( VDotOutput (VDotOutputFull, VDotOutputSimple),
+  ( VDotOutput (VDotOutputDist, VDotOutputFull, VDotOutputSimple),
     VDotParamsFinal,
   )
 import Pacer.Data.Distance qualified as Dist
@@ -34,6 +35,7 @@ handle ::
   VDotParamsFinal a ->
   Eff es Unit
 handle params = case params ^. #output of
+  VDotOutputDist dist -> Utils.putDisplayLn $ Calc.calcVDotDist vdot dist
   VDotOutputFull -> putTextLn $ Output.displayVDotFull params vdot
   VDotOutputSimple -> putTextLn $ Output.displayVDotSimple params vdot
   where

@@ -25,6 +25,7 @@ import Pacer.Configuration.Phase
     ConfigPhaseF,
   )
 import Pacer.Configuration.Utils (DistanceDurationPaceSpeedArgs)
+import Pacer.Data.Distance (SomeDistance)
 import Pacer.Exception
   ( CommandVDotE
       ( CommandVDotArgs0,
@@ -42,16 +43,17 @@ type family VDotQuantitiesF p a where
   VDotQuantitiesF ConfigPhaseArgs a = DistanceDurationPaceSpeedArgs a
   VDotQuantitiesF ConfigPhaseFinal a = DeriveQuantity a
 
-data VDotOutput
-  = VDotOutputSimple
+data VDotOutput a
+  = VDotOutputDist (SomeDistance a)
   | VDotOutputFull
+  | VDotOutputSimple
   deriving stock (Eq, Show)
 
 -- | VDot parameters.
 type VDotParams :: ConfigPhase -> Type -> Type
 data VDotParams p a = MkVDotParams
   { color :: ConfigPhaseF p Bool,
-    output :: ConfigPhaseF p VDotOutput,
+    output :: ConfigPhaseF p (VDotOutput a),
     quantity :: VDotQuantitiesF p a
   }
 
@@ -63,14 +65,14 @@ type VDotParamsFinal = VDotParams ConfigPhaseFinal
 
 deriving stock instance
   ( Eq (ConfigPhaseF p Bool),
-    Eq (ConfigPhaseF p VDotOutput),
+    Eq (ConfigPhaseF p (VDotOutput a)),
     Eq (VDotQuantitiesF p a)
   ) =>
   Eq (VDotParams p a)
 
 deriving stock instance
   ( Show (ConfigPhaseF p Bool),
-    Show (ConfigPhaseF p VDotOutput),
+    Show (ConfigPhaseF p (VDotOutput a)),
     Show (VDotQuantitiesF p a)
   ) =>
   Show (VDotParams p a)
@@ -116,10 +118,9 @@ evolvePhase args =
     ddpArgs = args ^. #quantity
 
     (color, output) = case (args ^. #color, args ^. #output) of
-      -- If output simple is specified, and color unspecified, set color to
-      -- off. Otherwise they are independent; color defaults to on,
-      -- output defaults to full.
+      -- Only default color on for VDotOutputFull.
       (Nothing, Just o) -> case o of
+        VDotOutputDist d -> (False, VDotOutputDist d)
         VDotOutputFull -> (True, VDotOutputFull)
         VDotOutputSimple -> (False, VDotOutputSimple)
       (c, o) -> (fromMaybe True c, fromMaybe VDotOutputFull o)
