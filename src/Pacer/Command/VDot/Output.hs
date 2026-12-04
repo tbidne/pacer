@@ -33,6 +33,32 @@ displayVDotFull params vdot = T.intercalate "\n" [vdotTxt, header, body]
 
     header = header1 <> "\n" <> header2
 
+    -- NOTE: We have an alignment problem. Right now there are 3 columns
+    -- that technically have dynamic length: Time, /km, and /mi.
+    --
+    --   - Time is for all and intents fixed at 7, because the longest
+    --     distance, marathon, is basically 7 digits for everyone e.g.
+    --     4:23:23.
+    --
+    --     Requiring 10+ hours for the marathon corresponds to a 67min 5km,
+    --     probably not worth considering.
+    --
+    --   - /mi does not matter since it is the right-most column, hence
+    --     variable length fields do not affect anything.
+    --
+    -- That leaves /km. Paces are generally 4 digits e.g. 4:56. To get more,
+    -- e.g. a marathon pace of 10+ min, requires a vdot of 18.2, about a
+    -- 46 min 5k. This is certainly realistic, but it is still very niche.
+    --
+    -- The only way to address this would be to do a first pass on the data
+    -- to collect the largest pace, then iterate again, using this info
+    -- to correctly pad the column. This does not seem worth it for such
+    -- an uncommon situation.
+    --
+    -- A better idea would be to only run this extra logic when the vdot is
+    -- low enough, since that means we do not have to do the extra loop in
+    -- normal situations. But this is still very low priority.
+
     header1 =
       colorFn
         green
