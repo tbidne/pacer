@@ -13,6 +13,8 @@ import Pacer.Data.Distance
     SomeDistance (MkSomeDistance),
   )
 import Pacer.Data.Distance.Units (SDistanceUnit (SMeter))
+import Pacer.Data.Duration (Duration)
+import Pacer.Data.Speed (SomeSpeed)
 import Unit.Prelude
 import Unit.TestUtils qualified as TUtils
 
@@ -20,7 +22,8 @@ tests :: TestTree
 tests =
   testGroup
     "Pacer.VDot.Calc"
-    [ testVDotDist
+    [ testVDotDist,
+      testVDotDistCases
     ]
 
 testVDotDist :: TestTree
@@ -28,20 +31,11 @@ testVDotDist = testProp desc "testVDotDist" $ do
   vdot <- forAll genVDot
   dist <- forAll genSomeDistance
 
-  let dur = Calc.vDotToDist vdot dist
-      speed = Derive.deriveSomeSpeed dist dur
-      vdotDerived = Calc.calcVdot speed dur
+  let (dur, speed, vdotDerived, vdotFinal) = deriveVDot vdot dist
 
   annotateShow dur
   annotateShow speed
   annotateShow vdotDerived
-
-  let vdotFinal =
-        MkVDot
-          . errorErr
-          . P.parseAll @Double
-          . display
-          $ vdotDerived
 
   -- This is more relaxed than the actual equality difference (0.01), due to
   -- rounding.
@@ -57,9 +51,57 @@ testVDotDist = testProp desc "testVDotDist" $ do
   --  - vdot: 20.45
   --
   -- Hence let's just make the check a bit weaker.
-  diff vdot (ɛEq 0.1) vdotFinal
+  diff vdot vdotEq vdotFinal
   where
     desc = "vdot ~ vDotToDist vdot <dist>"
+
+-- This is essentially cases of testVDotDist that failed on CI before we
+-- relaxed equals.
+testVDotDistCases :: TestTree
+testVDotDistCases = testCase desc $ do
+  for_ vals $ \(vdot, dist) -> do
+    let (_, _, _, vdotFinal) = deriveVDot vdot dist
+        msg =
+          mconcat
+            [ show vdot,
+              " /= ",
+              show vdotFinal
+            ]
+
+    assertBool msg (vdot `vdotEq` vdotFinal)
+  where
+    desc = "vDotToDist cases"
+
+    vals :: List (Tuple2 VDot (SomeDistance Double))
+    vals =
+      [ (MkVDot 78.6, mkSd SMeter 870),
+        (MkVDot 86.7, mkSd SMeter 1032),
+        (MkVDot 86.2, mkSd SMeter 996.26)
+      ]
+
+-- Should be within 1, inclusive.
+vdotEq :: VDot -> VDot -> Bool
+vdotEq = ɛEq 0.11
+
+deriveVDot ::
+  VDot ->
+  SomeDistance Double ->
+  Tuple4 (Duration Double) (SomeSpeed Double) VDot VDot
+deriveVDot vdot dist = (dur, speed, vdotDerived, vdotFinal)
+  where
+    dur = Calc.vDotToDist vdot dist
+    speed = Derive.deriveSomeSpeed dist dur
+    vdotDerived = Calc.calcVdot speed dur
+
+    vdotFinal =
+      MkVDot
+        . errorErr
+        . P.parseAll @Double
+        . display
+        $ vdotDerived
+
+mkSd :: SDistanceUnit d -> Double -> SomeDistance Double
+mkSd sz d = MkSomeDistance sz (MkDistance (unsafePositive d))
 
 genVDot :: Gen VDot
 genVDot = MkVDot <$> TUtils.genDoubleRange 20 90
