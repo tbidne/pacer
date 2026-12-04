@@ -224,7 +224,8 @@ testScalePaceNoFactor = testCase "Scales pace without factor" $ do
     expected =
       T.intercalate
         "\n"
-        [ "0.85: 3'24\"",
+        [ "0.80: 3'12\"",
+          "0.85: 3'24\"",
           "0.90: 3'36\"",
           "0.95: 3'48\"",
           "1.00: 4'00\"",
@@ -243,7 +244,8 @@ testScalePaceNoFactorRate = testCase "Scales pace without factor with --rate" $ 
     expectedPaces =
       T.intercalate
         "\n"
-        [ "0.85: 3'24\" /km",
+        [ "0.80: 3'12\" /km",
+          "0.85: 3'24\" /km",
           "0.90: 3'36\" /km",
           "0.95: 3'48\" /km",
           "1.00: 4'00\" /km",
@@ -256,7 +258,8 @@ testScalePaceNoFactorRate = testCase "Scales pace without factor with --rate" $ 
     expectedSpeeds =
       T.intercalate
         "\n"
-        [ "0.85: 17.65 km/h",
+        [ "0.80: 18.75 km/h",
+          "0.85: 17.65 km/h",
           "0.90: 16.67 km/h",
           "0.95: 15.79 km/h",
           "1.00: 15.00 km/h",
@@ -274,7 +277,8 @@ testScalePaceNoFactorConvert = testCase "Scales pace without factor with unit an
     expected =
       T.intercalate
         "\n"
-        [ "0.85: 5'28\" /mi",
+        [ "0.80: 5'09\" /mi",
+          "0.85: 5'28\" /mi",
           "0.90: 5'48\" /mi",
           "0.95: 6'07\" /mi",
           "1.00: 6'26\" /mi",
@@ -381,7 +385,8 @@ testScaleSpeedNoFactor = testCase "Scales speed without factor" $ do
     expected =
       T.intercalate
         "\n"
-        [ "0.85: 8.50 m/s",
+        [ "0.80: 8.00 m/s",
+          "0.85: 8.50 m/s",
           "0.90: 9.00 m/s",
           "0.95: 9.50 m/s",
           "1.00: 10.00 m/s",
@@ -400,7 +405,8 @@ testScaleSpeedNoFactorRate = testCase "Scales speed without factor with --rate" 
     expectedSpeeds =
       T.intercalate
         "\n"
-        [ "0.85: 8.50 m/s",
+        [ "0.80: 8.00 m/s",
+          "0.85: 8.50 m/s",
           "0.90: 9.00 m/s",
           "0.95: 9.50 m/s",
           "1.00: 10.00 m/s",
@@ -413,7 +419,8 @@ testScaleSpeedNoFactorRate = testCase "Scales speed without factor with --rate" 
     expectedPaces =
       T.intercalate
         "\n"
-        [ "0.85: 0'47\" /400m",
+        [ "0.80: 0'50\" /400m",
+          "0.85: 0'47\" /400m",
           "0.90: 0'44\" /400m",
           "0.95: 0'42\" /400m",
           "1.00: 0'40\" /400m",
@@ -431,7 +438,8 @@ testScaleSpeedNoFactorConvert = testCase "Scales speed without factor with unit 
     expected =
       T.intercalate
         "\n"
-        [ "0.85: 5.28 mi/h",
+        [ "0.80: 4.97 mi/h",
+          "0.85: 5.28 mi/h",
           "0.90: 5.59 mi/h",
           "0.95: 5.90 mi/h",
           "1.00: 6.22 mi/h",

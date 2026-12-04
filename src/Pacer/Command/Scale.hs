@@ -155,7 +155,8 @@ handle @es @a params = case params ^. #quantity of
     paceFactors :: List (Tuple2 TextBuilderLinear (Positive a))
     paceFactors =
       second (unsafePositive . fromℚ)
-        <$> [ ("0.85: ", 0.85),
+        <$> [ ("0.80: ", 0.80),
+              ("0.85: ", 0.85),
               ("0.90: ", 0.90),
               ("0.95: ", 0.95),
               ("1.00: ", 1.00),

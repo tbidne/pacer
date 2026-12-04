@@ -138,6 +138,7 @@ $ pacer scale --pace 4m15s -k 1.1
 
 # Pace can be used without a factor, showing some default values.
 $ pacer scale --pace 4m
+0.80: 3'12"
 0.85: 3'24"
 0.90: 3'36"
 0.95: 3'48"
@@ -154,6 +155,7 @@ $ pacer scale --speed 5m/s -k 2
 # backwards i.e. lesser values are slower speeds, but lesser paces are
 # faster.
 $ pacer scale --speed 15km/h
+0.80: 12.00 km/h
 0.85: 12.75 km/h
 0.90: 13.50 km/h
 0.95: 14.25 km/h
