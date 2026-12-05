@@ -1,5 +1,5 @@
 ---
-resolver: nightly-2025-11-04
+resolver: nightly-2026-12-05
 packages:
   - .
 ghc-options:
@@ -20,18 +20,14 @@ ghc-options:
     -Wno-missing-import-lists
     -Wno-unticked-promoted-constructors
 extra-deps:
-  - env-guard-0.2@sha256:4251503bde7549e267bd307f4b293c8c0ac48c6585968108e3e3fc5a3cfbb179,1312
-  - ghc-experimental-9.1201.0@sha256:1cc6bafaa261e3eb262ab4bbb15e3d9127d6c810dbf619dfe43b59644dc00a61,1572
-  - gitrev-typed-0.1@sha256:905b696dec9c52486290cfef2d3156420de83f5b21bfb0821a37822f40ee1568,3783
-  - random-1.2.1.3@sha256:117541ba0a177397a3333f94870f789ef050dca31b0688a19824b2bc401b8823,6237
-  - regression-simple-0.2.1@sha256:a6338a5a048db419cde21fb403df9f4df3508145f939350a15b3e0b9d8ee39d7,2319
-  - tasty-bench-fit-0.1.1@sha256:aa300865236c5d6ef65bef09033a92484f0a91c3902bc29d0e6d02aa3626c4bd,1894
+  - env-guard-0.2.1@sha256:3b9969d5e42c6927eda084fd4d84e493d7080595fe18e5416ab81656c9d42d60,1193
+  - gitrev-typed-0.1@sha256:2b3ab33d4e3b787f700d849112536c9c340b7496aff86e1d49f9cf416414dff4,3940
   - git: https://github.com/tbidne/algebra-simple.git
-    commit: 37ec7127fbd0f591d4539e4bf72a0badd7569181
+    commit: 3f797d07e724f9e1f56a8149291ec19355a29408
   - git: https://github.com/tbidne/bounds.git
-    commit: b7ca541cfdd8564bcebe5d38456fe7abf77885b8
+    commit: b8452a778cc438cc1de8e07a564e29cacaa333bd
   - git: https://github.com/tbidne/effectful-libs.git
-    commit: 326ee75e7705ccaf010941ae698f1c43355d4c1b
+    commit: 538838193c71396c67512a87fa8b873ce3931276
     subdirs:
       - lib/concurrent-effectful
       - lib/effectful-utils
@@ -43,14 +39,10 @@ extra-deps:
       - lib/time-effectful
       - lib/typed-process-dynamic-effectful
   - git: https://github.com/tbidne/exception-utils.git
-    commit: 61a9e06a26adcca70d565105a1508a16022435a2
+    commit: 1951ca0dc52d8cd2105ed36a427995cfe3243a7c
   - git: https://github.com/tbidne/fs-utils.git
-    commit: 26136275027fd827574c5004ebd11b659d7abdab
+    commit: 1d5e8a0686f800cd3e027c8892f3f7c8218d72b8
   - git: https://github.com/tbidne/relative-time.git
-    commit: be79249b8909dba64d3b301025d4d684f46ec2a1
+    commit: 3b075bad3d8d2ab3dab3a7dde1050a96a098720d
   - git: https://github.com/tbidne/smart-math.git
-    commit: 4e10a4134f825ba825113955bb97be7f7e28ad6e
-allow-newer: true
-allow-newer-deps:
-  - ghc-experimental
-  - regression-simple
+    commit: bc210384efc6d3c040b011c5b58b941285c6c607

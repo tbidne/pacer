@@ -102,7 +102,7 @@ instance (Show a, SingI d) => Show (Distance d a) where
     where
       d = fromSingI @_ @e
 
-instance (Display a, SingI d, Toℝ a) => Display (Distance d a) where
+instance (SingI d, Toℝ a) => Display (Distance d a) where
   displayBuilder :: forall e. (SingI e) => Distance e a -> TextBuilderLinear
   displayBuilder @e (MkDistance x) =
     mconcat
@@ -367,7 +367,6 @@ instance (NFData a) => NFData (SomeDistance a) where
 instance
   ( Fromℤ a,
     MetricSpace a,
-    MGroup a,
     Ord a,
     Semifield a,
     Show a
@@ -379,7 +378,6 @@ instance
 instance
   ( Fromℤ a,
     MetricSpace a,
-    MGroup a,
     Ord a,
     Semifield a,
     Show a
@@ -401,7 +399,7 @@ instance (Show a) => Show (SomeDistance a) where
           . withSingI u showsPrec 11 x
       )
 
-instance (Display a, Toℝ a) => Display (SomeDistance a) where
+instance (Toℝ a) => Display (SomeDistance a) where
   displayBuilder (MkSomeDistance u x) = withSingI u displayBuilder x
 
 -------------------------------------------------------------------------------

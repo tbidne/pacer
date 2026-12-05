@@ -28,8 +28,7 @@ import Pacer.Prelude
 -- | Handles scale command.
 handle ::
   forall es a.
-  ( Display a,
-    Field a,
+  ( Field a,
     Fromℚ a,
     HasCallStack,
     MetricSpace a,
@@ -186,10 +185,8 @@ newtype AlignSpeed a = MkAlignSpeed (SomeSpeed a)
 
 instance
   ( AMonoid a,
-    Display a,
     Fromℤ a,
     MetricSpace a,
-    MSemigroup a,
     Ord a,
     Show a,
     Toℚ a

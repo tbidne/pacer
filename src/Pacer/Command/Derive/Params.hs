@@ -69,10 +69,10 @@ type DeriveParamsArgs a = DeriveParams ConfigPhaseArgs a
 type DeriveParamsFinal a = DeriveParams ConfigPhaseFinal a
 
 deriving stock instance
-  (Eq a, Eq (DeriveQuantityF p a)) => Eq (DeriveParams p a)
+  (Eq (DeriveQuantityF p a)) => Eq (DeriveParams p a)
 
 deriving stock instance
-  (Show a, Show (DeriveQuantityF p a)) => Show (DeriveParams p a)
+  (Show (DeriveQuantityF p a)) => Show (DeriveParams p a)
 
 -- | Evolve derive params' phase.
 evolvePhase ::

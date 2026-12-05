@@ -176,8 +176,7 @@ type AccY1 = NESeq (Tuple3 Timestamp Double Double)
 -- | Turns a sequence of activities and a chart request into a chart.
 mkChartData ::
   forall es a.
-  ( Display a,
-    Fromℤ a,
+  ( Fromℤ a,
     MetricSpace a,
     Logger :> es,
     Ord a,
@@ -212,8 +211,7 @@ mkChartData finalDistUnit globalFilters as request = do
 -- | Transforms the activities based on the chart type.
 handleChartType ::
   forall es a.
-  ( Display a,
-    Fromℤ a,
+  ( Fromℤ a,
     Logger :> es,
     Ord a,
     Reader LogEnv :> es,

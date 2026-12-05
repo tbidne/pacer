@@ -292,11 +292,7 @@ instance
 -- should change it.
 
 instance
-  ( Display a,
-    Fromℤ a,
-    MSemigroup a,
-    Toℝ a
-  ) =>
+  (Toℝ a) =>
   ToJSON (SomeActivity a)
   where
   toJSON (MkSomeActivity sz r) =

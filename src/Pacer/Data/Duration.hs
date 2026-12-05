@@ -54,13 +54,7 @@ instance (MetricSpace a) => Eq (Duration a) where
 instance (MetricSpace a, Ord a) => Ord (Duration a) where
   dx@(MkDuration x) <= dy@(MkDuration y) = dx == dy || x < y
 
-instance
-  ( Fromℤ a,
-    MSemigroup a,
-    Toℚ a
-  ) =>
-  Display (Duration a)
-  where
+instance (Toℚ a) => Display (Duration a) where
   displayBuilder x =
     mconcat
       [ hTxt,
@@ -236,10 +230,7 @@ normalizeTime (h, m, s) = (h_final, m_final, s_final)
 -- - 1h2m
 displayBuilderShort ::
   forall a.
-  ( Fromℤ a,
-    MSemigroup a,
-    Toℚ a
-  ) =>
+  (Toℚ a) =>
   Duration a ->
   TextBuilderLinear
 displayBuilderShort dur = case toHrMinSec dur of

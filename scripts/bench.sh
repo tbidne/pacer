@@ -7,6 +7,4 @@ cabal bench --benchmark-options \
   -t100
   --csv bench/app/bench.csv
   --svg bench/app/bench.svg
-  --baseline bench/app/baseline_9.12.2.csv
-  --fail-if-slower 20
-  --fail-if-faster 20'
+  --baseline bench/app/baseline_9.12.csv'

@@ -9,7 +9,7 @@ import Functional.Prelude
 
 tests :: IO OsPath -> TestTree
 tests getTestDir =
-  testGroup
+  seqTestGroup
     "Pacer.Command.Chart"
     [ basicTests getTestDir,
       pathTests getTestDir
@@ -17,7 +17,7 @@ tests getTestDir =
 
 basicTests :: IO OsPath -> TestTree
 basicTests getTestDir =
-  testGroup
+  seqTestGroup
     "Basic"
     [ testExampleChart getTestDir,
       testSimple getTestDir,
@@ -404,7 +404,7 @@ testUnmatchedActivityLabelWarning getTestDir = testCase desc $ do
 
 pathTests :: IO OsPath -> TestTree
 pathTests getTestDir =
-  testGroup
+  seqTestGroup
     "Paths"
     [ testPathXdg getTestDir,
       testPathChartRequestsOverrideData getTestDir,

@@ -25,7 +25,7 @@ main =
     $ localOption OnPass
     $ withResource setup teardown
     $ \getTestDir ->
-      testGroup
+      seqTestGroup
         "Functional"
         [ Functional.Pacer.Command.Chart.tests getTestDir,
           Functional.Pacer.Command.Convert.tests,

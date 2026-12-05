@@ -25,6 +25,9 @@ module Functional.Prelude
 
     -- * Env
     FuncEnv (..),
+
+    -- * Misc
+    seqTestGroup,
   )
 where
 
@@ -68,7 +71,13 @@ import System.Environment (withArgs)
 import System.FilePath (FilePath)
 import System.IO as X (IO)
 import System.OsPath qualified as OsPath
-import Test.Tasty as X (TestName, TestTree, testGroup)
+import Test.Tasty as X
+  ( DependencyType (AllFinish),
+    TestName,
+    TestTree,
+    dependentTestGroup,
+    testGroup,
+  )
 import Test.Tasty.Golden as X (goldenVsFileDiff)
 import Test.Tasty.HUnit as X
   ( Assertion,
@@ -484,3 +493,6 @@ takeParentAndName path = parentDir </> fileName
     takeParentDir = L.last . OsPath.splitDirectories . OsPath.takeDirectory
     parentDir = takeParentDir path
     fileName = OsPath.takeFileName path
+
+seqTestGroup :: TestName -> List TestTree -> TestTree
+seqTestGroup t = dependentTestGroup t AllFinish

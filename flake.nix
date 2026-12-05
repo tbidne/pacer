@@ -80,28 +80,12 @@
         { pkgs, ... }:
         let
           hlib = pkgs.haskell.lib;
-          ghc-version = "ghc9122";
+          # Despite this saying ghc9125, it's actually ghc9124.
+          ghc-version = "ghc9125";
           compiler = pkgs.haskell.packages."${ghc-version}".override {
             overrides =
               final: prev:
               {
-                Cabal-syntax_3_10_3_0 = hlib.doJailbreak prev.Cabal-syntax_3_10_3_0;
-
-                # These tests are flaky.
-                auto-update = hlib.dontCheck prev.auto-update;
-                effectful = hlib.dontCheck prev.effectful;
-                statistics = hlib.dontCheck prev.statistics;
-                tasty-bench-fit = hlib.dontCheck prev.tasty-bench-fit;
-                warp = hlib.dontCheck prev.warp;
-
-                # TODO: Would be great to be able to remove this (when it's
-                # the default in nixpkgs) as overriding forces a rebuild of
-                # many packages, hence makes the dev shell slow.
-                fourmolu = hlib.doJailbreak prev.fourmolu;
-                hspec-golden = hlib.doJailbreak prev.hspec-golden;
-                ormolu = hlib.doJailbreak prev.ormolu;
-                optparse-applicative = prev.optparse-applicative_0_19_0_0;
-                stylish-haskell = hlib.doJailbreak prev.stylish-haskell;
               }
               // nix-hs-utils.mkLibs inputs final [
                 "algebra-simple"
@@ -133,7 +117,7 @@
           # Set in ci.yaml and Dockerfiles. To ensure consistency, we should
           # choose whatever version is in our docker image's repo.
           # See NOTE: [Alpine and nodejs].
-          node = pkgs.nodejs_22;
+          node = pkgs.nodejs_26;
 
           # Overriding buildNpmPackage just so we can explicitly set the
           # nodejs version. Make sure this doesn't hurt caching.
@@ -222,7 +206,7 @@
                   inherit pkgs;
                   name = "format";
                   text = "prettier -w -- **/*html **/*js **/*json **/*ts **/*yaml";
-                  runtimeInputs = [ pkgs.nodePackages.prettier ];
+                  runtimeInputs = [ pkgs.prettier ];
                 })
               ];
             };

@@ -5,7 +5,7 @@ import Pacer.Exception (CommandConvertE)
 
 tests :: TestTree
 tests =
-  testGroup
+  seqTestGroup
     "Pacer.Command.Convert"
     [ convertDistanceTests,
       convertPaceTests,
@@ -15,7 +15,7 @@ tests =
 
 convertDistanceTests :: TestTree
 convertDistanceTests =
-  testGroup
+  seqTestGroup
     "Distance"
     [ testConvertDistance
     ]
@@ -41,7 +41,7 @@ testConvertDistance = testCase "Converts distance" $ do
 
 convertPaceTests :: TestTree
 convertPaceTests =
-  testGroup
+  seqTestGroup
     "Pace"
     [ testConvertPace,
       testConvertPaceRatePace,
@@ -124,7 +124,7 @@ testConvertPaceRateSpeed = testCase "Converts pace to speed" $ do
 
 convertSpeedTests :: TestTree
 convertSpeedTests =
-  testGroup
+  seqTestGroup
     "Speed"
     [ testConvertSpeed,
       testConvertSpeedRateSpeed,
@@ -201,7 +201,7 @@ testConvertSpeedRatePace = testCase "Converts speed to pace" $ do
 
 argsErrorTests :: TestTree
 argsErrorTests =
-  testGroup
+  seqTestGroup
     "General args errors"
     [ testConvertError
         "Empty quantity error"

@@ -15,8 +15,7 @@ import Pacer.Prelude
 -- | Handles convert command.
 handle ::
   forall es a.
-  ( Display a,
-    Fromℤ a,
+  ( Fromℤ a,
     HasCallStack,
     MetricSpace a,
     Ord a,

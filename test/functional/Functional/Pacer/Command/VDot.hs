@@ -6,7 +6,7 @@ import Pacer.Exception (CommandVDotE)
 
 tests :: TestTree
 tests =
-  testGroup
+  seqTestGroup
     "Pacer.Command.VDot"
     [ testVDotDist,
       testVDotFull,
@@ -73,7 +73,7 @@ testVDotSimple = testCase "VDot simple" $ do
 
 argsErrorTests :: TestTree
 argsErrorTests =
-  testGroup
+  seqTestGroup
     "General args errors"
     [ testDeriveError
         "Empty args error"

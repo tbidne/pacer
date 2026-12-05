@@ -14,7 +14,12 @@ import System.Environment.Guard
     guardOrElse',
   )
 import System.IO qualified as IO
-import Test.Tasty (TestTree, defaultMain, testGroup)
+import Test.Tasty
+  ( DependencyType (AllFinish),
+    TestTree,
+    defaultMain,
+    dependentTestGroup,
+  )
 import Test.Tasty.HUnit (assertFailure, testCase, (@=?))
 
 main :: IO Unit
@@ -23,8 +28,9 @@ main =
   where
     runTests =
       defaultMain
-        $ testGroup
+        $ dependentTestGroup
           "End-to-end"
+          AllFinish
           [ testChartHealth,
             testChart
           ]

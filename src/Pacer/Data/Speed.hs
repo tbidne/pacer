@@ -128,10 +128,8 @@ instance
 
 instance
   ( AMonoid a,
-    Display a,
     Fromℤ a,
     MetricSpace a,
-    MSemigroup a,
     Ord a,
     Show a,
     SingI d,
@@ -164,7 +162,6 @@ displayBuilderFull ::
   ( AMonoid a,
     Fromℤ a,
     MetricSpace a,
-    MSemigroup a,
     Ord a,
     Show a,
     SingI d,
@@ -367,8 +364,7 @@ instance (NFData a) => NFData (SomeSpeed a) where
   rnf (MkSomeSpeed s p) = s `deepseq` p `deepseq` ()
 
 instance
-  ( Eq a,
-    Fromℤ a,
+  ( Fromℤ a,
     MetricSpace a,
     Ord a,
     Semifield a,
@@ -401,10 +397,8 @@ instance (Show a) => Show (SomeSpeed a) where
 
 instance
   ( AMonoid a,
-    Display a,
     Fromℤ a,
     MetricSpace a,
-    MSemigroup a,
     Ord a,
     Show a,
     Toℚ a

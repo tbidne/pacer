@@ -239,11 +239,11 @@ If you have never built a haskell program before, [`cabal`](#cabal) is probably 
 
 * [`frontend`](#frontend)
 * [`cabal 2.4+`](https://www.haskell.org/cabal/download.html)
-* [`ghc 9.10 - 9.12`](https://gitlab.haskell.org/ghc/ghc/-/wikis/GHC%20Status)
+* [`ghc 9.10 - 9.14`](https://gitlab.haskell.org/ghc/ghc/-/wikis/GHC%20Status)
 
 The easiest way to install these is generally [`ghcup`](https://www.haskell.org/ghcup/).
 
-The current "blessed" version is `ghc-9.12.2`.
+The current "blessed" version is `ghc-9.12.4`.
 
 #### Build Pacer
 

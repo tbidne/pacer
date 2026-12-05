@@ -1,5 +1,5 @@
 # build and test
-FROM amd64/alpine:3.21 AS build-stage
+FROM amd64/alpine:3.25 AS build-stage
 LABEL stage=build-stage
 
 ARG CABAL_PROJ
@@ -25,6 +25,7 @@ apk add --no-cache \
   bsd-compat-headers \
   gmp \
   gmp-dev \
+  gmp-static \
   libffi-dev \
   ncurses-dev \
   make \
@@ -37,10 +38,9 @@ apk add --no-cache \
 
 # NOTE: [Alpine and nodejs]
 #
-# Alpine provides two nodejs packages:
+# Alpine provides nodejs packages:
 #
-#   nodejs:         LTS release    (currently 22)
-#   nodejs-current: Latest release (currently 24)
+#   nodejs:         LTS release    (currently 26)
 #
 # https://pkgs.alpinelinux.org/packages?name=nodejs&branch=v3.21&arch=
 #
@@ -54,7 +54,7 @@ node_version=$(node --version)
 if [[ $node_version =~ ^"$NODE_VERS" ]]; then
   echo "*** Installed node: $node_version ***"
 else
-  echo "*** Wanted node 22, installed $node_version ***"
+  echo "*** Wanted node $NODE_VERS, installed $node_version ***"
   exit 1
 fi
 

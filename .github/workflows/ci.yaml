@@ -14,11 +14,11 @@ on: # yamllint disable-line rule:truthy rule:comments
   workflow_dispatch:
 
 env:
-  CABAL_VERS: "3.16"
-  GHC_VERS: "9.12.2"
-  CABAL_PROJ: "cabal.ghc9122.project"
+  CABAL_VERS: "3.18.2.0"
+  GHC_VERS: "9.12.4"
+  CABAL_PROJ: "cabal.ghc9124.project"
   PACER_VERS: "0.1"
-  NODE_VERS: "22.x"
+  NODE_VERS: "26.x"
 
 jobs:
   cabal:
@@ -26,17 +26,19 @@ jobs:
       fail-fast: false
       matrix:
         ghc:
-          - vers: "9.10.2"
+          - vers: "9.10"
             proj_file: ""
-          - vers: "9.12.2"
-            proj_file: "--project-file cabal.ghc9122.project"
+          - vers: "9.12"
+            proj_file: "--project-file cabal.ghc9124.project"
+          - vers: "9.14"
+            proj_file: ""
         os:
           - "macos-latest"
           - "ubuntu-latest"
           - "windows-latest"
     runs-on: ${{ matrix.os }}
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@v7
 
       - name: Setup haskell
         uses: haskell-actions/setup@v2
@@ -44,7 +46,7 @@ jobs:
           ghc-version: ${{ matrix.ghc.vers }}
 
       - name: Setup node
-        uses: actions/setup-node@v6
+        uses: actions/setup-node@v7
         with:
           node-version: ${{ env.NODE_VERS }}
 
@@ -55,7 +57,7 @@ jobs:
           npm run build
 
       - name: Configure
-        run: cabal configure ${{ matrix.ghc.proj_file }} --enable-tests --ghc-options -Werror
+        run: cabal configure ${{ matrix.ghc.proj_file }} --enable-tests --enable-benchmarks --ghc-options -Werror
 
       - name: Build
         run: cabal build ${{ matrix.ghc.proj_file }} exe:pacer
@@ -111,7 +113,7 @@ jobs:
           - "windows-latest"
     runs-on: ${{ matrix.os }}
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@v7
 
       - name: Setup haskell
         uses: haskell-actions/setup@v2
@@ -119,7 +121,7 @@ jobs:
           enable-stack: true
 
       - name: Setup node
-        uses: actions/setup-node@v6
+        uses: actions/setup-node@v7
         with:
           node-version: ${{ env.NODE_VERS }}
 
@@ -153,10 +155,10 @@ jobs:
           - "ubuntu-latest"
     runs-on: ${{ matrix.os }}
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@v7
 
       - name: Setup nix
-        uses: cachix/install-nix-action@v31
+        uses: cachix/install-nix-action@v32
         with:
           github_access_token: ${{ secrets.GITHUB_TOKEN }}
           nix_path: nixpkgs=channel:nixos-unstable
@@ -167,10 +169,10 @@ jobs:
   lint:
     runs-on: "ubuntu-latest"
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@v7
 
       - name: Setup nix
-        uses: cachix/install-nix-action@v31
+        uses: cachix/install-nix-action@v32
         with:
           github_access_token: ${{ secrets.GITHUB_TOKEN }}
           nix_path: nixpkgs=channel:nixos-unstable
@@ -190,18 +192,13 @@ jobs:
       fail-fast: false
       matrix:
         platform:
-          - name: "macos-13"
-            os: "macos-13"
+          - name: "macos-26"
+            os: "macos-26"
             script: ".github/scripts/release_osx.sh"
             script_args: ""
 
-          - name: "macos-14"
-            os: "macos-14"
-            script: ".github/scripts/release_osx.sh"
-            script_args: ""
-
-          - name: "macos-15"
-            os: "macos-15"
+          - name: "macos-26-intel"
+            os: "macos-26-intel"
             script: ".github/scripts/release_osx.sh"
             script_args: ""
 
@@ -220,19 +217,21 @@ jobs:
             script: ".github/scripts/release_windows.sh"
             script_args: "2025"
 
-          - name: "windows-2022"
-            os: "windows-2022"
-            script: ".github/scripts/release_windows.sh"
-            script_args: "2022"
+          # Windows arm is currently unsupported by ghcup
+          #
+          # - name: "windows-11-arm"
+          #   os: "windows-11-arm"
+          #   script: ".github/scripts/release_windows.sh"
+          #   script_args: "11-arm"
 
     runs-on: ${{ matrix.platform.os }}
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@v7
 
       - name: Verify env vars
         run: .github/scripts/verify_env.sh
 
-      - uses: docker/setup-docker-action@v4
+      - uses: docker/setup-docker-action@v5
         if: ${{ matrix.platform.name == 'alpine_amd64' || matrix.platform.name == 'alpine_arm64v8' }}
 
       # So we have sha256sum
@@ -247,7 +246,7 @@ jobs:
           cabal-version: ${{ env.CABAL_VERS }}
 
       - name: Setup node
-        uses: actions/setup-node@v6
+        uses: actions/setup-node@v7
         if: ${{ matrix.platform.name != 'alpine_amd64' && matrix.platform.name != 'alpine_arm64v8' }}
         with:
           node-version: ${{ env.NODE_VERS }}

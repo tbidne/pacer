@@ -6,7 +6,7 @@ import Pacer.Exception (CommandScaleE)
 
 tests :: TestTree
 tests =
-  testGroup
+  seqTestGroup
     "Pacer.Command.Scale"
     [ scaleDistanceTests,
       scaleDurationTests,
@@ -17,7 +17,7 @@ tests =
 
 scaleDistanceTests :: TestTree
 scaleDistanceTests =
-  testGroup
+  seqTestGroup
     "Distance"
     [ testScaleDistance,
       testScaleDistanceUnit,
@@ -76,7 +76,7 @@ testScaleDistanceRateSpeedError = runException @CommandScaleE desc expected args
 
 scaleDurationTests :: TestTree
 scaleDurationTests =
-  testGroup
+  seqTestGroup
     "Duration"
     [ testScaleDuration,
       testScaleDurationUnitError,
@@ -121,7 +121,7 @@ testScaleDurationRateSpeedError = runException @CommandScaleE desc expected args
 
 scalePaceTests :: TestTree
 scalePaceTests =
-  testGroup
+  seqTestGroup
     "Pace"
     [ testScalePace,
       testScalePaceUnit,
@@ -304,7 +304,7 @@ testScalePaceNoFactorUnitError = runException @CommandScaleE desc expected args
 
 scaleSpeedTests :: TestTree
 scaleSpeedTests =
-  testGroup
+  seqTestGroup
     "Speed"
     [ testScaleSpeed,
       testScaleSpeedUnit,
@@ -455,7 +455,7 @@ testScaleSpeedNoFactorConvert = testCase "Scales speed without factor with unit 
 
 argsErrorTests :: TestTree
 argsErrorTests =
-  testGroup
+  seqTestGroup
     "General args errors"
     [ testScaleError
         "Empty quantity error"

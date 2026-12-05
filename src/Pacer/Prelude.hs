@@ -1,6 +1,7 @@
 {-# LANGUAGE AllowAmbiguousTypes #-}
 {-# LANGUAGE CPP #-}
 {-# LANGUAGE ImplicitParams #-}
+{-# LANGUAGE ListTuplePuns #-}
 {-# LANGUAGE MagicHash #-}
 {-# LANGUAGE QuasiQuotes #-}
 {-# LANGUAGE ViewPatterns #-}
@@ -9,7 +10,14 @@
 {- ORMOLU_DISABLE -}
 
 module Pacer.Prelude
-  ( -- * Functor
+  ( -- * Anti-puns
+    CUnit,
+    Unit,
+    Tuple2,
+    Tuple3,
+    Tuple4,
+    
+    -- * Functor
     (<<$>>),
     (<<&>>),
 
@@ -112,7 +120,11 @@ module Pacer.Prelude
     posixWindowsOsPath,
 
     -- * Misc
+#if MIN_VERSION_GLASGOW_HASKELL(9, 14, 1, 0)
+    data SetToSeqNE,
+#else
     pattern SetToSeqNE,
+#endif
 
     -- Prelude re-exports
     module X
@@ -247,7 +259,6 @@ import Data.Time.Calendar as X (Day)
 import Data.Time.LocalTime as X (LocalTime, ZonedTime)
 import Data.Traversable as X (Traversable (sequenceA, traverse), for)
 import Data.Tuple as X (fst, snd, uncurry)
-import Data.Tuple.Experimental as X (CUnit, Tuple2, Tuple3, Tuple4, Unit)
 import Data.Type.Equality as X (type (~))
 import Data.Void as X (Void, absurd)
 import Data.Word as X (Word, Word16, Word32, Word8)
@@ -500,6 +511,17 @@ import System.IO as X (IO)
 import System.IO.Unsafe (unsafePerformIO)
 import Text.Read as X (readMaybe)
 import Text.Read qualified as TR
+
+type CUnit :: Constraint
+type CUnit = ()
+
+type Unit = ()
+
+type Tuple2 a b = (a, b)
+
+type Tuple3 a b c = (a, b, c)
+
+type Tuple4 a b c d = (a, b, c, d)
 
 (<<$>>) :: (Functor f, Functor g) => (a -> b) -> f (g a) -> f (g b)
 (<<$>>) = fmap . fmap

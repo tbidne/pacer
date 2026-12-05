@@ -73,8 +73,7 @@ instance ToJSON Charts where
 -- | Given activities and chart requests, generates a series of charts, or the
 mkCharts ::
   forall es a.
-  ( Display a,
-    Fromℤ a,
+  ( Fromℤ a,
     Logger :> es,
     MetricSpace a,
     Ord a,
@@ -130,8 +129,7 @@ mkCharts @es mConfig activities requests =
 
 mkChart ::
   forall es a.
-  ( Display a,
-    Fromℤ a,
+  ( Fromℤ a,
     Logger :> es,
     MetricSpace a,
     Ord a,

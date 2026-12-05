@@ -5,7 +5,7 @@ import Pacer.Exception (CommandDeriveE)
 
 tests :: TestTree
 tests =
-  testGroup
+  seqTestGroup
     "Pacer.Command.Derive"
     [ distanceTests,
       durationTests,
@@ -15,7 +15,7 @@ tests =
 
 distanceTests :: TestTree
 distanceTests =
-  testGroup
+  seqTestGroup
     "Distance"
     [ testDeriveToDistance,
       testDeriveToDistanceUnit,
@@ -76,7 +76,7 @@ testDeriveToDistanceRateError = runException @CommandDeriveE desc expected args
 
 durationTests :: TestTree
 durationTests =
-  testGroup
+  seqTestGroup
     "Duration"
     [ testDeriveToDuration,
       testDeriveToDurationUnitError,
@@ -133,7 +133,7 @@ testDeriveToDurationRateError = runException @CommandDeriveE desc expected args
 
 paceTests :: TestTree
 paceTests =
-  testGroup
+  seqTestGroup
     "Pace"
     [ testDeriveToPace,
       testDeriveToPaceUnit
@@ -182,7 +182,7 @@ testDeriveToPaceUnit = testCase "Derives pace with unit" $ do
 
 argsErrorTests :: TestTree
 argsErrorTests =
-  testGroup
+  seqTestGroup
     "General args errors"
     [ testDeriveError
         "Empty args error"
