@@ -6,7 +6,7 @@
     },
     {
       "title": "Chart 2",
-      "y-axis": "duration",
+      "y-axis": "time",
       "y1-axis": "distance",
       "filters": ["labels includes label1"]
     },

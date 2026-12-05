@@ -16,15 +16,15 @@
       "filters": ["pace < 3m30s /km"]
     },
     {
-      "title": "Specific duration runs",
-      "y-axis": "duration",
+      "title": "Specific time runs",
+      "y-axis": "time",
       // testing that whitespace is not required for operators
-      "filters": ["duration>40m", "duration < 3h"]
+      "filters": ["time>40m", "time < 3h"]
     },
     {
-      "title": "Specific duration runs using and",
-      "y-axis": "duration",
-      "filters": ["duration > 40m and duration < 3h"]
+      "title": "Specific time runs using and",
+      "y-axis": "time",
+      "filters": ["time > 40m and time < 3h"]
     },
     {
       "title": "Runs within date range",

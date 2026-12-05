@@ -142,7 +142,7 @@ parser =
       Utils.mkCommandDesc
         $ mconcat
           [ "Given two quantities, derives the third. For instance, given a ",
-            "distance and a duration, derives the pace."
+            "distance and a time, derives the pace."
           ]
 
     scaleTxt =

@@ -25,7 +25,7 @@ type YAxisLabel = DistanceUnit | "pace /km" | "pace /mi" | "time";
 
 type DistanceUnit = "m" | "km" | "mi";
 
-type YAxisType = "distance" | "duration" | "pace";
+type YAxisType = "distance" | "time" | "pace";
 
 export {
   DistanceUnit,

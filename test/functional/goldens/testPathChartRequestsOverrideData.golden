@@ -51,7 +51,7 @@ build/charts.json
             ],
             "id": "y",
             "label": "time",
-            "type": "duration"
+            "type": "time"
           },
           "y1": {
             "data": [
@@ -68,7 +68,7 @@ build/charts.json
         }
       },
       "extra": {},
-      "title": "Runs by duration"
+      "title": "Runs by time"
     },
     {
       "datasets": {

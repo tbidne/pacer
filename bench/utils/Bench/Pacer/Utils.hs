@@ -123,7 +123,7 @@ tsToActivityJson t =
     [ "    {",
       "      \"datetime\": \"" <> encodeTimestamp t <> "\",",
       "      \"distance\": \"marathon\",",
-      "      \"duration\": \"3h20m\"",
+      "      \"time\": \"3h20m\"",
       "    }"
     ]
 

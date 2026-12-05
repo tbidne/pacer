@@ -111,7 +111,7 @@ build/charts.json
             ],
             "id": "y",
             "label": "time",
-            "type": "duration"
+            "type": "time"
           },
           "y1": {
             "data": [

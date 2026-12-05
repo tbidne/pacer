@@ -77,12 +77,12 @@ build/charts.json
             ],
             "id": "y",
             "label": "time",
-            "type": "duration"
+            "type": "time"
           }
         }
       },
       "extra": {},
-      "title": "Specific duration runs"
+      "title": "Specific time runs"
     },
     {
       "datasets": {
@@ -98,12 +98,12 @@ build/charts.json
             ],
             "id": "y",
             "label": "time",
-            "type": "duration"
+            "type": "time"
           }
         }
       },
       "extra": {},
-      "title": "Specific duration runs using and"
+      "title": "Specific time runs using and"
     },
     {
       "datasets": {

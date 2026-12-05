@@ -39,7 +39,7 @@ atomTests =
           MkGoldenParams
             { testDesc = "Duration",
               testName = [osp|testParseExprAtomDuration|],
-              runner = pure $ parseExpr "duration /= 3h20m"
+              runner = pure $ parseExpr "time /= 3h20m"
             },
           MkGoldenParams
             { testDesc = "Labels member",
@@ -174,12 +174,12 @@ atomTests =
           MkGoldenParams
             { testDesc = "Op failure",
               testName = [osp|testParseExprAtomUnknownOp|],
-              runner = pure $ parseExpr "duration % 4m24s"
+              runner = pure $ parseExpr "time % 4m24s"
             },
           MkGoldenParams
             { testDesc = "Value failure",
               testName = [osp|testParseExprAtomUnknownValue|],
-              runner = pure $ parseExpr "duration = blah"
+              runner = pure $ parseExpr "time = blah"
             }
         ]
 

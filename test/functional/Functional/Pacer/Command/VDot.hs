@@ -22,10 +22,10 @@ testVDotDist = testCase "VDot distance" $ do
     vals =
       zip
         [1 ..]
-        [ (["10km", "--distance", "5km", "--duration", "20m"], "41:28"),
-          (["5km", "--distance", "marathon", "--duration", "3h"], "18:48"),
-          (["5km", "--distance", "marathon", "--duration", "1h59m30s"], "12:26"),
-          (["1mi", "--duration", "30m", "--speed", "3m/s"], "8:14")
+        [ (["10km", "--distance", "5km", "--time", "20m"], "41:28"),
+          (["5km", "--distance", "marathon", "--time", "3h"], "18:48"),
+          (["5km", "--distance", "marathon", "--time", "1h59m30s"], "12:26"),
+          (["1mi", "--time", "30m", "--speed", "3m/s"], "8:14")
         ]
 
 testVDotFull :: TestTree
@@ -36,7 +36,7 @@ testVDotFull = testCase "VDot full" $ do
     vals =
       zip
         [1 ..]
-        [ (["--distance", "marathon", "--duration", "3h"], full1)
+        [ (["--distance", "marathon", "--time", "3h"], full1)
         ]
 
     full1 =
@@ -65,10 +65,10 @@ testVDotSimple = testCase "VDot simple" $ do
     vals =
       zip
         [1 ..]
-        [ (["--distance", "5km", "--duration", "20m"], "49.8"),
-          (["--distance", "marathon", "--duration", "3h"], "53.5"),
-          (["--distance", "marathon", "--duration", "1h59m30s"], "86.5"),
-          (["--duration", "30m", "--speed", "3m/s"], "34")
+        [ (["--distance", "5km", "--time", "20m"], "49.8"),
+          (["--distance", "marathon", "--time", "3h"], "53.5"),
+          (["--distance", "marathon", "--time", "1h59m30s"], "86.5"),
+          (["--time", "30m", "--speed", "3m/s"], "34")
         ]
 
 argsErrorTests :: TestTree
@@ -86,15 +86,15 @@ argsErrorTests =
       testDeriveError
         "Duration only error"
         singleArgErr
-        ["--duration", "3h"],
+        ["--time", "3h"],
       testDeriveError
         "Pace only error"
         singleArgErr
         ["--pace", "4m30s"],
       testDeriveError
-        "Pace with duration requires units"
-        "Pace requires units when computing vdot with duration."
-        ["--duration", "3h", "--pace", "4m30s"],
+        "Pace with time requires units"
+        "Pace requires units when computing vdot with time."
+        ["--time", "3h", "--pace", "4m30s"],
       testDeriveError
         "Pace and Speed"
         "Only one of --pace or --speed is allowed."
@@ -102,11 +102,11 @@ argsErrorTests =
       testDeriveError
         "Distance, Duration, Pace"
         threeArgErr
-        ["--distance", "marathon", "--duration", "3h", "--pace", "4m30s"],
+        ["--distance", "marathon", "--time", "3h", "--pace", "4m30s"],
       testDeriveError
         "Distance, Duration, Speed"
         threeArgErr
-        ["--distance", "marathon", "--duration", "3h", "--speed", "5m/s"],
+        ["--distance", "marathon", "--time", "3h", "--speed", "5m/s"],
       testDeriveError
         "Distance, Speed, Pace"
         threeArgErr
@@ -114,15 +114,15 @@ argsErrorTests =
       testDeriveError
         "Speed, Duration, Pace"
         threeArgErr
-        ["--speed", "5m/s", "--duration", "3h", "--pace", "4m30s"],
+        ["--speed", "5m/s", "--time", "3h", "--pace", "4m30s"],
       testDeriveError
         "Distance, Duration, Pace, Speed"
         "VDot requires exactly 2 quantities, received 4."
-        ["--distance", "marathon", "--duration", "3h", "--pace", "4m30s", "--speed", "5m/s"],
+        ["--distance", "marathon", "--time", "3h", "--pace", "4m30s", "--speed", "5m/s"],
       testDeriveError
         "Speed, Duration, Pace"
         threeArgErr
-        ["--speed", "5m/s", "--duration", "3h", "--pace", "4m30s"]
+        ["--speed", "5m/s", "--time", "3h", "--pace", "4m30s"]
     ]
   where
     singleArgErr = "VDot requires exactly 2 quantities, received 1."

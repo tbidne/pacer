@@ -37,7 +37,7 @@ Pacer is a CLI application for runners. Pacer offers roughly two different servi
 
 1. Taking running data and generating graphical charts e.g. plotting runs by distance.
 
-2. Performing convenient calculations (e.g. deriving pace from a distance and duration).
+2. Performing convenient calculations (e.g. deriving pace from a distance and time).
 
 # Commands
 
@@ -92,8 +92,8 @@ The `derive` command derives a third quantity from two others.
 ### Examples
 
 ```
-# derives the pace from distance and duration
-$ pacer derive --distance marathon --duration 3h15m
+# derives the pace from distance and time
+$ pacer derive --distance marathon --time 3h15m
 4:37 /km
 
 # reverse of the above (slight difference due to rounding)
@@ -101,10 +101,10 @@ $ pacer derive --distance marathon --pace 4m37s
 3:14:48
 
 # we can also convert the final result to a different unit
-$ pacer derive --distance marathon --duration 3h15m -u mi
+$ pacer derive --distance marathon --time 3h15m -u mi
 7:26 /mi
 
-$ pacer derive --pace '5m45s /mi' --duration 20m
+$ pacer derive --pace '5m45s /mi' --time 20m
 3.48 mi
 ```
 
@@ -179,7 +179,7 @@ The `vdot` command calculates Jack Daniels' vdot score, given a race performance
 ### Examples
 
 ```
-$ pacer vdot --distance 5km --duration 20m
+$ pacer vdot --distance 5km --time 20m
 V.O2: 49.8
 
 Distance      | Time    | /km  | /mi

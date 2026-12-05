@@ -64,7 +64,7 @@ instance
         ]
     FilterDuration op d ->
       mconcat
-        [ "duration ",
+        [ "time ",
           displayBuilder op,
           " ",
           displayBuilder d
@@ -99,7 +99,7 @@ instance
     asum
       [ FilterLabel <$> parser,
         parseDist <?> "distance",
-        parseDuration <?> "duration",
+        parseDuration <?> "time",
         parsePace <?> "pace",
         parseDate <?> "datetime",
         parseDate <?> "datetime",
@@ -108,7 +108,7 @@ instance
     where
       parseDate = parsePred "datetime" FilterDate
       parseDist = parsePred "distance" FilterDistance
-      parseDuration = parsePred "duration" FilterDuration
+      parseDuration = parsePred "time" FilterDuration
       parsePace = parsePred "pace" FilterPace
 
       parsePred s cons = do

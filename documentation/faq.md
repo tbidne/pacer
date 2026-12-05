@@ -30,13 +30,13 @@ Pacer defines several quantities that require the user to specify the units. We 
 
   Note that these do not take in a unit. The unit will be based on the context, and if it is ambiguous, defaults to `kilometers`.
 
-- **duration:** "time strings" like `1h2m3s` for `1 hour, 2 minutes, and 3 seconds`. Each component is optional e.g. `1h3s` or `2m`. Can also be a "clock string" like `4:50`.
+- **time:** "time strings" like `1h2m3s` for `1 hour, 2 minutes, and 3 seconds`. Each component is optional e.g. `1h3s` or `2m`. Can also be a "clock string" like `4:50`.
 
-- **pace:** `<duration> /<distance>` e.g. `5m30s /km`, `90s /400m`. In cases where the context is clear, the trailing unit is not required.
+- **pace:** `<time> /<distance>` e.g. `5m30s /km`, `90s /400m`. In cases where the context is clear, the trailing unit is not required.
 
 Parsing is designed to be moderately flexible, so numeric values can optionally be separated from the units by whitespace (quotes are then required) e.g. `'4 km'` or `4km`.
 
-- **speed:** `<distance> /<duration>`. This is an alternative to pace e.g. `5 m/s`. Units are always required.
+- **speed:** `<distance> /<time>`. This is an alternative to pace e.g. `5 m/s`. Units are always required.
 
 #### Examples
 
@@ -48,11 +48,11 @@ Parsing is designed to be moderately flexible, so numeric values can optionally 
 --distance '10 miles'
 --distance '10 mi'
 
---duration 1h2m3s
---duration 4m30s
---duration 300s
---duration 4:50
---duration 1:02:30
+--time 1h2m3s
+--time 4m30s
+--time 300s
+--time 4:50
+--time 1:02:30
 
 --pace 1m20s/400m
 --pace '4m20s /km'
@@ -101,8 +101,8 @@ miles
   : 'mi'
   | 'miles'
 
-; Duration is either a clock-string or a time-string.
-duration
+; Time is either a clock-string or a time-string.
+time
   : clock-string
   | time-string
 
@@ -125,14 +125,14 @@ seconds : digits 's'
 
 ; Pace is a number followed by the unit.
 pace
-  : duration '/' [digits] distance-unit
-  | duration
+  : time '/' [digits] distance-unit
+  | time
 
 speed
   : distance '/' 's'
   | distance '/' 'm'
   | distance '/' 'h'
-  | distance '/' duration
+  | distance '/' time
 
 numeric
   : digits
@@ -228,7 +228,7 @@ There are some caveats:
     {
       "datetime": "2024-10-25T12:00:00",
       "distance": "marathon",
-      "duration": "3h20m",
+      "time": "3h20m",
       "labels": ["official", "marathon"] // custom labels
     }
     ```
@@ -240,7 +240,7 @@ There are some caveats:
     {
       "title": "Marathons",
       "filters": ["labels includes marathon"],
-      "y-axis": "duration"
+      "y-axis": "time"
     }
     ```
 
@@ -314,7 +314,7 @@ For instance, of the following, only `Race 1` will be selected.
     {
       "datetime": "2025-03-20T14:30:00",
       "distance": "20 miles",
-      "duration": "2h40m54s",
+      "time": "2h40m54s",
       "labels": [
         "official_race",
         "another label"
@@ -325,14 +325,14 @@ For instance, of the following, only `Race 1` will be selected.
     {
       "datetime": "2025-02-20T14:30:00",
       "distance": "20 miles",
-      "duration": "2h40m54s",
+      "time": "2h40m54s",
       "title": "Race 2",
       "type": "Running"
     },
     {
       "datetime": "2024-03-20T14:30:00",
       "distance": "20 miles",
-      "duration": "2h40m54s",
+      "time": "2h40m54s",
       "labels": [
         "official_race",
         "another label"
@@ -395,7 +395,7 @@ Labels are a bit more involved, since an activity can have multiple e.g.
     {
       "datetime": "2025-03-20T14:30:00",
       "distance": "20 miles",
-      "duration": "2h40m54s",
+      "time": "2h40m54s",
       "labels": [
         "l1",
         "l2"
@@ -503,7 +503,7 @@ The grammar is below.
 atom
   : 'datetime' op             datetime
   | 'distance' op             distance
-  | 'duration' op             duration
+  | 'time' op                 time
   | 'pace'     op             pace
   | 'labels'   set_ops
   | 'type'     elem_ops
@@ -707,7 +707,7 @@ The "rolling average" (also "moving average") for period `k` sets each point to 
 {
       "title": "Sum 2 days smooth 3 rolling",
       "y-axis": "distance",
-      "y1-axis": "duration",
+      "y1-axis": "time",
       "type": {
         "name": "sum",
         "period": "2 days",
@@ -721,36 +721,36 @@ The "rolling average" (also "moving average") for period `k` sets each point to 
 
 with these activities:
 
-| date       | distance (km) | duration (seconds) |
-|-----------:|--------------:|-------------------:|
-| 2024-07-01 |             5 |               1200 |
-| 2024-07-02 |            10 |               2400 |
-| 2024-07-03 |            15 |               3600 |
-| 2024-07-04 |            20 |               4800 |
-| 2024-07-05 |            15 |               3600 |
-| 2024-07-06 |            10 |               2400 |
-| 2024-07-07 |            25 |               6000 |
-| 2024-07-08 |             5 |               1200 |
-| 2024-07-09 |            10 |               2400 |
-| 2024-07-10 |             5 |               1200 |
+| date       | distance (km) | time (seconds) |
+|-----------:|--------------:|---------------:|
+| 2024-07-01 |             5 |           1200 |
+| 2024-07-02 |            10 |           2400 |
+| 2024-07-03 |            15 |           3600 |
+| 2024-07-04 |            20 |           4800 |
+| 2024-07-05 |            15 |           3600 |
+| 2024-07-06 |            10 |           2400 |
+| 2024-07-07 |            25 |           6000 |
+| 2024-07-08 |             5 |           1200 |
+| 2024-07-09 |            10 |           2400 |
+| 2024-07-10 |             5 |           1200 |
 
 We sum every two days, producing:
 
-| date       | distance  | duration |
-|-----------:|----------:|---------:|
-| 2024-07-01 |        15 |     3600 |
-| 2024-07-03 |        35 |     8400 |
-| 2024-07-05 |        25 |     6000 |
-| 2024-07-07 |        30 |     7200 |
-| 2024-07-09 |        15 |     3600 |
+| date       | distance  | time |
+|-----------:|----------:|-----:|
+| 2024-07-01 |        15 | 3600 |
+| 2024-07-03 |        35 | 8400 |
+| 2024-07-05 |        25 | 6000 |
+| 2024-07-07 |        30 | 7200 |
+| 2024-07-09 |        15 | 3600 |
 
 We then _smooth_ every **three** points, resulting in:
 
-| date       | distance | duration |
-|-----------:|---------:|---------:|
-| 2024-07-05 |       25 |     6000 |
-| 2024-07-07 |       30 |     7200 |
-| 2024-07-09 |     23.3 |     5600 |
+| date       | distance | time |
+|-----------:|---------:|-----:|
+| 2024-07-05 |       25 | 6000 |
+| 2024-07-07 |       30 | 7200 |
+| 2024-07-09 |     23.3 | 5600 |
 
 The smoothing process is:
 
@@ -774,7 +774,7 @@ This is the same as before, except we now use the `window` average:
 {
       "title": "Sum 2 days smooth 3 window",
       "y-axis": "distance",
-      "y1-axis": "duration",
+      "y1-axis": "time",
       "type": {
         "name": "sum",
         "period": "2 days",
@@ -790,11 +790,11 @@ This differs from the rolling average in that each point is averaged with previo
 
 Following the same example as above, we end up with:
 
-| date       | distance | duration |
-|-----------:|---------:|---------:|
-| 2024-07-03 |       25 |     6000 |
-| 2024-07-05 |       30 |     7200 |
-| 2024-07-07 |     23.3 |     5600 |
+| date       | distance | time |
+|-----------:|---------:|-----:|
+| 2024-07-03 |       25 | 6000 |
+| 2024-07-05 |       30 | 7200 |
+| 2024-07-07 |     23.3 | 5600 |
 
 Essentially, the difference is in step 3. Whereas the rolling average takes the last date in each group, the window average takes the median.
 

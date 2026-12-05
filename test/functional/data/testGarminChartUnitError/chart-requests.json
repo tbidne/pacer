@@ -17,7 +17,7 @@
     },
     {
       "title": "Marathons",
-      "y-axis": "duration",
+      "y-axis": "time",
       "y1-axis": "pace",
       "filters": ["labels includes marathon", "datetime >= 2024"]
     },

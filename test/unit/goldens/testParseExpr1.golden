@@ -9,5 +9,5 @@ Error: Pacer.Class.Parser.parseWith:1:1:
 1 | label = foo
   | ^^^^^^^^
 unexpected "label = "
-expecting datetime, distance, duration, labels, pace, or type
+expecting datetime, distance, labels, pace, time, or type
 

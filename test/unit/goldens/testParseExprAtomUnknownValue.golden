@@ -1,13 +1,13 @@
-Text: 'duration = blah'
+Text: 'time = blah'
 
-Tokens: [duration,=,blah]
+Tokens: [time,=,blah]
 
-Expr Text: duration = blah
+Expr Text: time = blah
 
-Error: Pacer.Class.Parser.parseWith:1:12:
+Error: Pacer.Class.Parser.parseWith:1:8:
   |
-1 | duration = blah
-  |            ^
+1 | time = blah
+  |        ^
 unexpected 'b'
 expecting time-string or white space
 

@@ -92,7 +92,7 @@ build/charts.json
             ],
             "id": "y1",
             "label": "time",
-            "type": "duration"
+            "type": "time"
           }
         }
       },
@@ -113,7 +113,7 @@ build/charts.json
             ],
             "id": "y",
             "label": "time",
-            "type": "duration"
+            "type": "time"
           },
           "y1": {
             "data": [

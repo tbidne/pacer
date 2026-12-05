@@ -27,7 +27,7 @@
         "labels includes marathon",
         "datetime >= 2024"
       ],
-      "y-axis": "duration",
+      "y-axis": "time",
       "y1-axis": "pace"
     },
     {

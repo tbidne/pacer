@@ -8,8 +8,8 @@ import { alpha50, alpha75, Theme } from "../theme";
 const POINT_RADIUS = 20;
 const AXIS_FONT_SIZE = 16;
 
-function getYTimePrefix(s: YAxisLabel): "duration" | "pace" | null {
-  if (s == "time") return "duration";
+function getYTimePrefix(s: YAxisLabel): "time" | "pace" | null {
+  if (s == "time") return "time";
   else if (s.startsWith("pace")) return "pace";
   else return null;
 }

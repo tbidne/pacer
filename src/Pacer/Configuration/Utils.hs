@@ -67,13 +67,13 @@ import Pacer.Prelude
 -- with a unit, after all).
 --
 -- It is arguably simpler to require a unit for pace, and make the user
--- use --duration for when they don't want a unit (e.g. convert or scale).
--- So why do we allow no units? Consider deriving duration:
+-- use --time for when they don't want a unit (e.g. convert or scale).
+-- So why do we allow no units? Consider deriving time:
 --
 --     derive --distance '10 km' --pace 5m30s
 --
 -- Requiring the user to type '/km' on the pace is redundant (hence annoying).
--- Furthermore, we cannot replace this with '--duration 5m30s', since that has
+-- Furthermore, we cannot replace this with '--time 5m30s', since that has
 -- an entirely different meaning. Therefore it makes sense to have the units
 -- optional here, so we might as well make the units optional wherever
 -- sensible.
@@ -231,7 +231,7 @@ durationParser =
   OA.option
     readParseable
     ( mconcat
-        [ OA.long "duration",
+        [ OA.long "time",
           OA.metavar "TIME",
           mkHelp "A length of time e.g. '1h2m3s', '4:30'."
         ]

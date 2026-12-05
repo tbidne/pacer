@@ -299,7 +299,7 @@ instance
     Json.object
       $ [ "datetime" .= (r ^. #datetime),
           "distance" .= withSingI sz display (r ^. #distance),
-          "duration" .= durationTimeString,
+          "time" .= durationTimeString,
           "labels" .= (r ^. #labels)
         ]
       ++ Json.encodeMaybes
@@ -332,7 +332,7 @@ parseSomeActivityMaybeJson globalFilters = Json.withObject "SomeActivity" $ \v -
     someDistanceTxt <- v .: "distance"
     someDistance <- failErr . P.parseAll $ someDistanceTxt
 
-    durationTxt <- v .: "duration"
+    durationTxt <- v .: "time"
     duration <- failErr . P.parseAll $ durationTxt
 
     labels <- v .:?: "labels"
@@ -342,7 +342,7 @@ parseSomeActivityMaybeJson globalFilters = Json.withObject "SomeActivity" $ \v -
       "SomeActivity"
       [ "datetime",
         "distance",
-        "duration",
+        "time",
         "labels",
         "title",
         "type"

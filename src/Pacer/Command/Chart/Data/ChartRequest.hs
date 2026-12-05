@@ -49,7 +49,7 @@ data YAxisType
 instance FromJSON YAxisType where
   parseJSON = Json.withText "YAxisType" $ \case
     "distance" -> pure YAxisDistance
-    "duration" -> pure YAxisDuration
+    "time" -> pure YAxisDuration
     "pace" -> pure YAxisPace
     other -> fail $ unpackText err
       where
@@ -57,12 +57,12 @@ instance FromJSON YAxisType where
           mconcat
             [ "Unexpected y-axis, '",
               other,
-              "', expected one of (distance|duration|pace)."
+              "', expected one of (distance|time|pace)."
             ]
 
 instance ToJSON YAxisType where
   toJSON YAxisDistance = "distance"
-  toJSON YAxisDuration = "duration"
+  toJSON YAxisDuration = "time"
   toJSON YAxisPace = "pace"
 
 data ChartSumPeriod

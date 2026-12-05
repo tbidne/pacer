@@ -75,7 +75,7 @@ instance Exception CommandDeriveE where
     CommandDeriveArgs1 -> argsErr "1"
     CommandDeriveArgs3 -> argsErr "3"
     CommandDeriveArgs4 -> argsErr "4"
-    CommandDeriveDurationUnit -> "--unit is not used when deriving duration."
+    CommandDeriveDurationUnit -> "--unit is not used when deriving time."
     CommandDeriveInvalidRate -> "--rate is only allowed when deriving pace."
     CommandDeriveNoPaceUnit -> "Deriving distance requires that pace has units."
     CommandDerivePaceAndSpeed -> "Only one of --pace or --speed is allowed."
@@ -115,8 +115,8 @@ instance Exception CommandScaleE where
     CommandScaleArgs2 -> argsErr "2"
     CommandScaleArgs3 -> argsErr "3"
     CommandScaleArgs4 -> argsErr "4"
-    CommandScaleDurationUnit -> "--unit is not used when scaling duration."
-    CommandScaleFactorRequired -> "--factor is required for --distance and --duration."
+    CommandScaleDurationUnit -> "--unit is not used when scaling time."
+    CommandScaleFactorRequired -> "--factor is required for --distance and --time."
     CommandScaleInvalidRate -> "--rate is only allowed when scaling --pace or --speed."
     CommandScalePaceRateNoUnit example ->
       mconcat
@@ -160,7 +160,7 @@ instance Exception CommandVDotE where
     CommandVDotArgs1 -> argsErr "1"
     CommandVDotArgs3 -> argsErr "3"
     CommandVDotArgs4 -> argsErr "4"
-    CommandVDotNoPaceUnit -> "Pace requires units when computing vdot with duration."
+    CommandVDotNoPaceUnit -> "Pace requires units when computing vdot with time."
     CommandVDotPaceAndSpeed -> "Only one of --pace or --speed is allowed."
     where
       argsErr i =

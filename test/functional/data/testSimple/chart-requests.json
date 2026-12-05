@@ -6,8 +6,8 @@
       "description": "Simple charts"
     },
     {
-      "title": "Runs by duration",
-      "y-axis": "duration",
+      "title": "Runs by time",
+      "y-axis": "time",
       "y1-axis": "distance"
     },
     {

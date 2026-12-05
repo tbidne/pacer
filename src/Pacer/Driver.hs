@@ -364,6 +364,7 @@ knownExceptions =
     MkExceptionProxy @PacerEx.CommandConvertE,
     MkExceptionProxy @PacerEx.CommandDeriveE,
     MkExceptionProxy @PacerEx.CommandScaleE,
+    MkExceptionProxy @PacerEx.CommandVDotE,
     MkExceptionProxy @PacerEx.CreateChartE,
     MkExceptionProxy @Utils.FileSearch.DirNotFoundE,
     MkExceptionProxy @Utils.FileSearch.FileNotFoundE,

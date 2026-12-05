@@ -26,8 +26,8 @@ testDeriveToDistance :: TestTree
 testDeriveToDistance = testCase "Derives distance" $ do
   runMultiArgs mkArgs vals
   where
-    mkArgs (d, Left p) = ["derive", "--duration", d, "--pace", p]
-    mkArgs (d, Right s) = ["derive", "--duration", d, "--speed", s]
+    mkArgs (d, Left p) = ["derive", "--time", d, "--pace", p]
+    mkArgs (d, Right s) = ["derive", "--time", d, "--speed", s]
     vals =
       zip
         [1 ..]
@@ -48,8 +48,8 @@ testDeriveToDistanceUnit :: TestTree
 testDeriveToDistanceUnit = testCase "Derives distance with unit" $ do
   runMultiArgs mkArgs vals
   where
-    mkArgs (du, Left p, u) = ["derive", "--duration", du, "--pace", p, "--unit", u]
-    mkArgs (du, Right s, u) = ["derive", "--duration", du, "--speed", s, "--unit", u]
+    mkArgs (du, Left p, u) = ["derive", "--time", du, "--pace", p, "--unit", u]
+    mkArgs (du, Right s, u) = ["derive", "--time", du, "--speed", s, "--unit", u]
     vals =
       zip
         [1 ..]
@@ -71,7 +71,7 @@ testDeriveToDistanceRateError :: TestTree
 testDeriveToDistanceRateError = runException @CommandDeriveE desc expected args
   where
     desc = "Derive distance error with --rate"
-    args = ["derive", "--duration", "1h", "--pace", "5m/km", "--rate", "pace"]
+    args = ["derive", "--time", "1h", "--pace", "5m/km", "--rate", "pace"]
     expected = "--rate is only allowed when deriving pace."
 
 durationTests :: TestTree
@@ -122,7 +122,7 @@ testDeriveToDurationUnitError = runException @CommandDeriveE desc expected args
   where
     desc = "Derive duration error with -u m"
     args = ["derive", "--distance", "marathon", "--pace", "5m", "-u", "km"]
-    expected = "--unit is not used when deriving duration."
+    expected = "--unit is not used when deriving time."
 
 testDeriveToDurationRateError :: TestTree
 testDeriveToDurationRateError = runException @CommandDeriveE desc expected args
@@ -143,8 +143,8 @@ testDeriveToPace :: TestTree
 testDeriveToPace = testCase "Derives pace" $ do
   runMultiArgs mkArgs vals
   where
-    mkArgs (di, du, Nothing) = ["derive", "--distance", di, "--duration", du]
-    mkArgs (di, du, Just r) = ["derive", "--distance", di, "--duration", du, "--rate", r]
+    mkArgs (di, du, Nothing) = ["derive", "--distance", di, "--time", du]
+    mkArgs (di, du, Just r) = ["derive", "--distance", di, "--time", du, "--rate", r]
     vals =
       zip
         [1 ..]
@@ -164,8 +164,8 @@ testDeriveToPaceUnit :: TestTree
 testDeriveToPaceUnit = testCase "Derives pace with unit" $ do
   runMultiArgs mkArgs vals
   where
-    mkArgs (di, du, Nothing, u) = ["derive", "--distance", di, "--duration", du, "--unit", u]
-    mkArgs (di, du, Just r, u) = ["derive", "--distance", di, "--duration", du, "--unit", u, "--rate", r]
+    mkArgs (di, du, Nothing, u) = ["derive", "--distance", di, "--time", du, "--unit", u]
+    mkArgs (di, du, Just r, u) = ["derive", "--distance", di, "--time", du, "--unit", u, "--rate", r]
     vals =
       zip
         [1 ..]
@@ -195,7 +195,7 @@ argsErrorTests =
       testDeriveError
         "Duration only error"
         singleArgErr
-        ["--duration", "3h"],
+        ["--time", "3h"],
       testDeriveError
         "Pace only error"
         singleArgErr
@@ -203,7 +203,7 @@ argsErrorTests =
       testDeriveError
         "Derive distance requires pace units"
         "Deriving distance requires that pace has units."
-        ["--duration", "3h", "--pace", "4m30s"],
+        ["--time", "3h", "--pace", "4m30s"],
       testDeriveError
         "Pace and Speed"
         "Only one of --pace or --speed is allowed."
@@ -211,11 +211,11 @@ argsErrorTests =
       testDeriveError
         "Distance, Duration, Pace"
         "Derive requires exactly 2 quantities, received 3."
-        ["--distance", "marathon", "--duration", "3h", "--pace", "4m30s"],
+        ["--distance", "marathon", "--time", "3h", "--pace", "4m30s"],
       testDeriveError
         "Distance, Duration, Speed"
         "Derive requires exactly 2 quantities, received 3."
-        ["--distance", "marathon", "--duration", "3h", "--speed", "5m/s"],
+        ["--distance", "marathon", "--time", "3h", "--speed", "5m/s"],
       testDeriveError
         "Distance, Speed, Pace"
         "Derive requires exactly 2 quantities, received 3."
@@ -223,11 +223,11 @@ argsErrorTests =
       testDeriveError
         "Speed, Duration, Pace"
         "Derive requires exactly 2 quantities, received 3."
-        ["--speed", "5m/s", "--duration", "3h", "--pace", "4m30s"],
+        ["--speed", "5m/s", "--time", "3h", "--pace", "4m30s"],
       testDeriveError
         "Distance, Duration, Pace, Speed"
         "Derive requires exactly 2 quantities, received 4."
-        ["--distance", "marathon", "--duration", "3h", "--pace", "4m30s", "--speed", "5m/s"]
+        ["--distance", "marathon", "--time", "3h", "--pace", "4m30s", "--speed", "5m/s"]
     ]
   where
     singleArgErr = "Derive requires exactly 2 quantities, received 1."

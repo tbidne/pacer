@@ -88,7 +88,7 @@ testScaleDuration :: TestTree
 testScaleDuration = testCase "Scales duration" $ do
   runMultiArgs mkArgs vals
   where
-    mkArgs (d, k) = ["scale", "--duration", d, "-k", k]
+    mkArgs (d, k) = ["scale", "--time", d, "-k", k]
     vals =
       zip
         [1 ..]
@@ -102,21 +102,21 @@ testScaleDurationUnitError :: TestTree
 testScaleDurationUnitError = runException @CommandScaleE desc expected args
   where
     desc = "Scale duration error with -u m"
-    args = ["scale", "--duration", "5m", "-k", "2", "-u", "km"]
-    expected = "--unit is not used when scaling duration."
+    args = ["scale", "--time", "5m", "-k", "2", "-u", "km"]
+    expected = "--unit is not used when scaling time."
 
 testScaleDurationRatePaceError :: TestTree
 testScaleDurationRatePaceError = runException @CommandScaleE desc expected args
   where
     desc = "Scale duration error with --rate pace"
-    args = ["scale", "--duration", "5m", "-k", "2", "--rate", "pace"]
+    args = ["scale", "--time", "5m", "-k", "2", "--rate", "pace"]
     expected = "--rate is only allowed when scaling --pace or --speed."
 
 testScaleDurationRateSpeedError :: TestTree
 testScaleDurationRateSpeedError = runException @CommandScaleE desc expected args
   where
     desc = "Scale duration error with --rate speed"
-    args = ["scale", "--duration", "5m", "-k", "2", "--rate", "speed"]
+    args = ["scale", "--time", "5m", "-k", "2", "--rate", "speed"]
     expected = "--rate is only allowed when scaling --pace or --speed."
 
 scalePaceTests :: TestTree
@@ -463,16 +463,16 @@ argsErrorTests =
         [],
       testScaleErrorNoFactor
         "Distance no factor"
-        "--factor is required for --distance and --duration."
+        "--factor is required for --distance and --time."
         ["--distance", "5 km"],
       testScaleErrorNoFactor
         "Duration no factor"
-        "--factor is required for --distance and --duration."
-        ["--duration", "8h"],
+        "--factor is required for --distance and --time."
+        ["--time", "8h"],
       testScaleError
         "Distance and Duration"
         "Scale requires exactly 1 quantity, received 2."
-        ["--distance", "5 km", "--duration", "4m30s"],
+        ["--distance", "5 km", "--time", "4m30s"],
       testScaleError
         "Distance and Pace"
         "Scale requires exactly 1 quantity, received 2."
@@ -480,15 +480,15 @@ argsErrorTests =
       testScaleError
         "Duration and Pace"
         "Scale requires exactly 1 quantity, received 2."
-        ["--duration", "8h", "--pace", "4m30s"],
+        ["--time", "8h", "--pace", "4m30s"],
       testScaleError
         "Distance, Duration, Pace"
         "Scale requires exactly 1 quantity, received 3."
-        ["--distance", "marathon", "--duration", "3h", "--pace", "4m30s"],
+        ["--distance", "marathon", "--time", "3h", "--pace", "4m30s"],
       testScaleError
         "Distance, Duration, Speed"
         "Scale requires exactly 1 quantity, received 3."
-        ["--distance", "marathon", "--duration", "3h", "--speed", "5m/s"],
+        ["--distance", "marathon", "--time", "3h", "--speed", "5m/s"],
       testScaleError
         "Distance, Speed, Pace"
         "Scale requires exactly 1 quantity, received 3."
@@ -496,11 +496,11 @@ argsErrorTests =
       testScaleError
         "Speed, Duration, Pace"
         "Scale requires exactly 1 quantity, received 3."
-        ["--speed", "5m/s", "--duration", "3h", "--pace", "4m30s"],
+        ["--speed", "5m/s", "--time", "3h", "--pace", "4m30s"],
       testScaleError
         "4 args error"
         "Scale requires exactly 1 quantity, received 4."
-        ["--distance", "marathon", "--duration", "3h", "--pace", "4m30s", "--speed", "5m/s"]
+        ["--distance", "marathon", "--time", "3h", "--pace", "4m30s", "--speed", "5m/s"]
     ]
   where
     testScaleError desc expected args =

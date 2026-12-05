@@ -220,7 +220,7 @@ parsePosTimeString ::
   m (Positive a)
 parsePosTimeString t = do
   case Rel.fromString (unpackText t) of
-    Left err -> fail $ "Could not read duration: " ++ err
+    Left err -> fail $ "Could not read time: " ++ err
     Right rt -> do
       let secondsℕ = Rel.toSeconds rt
           secondsℤ = toℤ secondsℕ
