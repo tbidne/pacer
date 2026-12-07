@@ -67,12 +67,9 @@ calcVDotDist vdot dist =
   -- much more quickly.
   bisect 30 86_400 50
   where
-    -- TODO: Use unsafeLiftPositive once we update smart-math
-    posToℝ (UnsafePositive x) = Pos.unsafePositive (toℝ x)
-
     distD =
       Dist.liftSomeDist
-        (Dist.liftDist posToℝ)
+        (Dist.liftDist (Pos.unsafeLiftPositive toℝ))
         dist
 
     bisect :: Double -> Double -> Int -> Duration Double
