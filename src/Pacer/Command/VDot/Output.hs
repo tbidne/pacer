@@ -127,7 +127,9 @@ dists =
     MkSomeDistance SMile (MkDistance $ unsafePositive 2),
     MkSomeDistance SKilometer (MkDistance $ unsafePositive 3),
     MkSomeDistance SMile (MkDistance $ unsafePositive 1),
-    MkSomeDistance SMeter (MkDistance $ unsafePositive 1_500)
+    MkSomeDistance SMeter (MkDistance $ unsafePositive 1_500),
+    MkSomeDistance SMeter (MkDistance $ unsafePositive 1_000),
+    MkSomeDistance SMeter (MkDistance $ unsafePositive 800)
   ]
 
 dispSettings :: DisplayCustom

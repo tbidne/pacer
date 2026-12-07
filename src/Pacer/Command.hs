@@ -149,7 +149,7 @@ parser =
       Utils.mkCommandDesc
         "Scales a quantity. Requires exactly one quantity and the scale factor."
 
-    vdotTxt = Utils.mkCommandDesc "Calculates vdot."
+    vdotTxt = Utils.mkCommandDesc "Calculates vdot from two quantities."
 
     chartParser = Chart <$> Chart.parser
     convertParser = Convert <$> Convert.parser
