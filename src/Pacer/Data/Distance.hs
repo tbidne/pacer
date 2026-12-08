@@ -68,8 +68,8 @@ import Text.Printf (printf)
 -------------------------------------------------------------------------------
 
 -- | Represents a numeric distance with units.
-type Distance :: DistanceUnit -> Type -> Type
-newtype Distance d a = MkDistance {unDistance :: Positive a}
+type Distance :: DistanceUnit -> Type
+newtype Distance d = MkDistance {unDistance :: PDouble}
   deriving stock (Generic)
   deriving newtype (MetricSpace)
   deriving anyclass (NFData)
@@ -80,17 +80,17 @@ makeFieldLabelsNoPrefix ''Distance
 --                                Base Classes                               --
 -------------------------------------------------------------------------------
 
-instance (MetricSpace a, SingI d) => Eq (Distance d a) where
-  (==) :: forall e. (SingI e) => Distance e a -> Distance e a -> Bool
+instance (SingI d) => Eq (Distance d) where
+  (==) :: forall e. (SingI e) => Distance e -> Distance e -> Bool
   (==) @e = ɛEq ɛ
     where
       ɛ = 1 / singFactor @_ @e
 
-instance (MetricSpace a, Ord a, SingI d) => Ord (Distance d a) where
+instance (SingI d) => Ord (Distance d) where
   dx@(MkDistance x) <= dy@(MkDistance y) = dx == dy || x < y
 
-instance (Show a, SingI d) => Show (Distance d a) where
-  showsPrec :: forall e. (SingI e) => Int -> Distance e a -> String -> String
+instance (SingI d) => Show (Distance d) where
+  showsPrec :: forall e. (SingI e) => Int -> Distance e -> String -> String
   showsPrec @e i (MkDistance x) =
     showParen
       (i >= 11)
@@ -102,9 +102,9 @@ instance (Show a, SingI d) => Show (Distance d a) where
     where
       d = fromSingI @_ @e
 
-instance (SingI d, Toℝ a) => Display (Distance d a) where
-  displayBuilder :: forall e. (SingI e) => Distance e a -> TextBuilderLinear
-  displayBuilder @e (MkDistance x) =
+instance (SingI d) => Display (Distance d) where
+  displayBuilder :: forall e. (SingI e) => Distance e -> TextBuilderLinear
+  displayBuilder @e (MkDistance (MkPositive xDouble)) =
     mconcat
       [ x',
         " ",
@@ -113,7 +113,6 @@ instance (SingI d, Toℝ a) => Display (Distance d a) where
     where
       d = fromSingI @_ @e
 
-      xDouble = toℝ x
       x' = case d of
         Meter -> displayBuilder $ round @Double @Int xDouble
         Kilometer -> displayBuilder @String $ printf "%.2f" xDouble
@@ -123,47 +122,39 @@ instance (SingI d, Toℝ a) => Display (Distance d a) where
 --                                   Algebra                                 --
 -------------------------------------------------------------------------------
 
-instance (ASemigroup a) => ASemigroup (Distance d a) where
+instance ASemigroup (Distance d) where
   (.+.) = liftDist2 (.+.)
 
-instance (MSemigroup a) => MSemiSpace (Distance d a) (Positive a) where
+instance MSemiSpace (Distance d) PDouble where
   MkDistance x .* k = MkDistance (x .*. k)
 
-instance (MGroup a) => MSpace (Distance d a) (Positive a) where
+instance MSpace (Distance d) PDouble where
   MkDistance x .% k = MkDistance (x .%. k)
 
 -------------------------------------------------------------------------------
 --                                    Units                                  --
 -------------------------------------------------------------------------------
 
-instance
-  ( Fromℤ a,
-    Ord a,
-    Semifield a,
-    Show a,
-    SingI d
-  ) =>
-  ConvertDistance (Distance d a)
-  where
-  type ConvertedDistance (Distance d a) e = Distance e a
-  type ToConstraints (Distance d a) _ = CUnit
+instance (SingI d) => ConvertDistance (Distance d) where
+  type ConvertedDistance (Distance d) e = Distance e
+  type ToConstraints (Distance d) _ = CUnit
 
-  convertDistance_ :: forall d1 d2. (SingI d1, SingI d2) => Distance d1 a -> Distance d2 a
+  convertDistance_ :: forall d1 d2. (SingI d1, SingI d2) => Distance d1 -> Distance d2
   convertDistance_ @d1 @d2 = MkDistance . (.%. fromBase) . (.*. toBase) . view #unDistance
     where
       toBase = singFactor @_ @d1
       fromBase = singFactor @_ @d2
 
-instance (SingI d) => HasDistance (Distance d a) where
-  type DistanceVal (Distance d a) = Distance d a
-  type HideDistance (Distance d a) = SomeDistance a
+instance (SingI d) => HasDistance (Distance d) where
+  type DistanceVal (Distance d) = Distance d
+  type HideDistance (Distance d) = SomeDistance
 
-  distanceUnitOf :: forall e. (SingI e) => Distance e a -> DistanceUnit
+  distanceUnitOf :: forall e. (SingI e) => Distance e -> DistanceUnit
   distanceUnitOf @e _ = fromSingI @_ @e
 
   distanceOf = id
 
-  hideDistance :: forall e. (SingI e) => Distance e a -> SomeDistance a
+  hideDistance :: forall e. (SingI e) => Distance e -> SomeDistance
   hideDistance @e = MkSomeDistance (sing @e)
 
 -------------------------------------------------------------------------------
@@ -180,16 +171,7 @@ instance (SingI d) => HasDistance (Distance d a) where
 --
 -- See NOTE: [SomeDistance Parsing]
 
-instance
-  ( AMonoid a,
-    Fromℚ a,
-    Parser a,
-    Ord a,
-    Show a,
-    SingI d
-  ) =>
-  Parser (Distance d a)
-  where
+instance (SingI d) => Parser (Distance d) where
   parser =
     distanceParser <&> \case
       DistParseMarathon -> marathon
@@ -201,25 +183,25 @@ instance
 -------------------------------------------------------------------------------
 
 liftDist ::
-  (Positive a -> Positive b) ->
-  Distance d a ->
-  Distance d b
+  (PDouble -> PDouble) ->
+  Distance d ->
+  Distance d
 liftDist f (MkDistance x) = MkDistance (f x)
 
 liftDist2 ::
-  (Positive a -> Positive a -> Positive a) ->
-  Distance d a ->
-  Distance d a ->
-  Distance d a
+  (PDouble -> PDouble -> PDouble) ->
+  Distance d ->
+  Distance d ->
+  Distance d
 liftDist2 f (MkDistance x) (MkDistance y) = MkDistance (f x y)
 
 liftDistLeft2 ::
-  forall d1 d2 a.
-  (Fromℤ a, Ord a, Semifield a, Show a, SingI d1, SingI d2) =>
-  (forall d. Distance d a -> Distance d a -> Distance d a) ->
-  Distance d1 a ->
-  Distance d2 a ->
-  Distance d1 a
+  forall d1 d2.
+  (SingI d1, SingI d2) =>
+  (forall d. Distance d -> Distance d -> Distance d) ->
+  Distance d1 ->
+  Distance d2 ->
+  Distance d1
 liftDistLeft2 @d1 f x = f x . convertDistance_ @_ @d1
 
 -- | Custom display builder settings.
@@ -238,19 +220,12 @@ data DisplayCustom = MkDisplayCustom
 
 -- | Custom display builder.
 displayBuilderCustom ::
-  forall d a.
-  ( AMonoid a,
-    Fromℤ a,
-    MetricSpace a,
-    Ord a,
-    Show a,
-    SingI d,
-    Toℝ a
-  ) =>
+  forall d.
+  (SingI d) =>
   DisplayCustom ->
-  Distance d a ->
+  Distance d ->
   TextBuilderLinear
-displayBuilderCustom @d settings dist@(MkDistance d) =
+displayBuilderCustom @d settings dist@(MkDistance (MkPositive xDouble)) =
   mconcat
     [ xBuilder,
       spaceTxt,
@@ -288,28 +263,26 @@ displayBuilderCustom @d settings dist@(MkDistance d) =
           then mempty
           else xDoubleTxt
 
-    xDouble = toℝ d
-
     xDoubleTxt = handleOther xDouble
 
-roundInt :: ℝ -> TextBuilderLinear
+roundInt :: Double -> TextBuilderLinear
 roundInt = displayBuilder @Int . round
 
-roundDec2DropZ :: ℝ -> TextBuilderLinear
+roundDec2DropZ :: Double -> TextBuilderLinear
 roundDec2DropZ =
   displayBuilder
     . dropTrailingZeroes
     . packText
     . printf "%.2f"
 
-roundDec1DropZ :: ℝ -> TextBuilderLinear
+roundDec1DropZ :: Double -> TextBuilderLinear
 roundDec1DropZ =
   displayBuilder
     . dropTrailingZeroes
     . packText
     . printf "%.1f"
 
-roundDec2 :: ℝ -> TextBuilderLinear
+roundDec2 :: Double -> TextBuilderLinear
 roundDec2 =
   displayBuilder
     . packText
@@ -332,15 +305,7 @@ dropTrailingZeroes t
     post' = T.dropWhileEnd (== '0') post
 
 -- | Gives the default distance when creating Paces.
-paceDistance ::
-  forall d a.
-  ( AMonoid a,
-    Fromℤ a,
-    Ord a,
-    Show a,
-    SingI d
-  ) =>
-  Distance d a
+paceDistance :: forall d. (SingI d) => Distance d
 paceDistance @d = MkDistance . fromℤ $ case dunit of
   Meter -> 400
   Kilometer -> 1
@@ -353,43 +318,27 @@ paceDistance @d = MkDistance . fromℤ $ case dunit of
 -------------------------------------------------------------------------------
 
 -- | Distance, existentially quantifying the units.
-type SomeDistance :: Type -> Type
-data SomeDistance a where
-  MkSomeDistance :: Sing d -> Distance d a -> SomeDistance a
+type SomeDistance :: Type
+data SomeDistance where
+  MkSomeDistance :: Sing d -> Distance d -> SomeDistance
 
 -------------------------------------------------------------------------------
 --                                Base Classes                               --
 -------------------------------------------------------------------------------
 
-instance (NFData a) => NFData (SomeDistance a) where
+instance NFData SomeDistance where
   rnf (MkSomeDistance s d) = s `deepseq` d `deepseq` ()
 
-instance
-  ( Fromℤ a,
-    MetricSpace a,
-    Ord a,
-    Semifield a,
-    Show a
-  ) =>
-  Eq (SomeDistance a)
-  where
+instance Eq SomeDistance where
   t1 == t2 = convertToMeters t1 == convertToMeters t2
 
-instance
-  ( Fromℤ a,
-    MetricSpace a,
-    Ord a,
-    Semifield a,
-    Show a
-  ) =>
-  Ord (SomeDistance a)
-  where
+instance Ord SomeDistance where
   t1 <= t2 = convertToMeters t1 <= convertToMeters t2
 
-instance HasField "unSomeDistance" (SomeDistance a) (Positive a) where
+instance HasField "unSomeDistance" SomeDistance PDouble where
   getField (MkSomeDistance _ (MkDistance x)) = x
 
-instance (Show a) => Show (SomeDistance a) where
+instance Show SomeDistance where
   showsPrec i (MkSomeDistance u x) =
     showParen
       (i >= 11)
@@ -399,50 +348,36 @@ instance (Show a) => Show (SomeDistance a) where
           . withSingI u showsPrec 11 x
       )
 
-instance (Toℝ a) => Display (SomeDistance a) where
+instance Display SomeDistance where
   displayBuilder (MkSomeDistance u x) = withSingI u displayBuilder x
 
 -------------------------------------------------------------------------------
 --                                   Algebra                                 --
 -------------------------------------------------------------------------------
 
-instance
-  ( Fromℤ a,
-    Ord a,
-    Semifield a,
-    Show a
-  ) =>
-  ASemigroup (SomeDistance a)
-  where
+instance ASemigroup SomeDistance where
   (.+.) = liftSomeDist2 (.+.)
 
-instance (MSemigroup a) => MSemiSpace (SomeDistance a) (Positive a) where
+instance MSemiSpace SomeDistance PDouble where
   MkSomeDistance u x .* k = MkSomeDistance u (x .* k)
 
-instance (MGroup a) => MSpace (SomeDistance a) (Positive a) where
+instance MSpace SomeDistance PDouble where
   MkSomeDistance u x .% k = MkSomeDistance u (x .% k)
 
 -------------------------------------------------------------------------------
 --                                    Units                                  --
 -------------------------------------------------------------------------------
 
-instance
-  ( Fromℤ a,
-    Ord a,
-    Semifield a,
-    Show a
-  ) =>
-  ConvertDistance (SomeDistance a)
-  where
-  type ConvertedDistance (SomeDistance a) e = Distance e a
-  type ToConstraints (SomeDistance a) _ = CUnit
+instance ConvertDistance SomeDistance where
+  type ConvertedDistance SomeDistance e = Distance e
+  type ToConstraints SomeDistance _ = CUnit
 
-  convertDistance_ :: (SingI e) => SomeDistance a -> Distance e a
+  convertDistance_ :: (SingI e) => SomeDistance -> Distance e
   convertDistance_ (MkSomeDistance s x) = withSingI s convertDistance_ x
 
-instance HasDistance (SomeDistance a) where
-  type DistanceVal (SomeDistance a) = SomeDistance a
-  type HideDistance (SomeDistance a) = SomeDistance a
+instance HasDistance SomeDistance where
+  type DistanceVal SomeDistance = SomeDistance
+  type HideDistance SomeDistance = SomeDistance
 
   distanceUnitOf (MkSomeDistance sd _) = fromSing sd
 
@@ -458,15 +393,7 @@ instance HasDistance (SomeDistance a) where
 --
 -- Uses Distance's instance and adds units e.g. '4 km'.
 -- See NOTE: [Distance Parsing]
-instance
-  ( AMonoid a,
-    Fromℚ a,
-    Ord a,
-    Parser a,
-    Show a
-  ) =>
-  Parser (SomeDistance a)
-  where
+instance Parser SomeDistance where
   parser =
     distanceParser >>= \case
       DistParseMarathon -> pure $ MkSomeDistance SKilometer marathon
@@ -480,13 +407,13 @@ instance
           Kilometer -> MkSomeDistance SKilometer (MkDistance x)
           Mile -> MkSomeDistance SMile (MkDistance x)
 
-data DistParse a
+data DistParse
   = DistParseMarathon
   | DistParseHalfMarathon
-  | DistParseNumeric a
+  | DistParseNumeric PDouble
 
 -- | Normal parsing w/ special cases
-distanceParser :: (Parser a) => MParser (DistParse a)
+distanceParser :: MParser DistParse
 distanceParser = do
   asum
     [ MPC.string "marathon" $> DistParseMarathon,
@@ -500,93 +427,80 @@ distanceParser = do
 -------------------------------------------------------------------------------
 
 applySomeDist ::
-  (forall d. (SingI d) => Distance d a -> b) ->
-  SomeDistance a ->
+  (forall d. (SingI d) => Distance d -> b) ->
+  SomeDistance ->
   b
 applySomeDist f (MkSomeDistance u dist) = withSingI u $ f dist
 
 liftSomeDist ::
-  (Fromℤ a, Ord a, Semifield a, Show a) =>
-  (forall d. Distance d a -> Distance d b) ->
-  SomeDistance a ->
-  SomeDistance b
+  (forall d. Distance d -> Distance d) ->
+  SomeDistance ->
+  SomeDistance
 liftSomeDist f x = hideDistance (f $ convertToMeters x)
 
 -- | Lifts a binary 'Distance' function to 'SomeDistance' by converting both
 -- arguments to meters.
 liftSomeDist2 ::
-  (Fromℤ a, Ord a, Semifield a, Show a) =>
-  (forall d. Distance d a -> Distance d a -> Distance d a) ->
-  SomeDistance a ->
-  SomeDistance a ->
-  SomeDistance a
+  (forall d. Distance d -> Distance d -> Distance d) ->
+  SomeDistance ->
+  SomeDistance ->
+  SomeDistance
 liftSomeDist2 f x y =
   hideDistance (convertToMeters x `f` convertToMeters y)
 
 -- | Like 'liftSomeDist2', except we convert to the LHS units.
 liftSomeDistLeft2 ::
-  (Fromℤ a, Ord a, Semifield a, Show a) =>
-  (forall d. Distance d a -> Distance d a -> Distance d a) ->
-  SomeDistance a ->
-  SomeDistance a ->
-  SomeDistance a
+  (forall d. Distance d -> Distance d -> Distance d) ->
+  SomeDistance ->
+  SomeDistance ->
+  SomeDistance
 liftSomeDistLeft2 f (MkSomeDistance sx x) (MkSomeDistance sy y) =
   withSingI sy $ case sx of
     SMeter -> MkSomeDistance sx (x `f` convertToMeters y)
     SKilometer -> MkSomeDistance sx (x `f` convertDistance Kilometer y)
     SMile -> MkSomeDistance sx (x `f` convertDistance Mile y)
 
--- NOTE: Values hardcoded rather than multiplied by factor to avoid some
--- (minor) float rounding.
---
--- Also, it might be nice to use TH here instead of the unsafe fromℚ.
--- Alas, typed TH does not work with class constraints, apparently:
---
--- https://stackoverflow.com/a/65406350
---
--- Fleeting attempts with untyped TH do not work either.
-
 -- | Marathon.
-marathon :: forall d a. (AMonoid a, Fromℚ a, Ord a, Show a, SingI d) => Distance d a
+marathon :: forall d. (SingI d) => Distance d
 marathon @d = case sing @d of
-  SMeter -> MkDistance $ fromℚ 42_195
-  SKilometer -> MkDistance $ fromℚ 42.195
-  SMile -> MkDistance $ fromℚ 26.2188
+  SMeter -> MkDistance $$(mkPositiveTH 42_195)
+  SKilometer -> MkDistance $$(mkPositiveTH 42.195)
+  SMile -> MkDistance $$(mkPositiveTH 26.2188)
 
 -- | Half marathon.
-halfMarathon :: forall d a. (AMonoid a, Fromℚ a, Ord a, Show a, SingI d) => Distance d a
+halfMarathon :: forall d. (SingI d) => Distance d
 halfMarathon @d = case sing @d of
-  SMeter -> MkDistance $ fromℚ 21_097.5
-  SKilometer -> MkDistance $ fromℚ 21.0975
-  SMile -> MkDistance $ fromℚ 13.1094
+  SMeter -> MkDistance $$(mkPositiveTH 21_097.5)
+  SKilometer -> MkDistance $$(mkPositiveTH 21.0975)
+  SMile -> MkDistance $$(mkPositiveTH 13.1094)
 
 -- | 10 km.
-k_10 :: forall d a. (AMonoid a, Fromℚ a, Ord a, Show a, SingI d) => Distance d a
+k_10 :: forall d. (SingI d) => Distance d
 k_10 @d = case sing @d of
-  SMeter -> MkDistance $ fromℚ 10_000
-  SKilometer -> MkDistance $ fromℚ 10
-  SMile -> MkDistance $ fromℚ 6.21371
+  SMeter -> MkDistance $$(mkPositiveTH 10_000)
+  SKilometer -> MkDistance $$(mkPositiveTH 10)
+  SMile -> MkDistance $$(mkPositiveTH 6.21371)
 
 -- | 5 km.
-k_5 :: forall d a. (AMonoid a, Fromℚ a, Ord a, Show a, SingI d) => Distance d a
+k_5 :: forall d. (SingI d) => Distance d
 k_5 @d = case sing @d of
-  SMeter -> MkDistance $ fromℚ 5_000
-  SKilometer -> MkDistance $ fromℚ 5
-  SMile -> MkDistance $ fromℚ 3.10686
+  SMeter -> MkDistance $$(mkPositiveTH 5_000)
+  SKilometer -> MkDistance $$(mkPositiveTH 5)
+  SMile -> MkDistance $$(mkPositiveTH 3.10686)
 
 -- | Alias for 'Distance Meters'.
-type Meters a = Distance Meter a
+type Meters = Distance Meter
 
 -- | Alias for 'Distance Kilometers'.
-type Kilometers a = Distance Kilometer a
+type Kilometers = Distance Kilometer
 
 -- | Alias for 'Distance Miles'.
-type Miles a = Distance Mile a
+type Miles = Distance Mile
 
 -- | Changes the distance __without__ doing any conversions. Internal tool
 -- intended for forcing a universally quantified value to be a specific
 -- distance.
-forceUnit :: Distance d a -> Distance e a
+forceUnit :: Distance d -> Distance e
 forceUnit (MkDistance x) = MkDistance x
 
 -------------------------------------------------------------------------------

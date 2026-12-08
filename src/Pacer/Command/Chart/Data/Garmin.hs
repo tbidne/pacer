@@ -59,11 +59,11 @@ import System.OsPath qualified as OsPath
 import Text.Megaparsec qualified as MP
 import Text.Megaparsec.Char qualified as MPC
 
-data GarminAct d a = MkGarminAct
+data GarminAct d = MkGarminAct
   { atype :: ActivityType,
     datetime :: Timestamp,
-    distance :: Distance d a,
-    duration :: Duration a,
+    distance :: Distance d,
+    duration :: Duration,
     title :: Text
   }
   deriving stock (Eq, Show)
@@ -76,18 +76,12 @@ makeFieldLabelsNoPrefix ''GarminAct
 -- Running,2025-02-06 17:06:03,false,"Wellington Running","5.48","447","00:31:24","153","176","3.6","153","173","5:44","4:06","215","200","1.15","8.6","9.5","281","5:01","371","0.0","343","641","4,808","--","--","No","00:02:15.3","6","00:31:08","00:32:57","-4","190"
 
 parseGarminRow ::
-  forall a d.
-  ( Fromℚ a,
-    Ord a,
-    P.Parser a,
-    Semifield a,
-    Show a,
-    SingI d
-  ) =>
-  List (FilterExpr a) ->
+  forall d.
+  (SingI d) =>
+  List FilterExpr ->
   NamedRecord ->
-  Parser (Maybe (GarminAct d a))
-parseGarminRow @a globalFilters r = do
+  Parser (Maybe (GarminAct d))
+parseGarminRow globalFilters r = do
   activityType <- MkActivityType <$> r .: "Activity Type"
 
   Expr.guardActivityType globalFilters activityType $ do
@@ -133,10 +127,10 @@ parseGarminRow @a globalFilters r = do
     parseDatetime :: String -> Parser LocalTime
     parseDatetime = Format.parseTimeM False Format.defaultTimeLocale timeFmt
 
-    parseDuration :: Text -> Parser (Duration a)
+    parseDuration :: Text -> Parser Duration
     parseDuration = failErr . P.parseAllWith movingTimeParser
 
-    movingTimeParser :: P.MParser (Duration a)
+    movingTimeParser :: P.MParser Duration
     movingTimeParser = do
       h <- MP.takeP (Just "digits") 2
       MPC.char ':'
@@ -162,9 +156,9 @@ readActivitiesCsv ::
     LoggerNS env k es
   ) =>
   DistanceUnit ->
-  List (FilterExpr Double) ->
+  List FilterExpr ->
   Path Abs File ->
-  Eff es (SomeActivities Double)
+  Eff es SomeActivities
 readActivitiesCsv @env @_ @es inputDistUnit globalFilters csvPath = addNamespace @env ns $ do
   -- 1. Read csv into bytestring.
   bs <- readCsv csvOsPath
@@ -186,9 +180,9 @@ readActivitiesCsv @env @_ @es inputDistUnit globalFilters csvPath = addNamespace
       forall (d :: DistanceUnit) ->
       (SingI d) =>
       ByteString ->
-      Eff es (List (SomeActivity Double))
+      Eff es (List SomeActivity)
     bsToActivities d bs = do
-      let parseFn = parseGarminRow @_ @d globalFilters
+      let parseFn = parseGarminRow @d globalFilters
       case CsvS.decodeByNameWithP parseFn opts (fromStrictBS bs) of
         Left err -> throwM $ GarminDecode err
         -- idx starts at 2 because of the header
@@ -205,7 +199,7 @@ readActivitiesCsv @env @_ @es inputDistUnit globalFilters csvPath = addNamespace
 
     opts = Csv.defaultDecodeOptions
 
-    toSomeActivity :: (SingI d) => GarminAct d Double -> SomeActivity Double
+    toSomeActivity :: (SingI d) => GarminAct d -> SomeActivity
     toSomeActivity @d gr =
       MkSomeActivity (sing @d)
         $ MkActivity
@@ -221,7 +215,7 @@ readActivitiesCsv @env @_ @es inputDistUnit globalFilters csvPath = addNamespace
       forall d.
       (SingI d) =>
       GarminAcc ->
-      Records (Maybe (GarminAct d Double)) ->
+      Records (Maybe (GarminAct d)) ->
       Eff es GarminAcc
     foldGarmin @d (!idx, posErrs, activitiesList) = \case
       (Nil mErr leftover) -> do
@@ -271,7 +265,7 @@ type GarminAcc =
     -- non-positive errors
     (List Natural)
     -- result
-    (List (SomeActivity Double))
+    (List SomeActivity)
 
 -- heuristics to decide if we should decode csv or json.
 getActivitiesType ::
@@ -307,19 +301,13 @@ getActivitiesType activitiesPath = do
 -- | Parses the distance. Non-trivial as the units can aparently vary with
 -- the activity type (ugh).
 parseDistance ::
-  forall a d.
-  ( Fromℤ a,
-    Ord a,
-    P.Parser a,
-    Semifield a,
-    Show a,
-    SingI d
-  ) =>
+  forall d.
+  (SingI d) =>
   ActivityType ->
   NamedRecord ->
-  Parser (Distance d a)
-parseDistance @a @d actTy r = do
-  distance <- parseX @(Positive a) =<< r .: "Distance"
+  Parser (Distance d)
+parseDistance @d actTy r = do
+  distance <- parseX @PDouble =<< r .: "Distance"
   pure $ case actTy of
     -- "Track Running" appears to be in meters. Online research indicates this
     -- can be a function of a setting on the device (perhaps miles could be

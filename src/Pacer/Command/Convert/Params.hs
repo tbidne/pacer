@@ -32,15 +32,15 @@ import Pacer.Exception
   )
 import Pacer.Prelude
 
-type family ConvertParamsF p a where
-  ConvertParamsF ConfigPhaseArgs a = DistancePaceArgs a
-  ConvertParamsF ConfigPhaseFinal a = Either3 (SomeDistance a) (SomePace a) (SomeSpeed a)
+type family ConvertParamsF p where
+  ConvertParamsF ConfigPhaseArgs = DistancePaceArgs
+  ConvertParamsF ConfigPhaseFinal = Either3 SomeDistance SomePace SomeSpeed
 
 -- | Convert params.
-type ConvertParams :: ConfigPhase -> Type -> Type
-data ConvertParams p a = MkConvertParams
+type ConvertParams :: ConfigPhase -> Type
+data ConvertParams p = MkConvertParams
   { -- | Quantity to convert.
-    quantity :: ConvertParamsF p a,
+    quantity :: ConvertParamsF p,
     -- | Possible output rate.
     rate :: Maybe RateType,
     -- | Optional output unit.
@@ -49,21 +49,21 @@ data ConvertParams p a = MkConvertParams
 
 makeFieldLabelsNoPrefix ''ConvertParams
 
-type ConvertParamsArgs a = ConvertParams ConfigPhaseArgs a
+type ConvertParamsArgs = ConvertParams ConfigPhaseArgs
 
-type ConvertParamsFinal a = ConvertParams ConfigPhaseFinal a
+type ConvertParamsFinal = ConvertParams ConfigPhaseFinal
 
-deriving stock instance (Eq (ConvertParamsF p a)) => Eq (ConvertParams p a)
+deriving stock instance (Eq (ConvertParamsF p)) => Eq (ConvertParams p)
 
-deriving stock instance (Show (ConvertParamsF p a)) => Show (ConvertParams p a)
+deriving stock instance (Show (ConvertParamsF p)) => Show (ConvertParams p)
 
 -- | Evolve convert params' phase.
 evolvePhase ::
   ( HasCallStack,
     MonadThrow m
   ) =>
-  ConvertParamsArgs a ->
-  m (ConvertParamsFinal a)
+  ConvertParamsArgs ->
+  m ConvertParamsFinal
 evolvePhase args =
   case ( dpArgs ^. #mSomeDistance,
          dpArgs ^. #mSomePace,

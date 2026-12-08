@@ -45,7 +45,7 @@ testParseDurationCases = testCase "Parses Duration" $ do
     Ok (mkDurationD 12_600) @=? Parser.parse s
 
   for_ zstrs $ \s -> do
-    assertErr "PDouble zero" $ Parser.parse @(Duration Double) s
+    assertErr "PDouble zero" $ Parser.parse @Duration s
   where
     -- All the same time value
     strs =
@@ -76,7 +76,7 @@ testParseDurationCases = testCase "Parses Duration" $ do
 testParseDurationFailureCases :: TestTree
 testParseDurationFailureCases = testCase "Parse failures" $ do
   for_ vals $ \(d, t) ->
-    assertErr d $ Parser.parse @(Duration Double) t
+    assertErr d $ Parser.parse @Duration t
   where
     vals =
       [ ("Empty", ""),
@@ -195,7 +195,7 @@ testHrMinSecCasesTxt = testProp1 desc name $ do
       Tuple2 (Tuple3 Word32 Word32 Word32) Text ->
       PropertyT IO Unit
     go (e, txt) = do
-      d <- parseOrDieM @(Duration Double) txt
+      d <- parseOrDieM @Duration txt
 
       annotateShow d
 
@@ -210,13 +210,13 @@ testHrMinSecCasesData = testProp1 desc name $ do
     name = "testHrMinSecCases"
     desc = "testHrMinSec data examples"
 
-    vals :: List (Tuple2 (Tuple3 Word32 Word32 Word32) (Duration Double))
+    vals :: List (Tuple2 (Tuple3 Word32 Word32 Word32) Duration)
     vals =
       [ ((6, 0, 0), MkDuration $ unsafePositive 21599.5)
       ]
 
     go ::
-      Tuple2 (Tuple3 Word32 Word32 Word32) (Duration Double) ->
+      Tuple2 (Tuple3 Word32 Word32 Word32) Duration ->
       PropertyT IO Unit
     go (e, sd) = do
       annotateShow sd
@@ -225,13 +225,13 @@ testHrMinSecCasesData = testProp1 desc name $ do
 
       e === r
 
-genDuration :: Gen (Duration Double)
+genDuration :: Gen Duration
 genDuration = MkDuration <$> genDurationNum
 
 genDurationNum :: Gen PDouble
 genDurationNum = Utils.genDoublePos
 
-genDurationGtN :: Double -> Gen (Duration Double)
+genDurationGtN :: Double -> Gen Duration
 genDurationGtN x = MkDuration . (.+. unsafePositive x) <$> Utils.genDoublePos
 
 genDurationPosText :: Gen Text

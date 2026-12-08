@@ -167,7 +167,7 @@ runTerminalMock :: Eff (Terminal : es) a -> Eff es a
 runTerminalMock = interpret_ $ \case
   other -> error $ "runTerminalMock: unimplemented: " ++ showEffectCons other
 
-baseChart :: Command ConfigPhaseArgs Double
+baseChart :: Command ConfigPhaseArgs
 baseChart = Chart baseChartParams
 
 baseChartParams :: ChartParams ConfigPhaseArgs

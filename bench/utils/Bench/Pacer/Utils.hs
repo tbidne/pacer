@@ -37,10 +37,9 @@ import Pacer.Data.Result (onErr, onOk)
 import Pacer.Prelude hiding (Double)
 import Pacer.Utils.Json (AesonE (MkAesonE))
 import Pacer.Utils.Json qualified as Json
-import Prelude (Double)
 
 -- | 'genActivitiesJson' and 'decodeActivities'.
-genAndDecodeActivities :: Word -> SomeActivities Double
+genAndDecodeActivities :: Word -> SomeActivities
 genAndDecodeActivities = decodeActivities . genActivitiesJson
 
 -- | 'genOverlappedActivitiesJson' and 'decodeErrorActivities'.
@@ -52,17 +51,17 @@ decodeErrorActivities :: (HasCallStack) => ByteString -> AesonE
 decodeErrorActivities = onOk (error "Parse succeeded") . parseSomeActivities
 
 -- | Decodes activities json.
-decodeActivities :: (HasCallStack) => ByteString -> SomeActivities Double
+decodeActivities :: (HasCallStack) => ByteString -> SomeActivities
 decodeActivities = onErr (error . displayException) . parseSomeActivities
 
-parseSomeActivities :: ByteString -> Result AesonE (SomeActivities Double)
+parseSomeActivities :: ByteString -> Result AesonE SomeActivities
 parseSomeActivities =
   -- Have to manually call mkSomeActivitiesFail because the overlap error is
   -- no longer in the json parser (previously FromJSON instance, now
   -- parseSomeActivityListJson). It is in the mkSomeActivitiesFail
   -- function, hence we need to explicitly use it to trigger the expected
   -- error.
-  Json.decodeJsonP (Activity.parseSomeActivityListJson @Double [])
+  Json.decodeJsonP (Activity.parseSomeActivityListJson [])
     >>> fmap sequenceA
     >>> second (first mkAesonE)
     >>> join

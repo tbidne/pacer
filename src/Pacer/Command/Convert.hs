@@ -14,17 +14,11 @@ import Pacer.Prelude
 
 -- | Handles convert command.
 handle ::
-  forall es a.
-  ( Fromℤ a,
-    HasCallStack,
-    MetricSpace a,
-    Ord a,
-    Semifield a,
-    Show a,
-    Terminal :> es,
-    Toℚ a
+  forall es.
+  ( HasCallStack,
+    Terminal :> es
   ) =>
-  ConvertParamsFinal a ->
+  ConvertParamsFinal ->
   Eff es Unit
 handle params = case params ^. #quantity of
   E31 dist -> do

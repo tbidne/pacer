@@ -28,32 +28,23 @@ import Text.Megaparsec.Char qualified as MPC
 -------------------------------------------------------------------------------
 
 -- | Ways in which we can filter activities.
-data FilterType a
+data FilterType
   = -- | Filter based on distance.
-    FilterDistance FilterOpOrd (SomeDistance a)
+    FilterDistance FilterOpOrd SomeDistance
   | -- | Filter based on duration.
-    FilterDuration FilterOpOrd (Duration a)
+    FilterDuration FilterOpOrd Duration
   | -- | Filter based on label set.
     FilterLabel (Set.FilterSet "label" Label)
   | -- | Filter based on date.
     FilterDate FilterOpOrd Moment
   | -- | Filter based on pace.
-    FilterPace FilterOpOrd (SomePace a)
+    FilterPace FilterOpOrd SomePace
   | -- | Filter based on type.
     FilterType (Elem.FilterElem "type" ActivityType)
   deriving stock (Eq, Generic, Show)
   deriving anyclass (NFData)
 
-instance
-  ( AMonoid a,
-    Fromℤ a,
-    MetricSpace a,
-    Ord a,
-    Show a,
-    Toℚ a
-  ) =>
-  Display (FilterType a)
-  where
+instance Display FilterType where
   displayBuilder = \case
     FilterDistance op d ->
       mconcat
@@ -86,15 +77,7 @@ instance
         ]
     FilterType typeElem -> displayBuilder typeElem
 
-instance
-  ( Fromℚ a,
-    Ord a,
-    Parser a,
-    Semifield a,
-    Show a
-  ) =>
-  Parser (FilterType a)
-  where
+instance Parser FilterType where
   parser =
     asum
       [ FilterLabel <$> parser,

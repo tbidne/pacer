@@ -1,3 +1,5 @@
+{-# LANGUAGE TemplateHaskell #-}
+
 -- | Scale functionality.
 module Pacer.Command.Scale
   ( handle,
@@ -27,25 +29,19 @@ import Pacer.Prelude
 
 -- | Handles scale command.
 handle ::
-  forall es a.
-  ( Field a,
-    Fromℚ a,
-    HasCallStack,
-    MetricSpace a,
-    Ord a,
-    Show a,
-    Terminal :> es,
-    Toℚ a
+  forall es.
+  ( HasCallStack,
+    Terminal :> es
   ) =>
-  ScaleParamsFinal a ->
+  ScaleParamsFinal ->
   Eff es Unit
-handle @es @a params = case params ^. #quantity of
+handle @es params = case params ^. #quantity of
   ScaleDistance dist -> handleDist dist
   ScaleDuration duration -> handleDuration duration
   ScalePace paceOptUnits -> handlePace paceOptUnits
   ScaleSpeed speed -> handleSpeed speed
   where
-    handleDist :: SomeDistance a -> Eff es Unit
+    handleDist :: SomeDistance -> Eff es Unit
     handleDist dist = do
       when (is (#rate % _Just) params) $ throwM PEx.CommandScaleInvalidRate
 
@@ -58,7 +54,7 @@ handle @es @a params = case params ^. #quantity of
             let distScaled' = DistU.convertDistance e distScaled
             Utils.putDisplayLn distScaled'
 
-    handleDuration :: Duration a -> Eff es Unit
+    handleDuration :: Duration -> Eff es Unit
     handleDuration duration = do
       when (is (#rate % _Just) params) $ throwM PEx.CommandScaleInvalidRate
       when (is (#unit % _Just) params) $ throwM PEx.CommandScaleDurationUnit
@@ -67,7 +63,7 @@ handle @es @a params = case params ^. #quantity of
 
       Utils.putDisplayLn $ duration .* factor
 
-    handlePace :: Either (SomePace a) (Duration a) -> Eff es Unit
+    handlePace :: Either SomePace Duration -> Eff es Unit
     handlePace paceOptUnits =
       case paceOptUnits of
         Left pace -> do
@@ -100,7 +96,7 @@ handle @es @a params = case params ^. #quantity of
             Left p -> Utils.putDisplayLn p
             Right ps -> handleDisplayPaces ps
 
-    handleSpeed :: SomeSpeed a -> Eff es Unit
+    handleSpeed :: SomeSpeed -> Eff es Unit
     handleSpeed speed = do
       let convFunction sp = Utils.convert sp (params ^. #unit)
       case scaleFactor speed of
@@ -122,18 +118,18 @@ handle @es @a params = case params ^. #quantity of
     displayConvert ::
       forall t b r.
       (Display r) =>
-      -- Normal conversion function e.g. (SomePace a -> SomePace a).
-      -- Actually (SomePace a -> Displayable).
+      -- Normal conversion function e.g. (SomePace -> SomePace).
+      -- Actually (SomePace -> Displayable).
       t ->
-      -- Swapped conversion function e.g. (SomePace a -> SomeSpeed a).
-      -- Actually (SomePace a -> Displayable).
+      -- Swapped conversion function e.g. (SomePace -> SomeSpeed).
+      -- Actually (SomePace -> Displayable).
       t ->
       -- Lifts our conversion function into one that acts on the input, b
       -- to some Displayable output, r.
       (t -> b -> r) ->
       -- If true, uses the swap convert. Otherwise uses the normal convert.
       Bool ->
-      -- Input e.g. SomePace, SomeSpeed, [(TextBuilderLinear, SomeSpeed a)].
+      -- Input e.g. SomePace, SomeSpeed, [(TextBuilderLinear, SomeSpeed)].
       b ->
       Eff es Unit
     displayConvert convNormal convSwap k = \case
@@ -145,25 +141,24 @@ handle @es @a params = case params ^. #quantity of
 
     -- Handle the scale factor, either by multiplying it or using our
     -- built-ins.
-    scaleFactor :: forall x. (MSemiSpace x (Positive a)) => x -> Either x (List (Tuple2 TextBuilderLinear x))
+    scaleFactor :: forall x. (MSemiSpace x PDouble) => x -> Either x (List (Tuple2 TextBuilderLinear x))
     scaleFactor val = case params ^. #factor of
       Just k -> Left (val .* k)
       Nothing -> Right (second (val .*) <$> paceFactors)
 
     -- Would be nice to do this with TH, but sadly typeclasses strike again.
-    paceFactors :: List (Tuple2 TextBuilderLinear (Positive a))
+    paceFactors :: List (Tuple2 TextBuilderLinear PDouble)
     paceFactors =
-      second (unsafePositive . fromℚ)
-        <$> [ ("0.80: ", 0.80),
-              ("0.85: ", 0.85),
-              ("0.90: ", 0.90),
-              ("0.95: ", 0.95),
-              ("1.00: ", 1.00),
-              ("1.05: ", 1.05),
-              ("1.10: ", 1.10),
-              ("1.15: ", 1.15),
-              ("1.20: ", 1.20)
-            ]
+      [ ("0.80: ", $$(mkPositiveTH 0.80)),
+        ("0.85: ", $$(mkPositiveTH 0.85)),
+        ("0.90: ", $$(mkPositiveTH 0.90)),
+        ("0.95: ", $$(mkPositiveTH 0.95)),
+        ("1.00: ", $$(mkPositiveTH 1.00)),
+        ("1.05: ", $$(mkPositiveTH 1.05)),
+        ("1.10: ", $$(mkPositiveTH 1.10)),
+        ("1.15: ", $$(mkPositiveTH 1.15)),
+        ("1.20: ", $$(mkPositiveTH 1.20))
+      ]
 
 requireFactor :: Maybe (Positive a) -> Eff es (Positive a)
 requireFactor = \case
@@ -181,18 +176,9 @@ requireFactor = \case
 --
 -- This type uses a different builder which always prints out the full
 -- 2-decimal value, hence we have alignment.
-newtype AlignSpeed a = MkAlignSpeed (SomeSpeed a)
+newtype AlignSpeed = MkAlignSpeed SomeSpeed
 
-instance
-  ( AMonoid a,
-    Fromℤ a,
-    MetricSpace a,
-    Ord a,
-    Show a,
-    Toℚ a
-  ) =>
-  Display (AlignSpeed a)
-  where
+instance Display AlignSpeed where
   displayBuilder (MkAlignSpeed speed) = Speed.applySomeSpeed Speed.displayBuilderFull speed
 
 -- | Adds Display instance for a list.

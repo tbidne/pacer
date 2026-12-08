@@ -1,6 +1,8 @@
 ---
 name: ci
 
+# yamllint disable rule:comments-indentation
+
 on: # yamllint disable-line rule:truthy rule:comments
   push:
     branches:

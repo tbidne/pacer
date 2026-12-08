@@ -99,11 +99,11 @@ readChartInputs ::
     LoggerNS env k es
   ) =>
   ChartPaths ->
-  Eff es (Tuple2 (ChartRequests Double) (SomeActivities Double))
+  Eff es (Tuple2 ChartRequests SomeActivities)
 readChartInputs @env @_ @es chartPaths = addNamespace @env "readChartInputs" $ do
   chartRequests <-
     Json.readDecodeJson
-      @(ChartRequests Double)
+      @ChartRequests
       chartRequestsPath
 
   let mDistUnit =
@@ -159,9 +159,9 @@ readChartInputs @env @_ @es chartPaths = addNamespace @env "readChartInputs" $ d
     -- If it is a custom activities (json) file, it is ignored.
     readActivities ::
       Maybe DistanceUnit ->
-      List (FilterExpr Double) ->
+      List FilterExpr ->
       Path Abs File ->
-      Eff es (SomeActivities Double)
+      Eff es SomeActivities
     readActivities mInputDistUnit globalFilters activitiesPath =
       Garmin.getActivitiesType @es activitiesPath >>= \case
         ActivitiesDefault ->
@@ -185,9 +185,9 @@ updateLabels ::
   -- | Timestamp -> labels map.
   Map Timestamp (NESet Label) ->
   -- | All activities.
-  SomeActivities a ->
+  SomeActivities ->
   -- | (New activities, unmatching timestamps).
-  Tuple2 (SomeActivities a) (Map Timestamp (NESet Label))
+  Tuple2 SomeActivities (Map Timestamp (NESet Label))
 updateLabels activityLabels rs = (newActivities, unmatched)
   where
     (newActivities, matched) =
@@ -196,9 +196,9 @@ updateLabels activityLabels rs = (newActivities, unmatched)
     unmatched = MP.withoutKeys activityLabels matched
 
     updateActivityLabels ::
-      forall d a.
-      Activity d a ->
-      Tuple2 (Activity d a) (Set Timestamp)
+      forall d.
+      Activity d ->
+      Tuple2 (Activity d) (Set Timestamp)
     updateActivityLabels r = case MP.lookup (r ^. #datetime) activityLabels of
       Nothing -> (r, Set.empty)
       Just labels ->

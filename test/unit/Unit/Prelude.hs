@@ -215,22 +215,22 @@ parseOrDieM_ @a = void . parseOrDieM @a
 hdiff :: (Show a, Show b) => a -> (a -> b -> Bool) -> b -> PropertyT IO Unit
 hdiff = H.diff
 
-mkDistanceD :: forall t. Double -> Distance t Double
+mkDistanceD :: forall t. Double -> Distance t
 mkDistanceD = MkDistance . unsafePositive
 
-mkSomeDistanceD :: SDistanceUnit d -> Double -> SomeDistance Double
+mkSomeDistanceD :: SDistanceUnit d -> Double -> SomeDistance
 mkSomeDistanceD s = MkSomeDistance s . mkDistanceD
 
-mkDurationD :: Double -> Duration Double
+mkDurationD :: Double -> Duration
 mkDurationD = MkDuration . unsafePositive
 
-mkPaceD :: forall d. Double -> Pace d Double
+mkPaceD :: forall d. Double -> Pace d
 mkPaceD = Pace.fromDuration . MkDuration . unsafePositive
 
-mkSomePaceD :: forall d. SDistanceUnit d -> Double -> SomePace Double
+mkSomePaceD :: forall d. SDistanceUnit d -> Double -> SomePace
 mkSomePaceD s = MkSomePace s . mkPaceD
 
-mkSpeedD :: forall d. Double -> Double -> Speed d Double
+mkSpeedD :: forall d. Double -> Double -> Speed d
 mkSpeedD dist dur =
   MkSpeed
     $ MkRate
@@ -238,7 +238,7 @@ mkSpeedD dist dur =
         duration = MkDuration $ unsafePositive dur
       }
 
-mkSomeSpeedD :: forall d. SDistanceUnit d -> Double -> Double -> SomeSpeed Double
+mkSomeSpeedD :: forall d. SDistanceUnit d -> Double -> Double -> SomeSpeed
 mkSomeSpeedD s dist = MkSomeSpeed s . mkSpeedD dist
 
 testGoldenParamsOs :: GoldenParams -> TestTree

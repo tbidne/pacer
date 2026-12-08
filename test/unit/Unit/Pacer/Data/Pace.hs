@@ -49,9 +49,9 @@ testParsePaceGenText :: TestTree
 testParsePaceGenText = testProp desc "testParsePaceGenText" $ do
   t <- forAll genPaceText
 
-  parseOrDieM_ @(Pace Meter Double) t
-  parseOrDieM_ @(Pace Kilometer Double) t
-  parseOrDieM_ @(Pace Mile Double) t
+  parseOrDieM_ @(Pace Meter) t
+  parseOrDieM_ @(Pace Kilometer) t
+  parseOrDieM_ @(Pace Mile) t
   where
     desc = "Parses text to Pace"
 
@@ -59,7 +59,7 @@ testParseSomePaceGenText :: TestTree
 testParseSomePaceGenText = testProp desc "testParseSomePaceGenText" $ do
   t <- forAll genSomePaceText
 
-  parseOrDieM_ @(SomePace Double) t
+  parseOrDieM_ @SomePace t
   where
     desc = "Parses text to SomePace"
 
@@ -75,9 +75,9 @@ testParsePaceCases = testCase "Parses text to expected SomePace" $ do
   for_ [(v, u) | v <- zVals, u <- units] $ \(t, (dunit, short, long)) -> do
     case toSing dunit of
       SomeSing @DistanceUnit @d sdist -> withSingI sdist $ do
-        assertErr "PDouble zero" $ Parser.parse @(Pace d Double) t
-        assertErr "PDouble zero" $ Parser.parse @(SomePace Double) (t <> short)
-        assertErr "PDouble zero" $ Parser.parse @(SomePace Double) (t <> long)
+        assertErr "PDouble zero" $ Parser.parse @(Pace d) t
+        assertErr "PDouble zero" $ Parser.parse @SomePace (t <> short)
+        assertErr "PDouble zero" $ Parser.parse @SomePace (t <> long)
   where
     vals =
       [ (3_600, "1h"),
@@ -113,17 +113,17 @@ testParsePaceFailureCases = testCase "Parse failures" $ do
   for_ [(v, u) | v <- bothVals, u <- units] $ \((d, t), dunit) -> do
     case toSing dunit of
       SomeSing @DistanceUnit @d sdist -> withSingI sdist $ do
-        assertErr d $ Parser.parseAll @(Pace d Double) t
+        assertErr d $ Parser.parseAll @(Pace d) t
 
-    assertErr d $ Parser.parseAll @(SomePace Double) t
+    assertErr d $ Parser.parseAll @SomePace t
 
   for_ [(v, u) | v <- vals, u <- units] $ \((d, t), dunit) -> do
     case toSing dunit of
       SomeSing @DistanceUnit @d sdist -> withSingI sdist $ do
-        assertErr d $ Parser.parseAll @(Pace d Double) t
+        assertErr d $ Parser.parseAll @(Pace d) t
 
   for_ someVals $ \(d, t) -> do
-    assertErr d $ Parser.parseAll @(SomePace Double) t
+    assertErr d $ Parser.parseAll @SomePace t
   where
     bothVals =
       [ ("Empty", ""),
@@ -147,9 +147,9 @@ displayTests =
 
 testDisplayCases :: TestTree
 testDisplayCases = testCase "Displays expected" $ do
-  "3:09 /km" @=? display (Pace.fromDuration @Kilometer @Double (MkDuration $ fromℤ 189))
-  "5:20 /km" @=? display (Pace.fromDuration @Kilometer @Double (MkDuration $ fromℤ 320))
-  "5:20 /mi" @=? display (Pace.fromDuration @Mile @Double (MkDuration $ fromℤ 320))
+  "3:09 /km" @=? display (Pace.fromDuration @Kilometer (MkDuration $ fromℤ 189))
+  "5:20 /km" @=? display (Pace.fromDuration @Kilometer (MkDuration $ fromℤ 320))
+  "5:20 /mi" @=? display (Pace.fromDuration @Mile (MkDuration $ fromℤ 320))
   "5:20 /km" @=? display (mkSp SKilometer 320 1)
   "5:20 /mi" @=? display (mkSp SMile 320 1)
   "1:02 /400m" @=? display (mkSp SMeter 62 400)
@@ -190,10 +190,10 @@ testNormalizeCases = testCase "Normalizes expected" $ do
   "5:00 /km" @=? display (normalizeSp $ mkSp SKilometer 600 2)
   "5:00 /mi" @=? display (normalizeSp $ mkSp SMile 600 2)
 
-normalizeSp :: SomePace Double -> SomePace Double
+normalizeSp :: SomePace -> SomePace
 normalizeSp = Pace.liftSomePace Pace.normalize
 
-mkSp :: SDistanceUnit d -> Double -> Double -> SomePace Double
+mkSp :: SDistanceUnit d -> Double -> Double -> SomePace
 mkSp sz dur dist =
   MkSomePace sz
     $ MkPace
@@ -218,7 +218,7 @@ genSomePaceText = do
         u
       ]
 
-genSomePace :: Gen (SomePace Double)
+genSomePace :: Gen SomePace
 genSomePace = do
   u <- Units.genDistanceUnit
   seconds <- Duration.genDuration

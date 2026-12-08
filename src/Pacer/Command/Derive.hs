@@ -48,24 +48,16 @@ import Pacer.Prelude
 
 -- | Handles derive command.
 handle ::
-  forall es a.
-  ( Fromℤ a,
-    HasCallStack,
-    MetricSpace a,
-    Ord a,
-    Semifield a,
-    Show a,
-    Terminal :> es,
-    Toℚ a
-  ) =>
-  DeriveParamsFinal a ->
+  forall es.
+  (Terminal :> es) =>
+  DeriveParamsFinal ->
   Eff es Unit
-handle @es @a params = case params ^. #quantity of
+handle @es params = case params ^. #quantity of
   DeriveDistance duration pace -> handleDistance duration pace
   DeriveDuration paceOptUnits dist -> handleDuration paceOptUnits dist
   DerivePace duration dist -> handlePace duration dist
   where
-    handleDistance :: Duration a -> Either (SomePace a) (SomeSpeed a) -> Eff es Unit
+    handleDistance :: Duration -> Either SomePace SomeSpeed -> Eff es Unit
     handleDistance duration ePaceSpeed = do
       let dist = case ePaceSpeed of
             Left pace -> deriveSomeDistance duration pace
@@ -81,7 +73,7 @@ handle @es @a params = case params ^. #quantity of
             let dist' = DistU.convertDistance e dist
             Utils.putDisplayLn dist'
 
-    handleDuration :: Either3 (SomePace a) (Duration a) (SomeSpeed a) -> SomeDistance a -> Eff es Unit
+    handleDuration :: Either3 SomePace Duration SomeSpeed -> SomeDistance -> Eff es Unit
     handleDuration paceOptUnits dist = do
       when (is (#unit % _Just) params)
         $ throwM PEx.CommandDeriveDurationUnit
@@ -97,7 +89,7 @@ handle @es @a params = case params ^. #quantity of
             E33 speed -> deriveSomeDurationSpeed dist speed
       Utils.putDisplayLn duration
 
-    handlePace :: Duration a -> SomeDistance a -> Eff es Unit
+    handlePace :: Duration -> SomeDistance -> Eff es Unit
     handlePace duration dist = do
       let pace = deriveSomePace dist duration
 
@@ -110,47 +102,33 @@ handle @es @a params = case params ^. #quantity of
 
 -- | Given a distance and a duration, derives the pace.
 derivePace ::
-  forall d a.
-  ( AMonoid a,
-    Fromℤ a,
-    MGroup a,
-    Ord a,
-    Show a,
-    SingI d
-  ) =>
+  forall d.
+  (SingI d) =>
   -- | Distance.
-  Distance d a ->
+  Distance d ->
   -- | Duration.
-  Duration a ->
+  Duration ->
   -- | Pace.
-  Pace d a
+  Pace d
 derivePace distance duration = Pace.normalize $ Pace.mkPace duration distance
 
 -- | Given a distance and a duration, derives the speed.
 deriveSpeed ::
-  ( AMonoid a,
-    Fromℤ a,
-    Ord a,
-    MGroup a,
-    SingI d,
-    Show a
-  ) =>
-  Distance d a ->
-  Duration a ->
-  Speed d a
+  (SingI d) =>
+  Distance d ->
+  Duration ->
+  Speed d
 deriveSpeed distance = Speed.fromPace . derivePace distance
 
 -- | Given an existentially-quantified distance and a duration, derives
 -- the pace.
 deriveSomePace ::
-  forall a.
-  (Fromℤ a, Ord a, Semifield a, Show a) =>
   -- | Existentially-quantified distance.
-  SomeDistance a ->
+  SomeDistance ->
   -- | Duration.
-  Duration a ->
+  Duration ->
   -- | Pace.
-  SomePace a
+  SomePace
 deriveSomePace (MkSomeDistance sdist distance) duration =
   withSingI sdist
     $ hideDistance
@@ -159,42 +137,31 @@ deriveSomePace (MkSomeDistance sdist distance) duration =
 -- | Given an existentially-quantified distance and a duration, derives
 -- the speed.
 deriveSomeSpeed ::
-  ( Fromℤ a,
-    Ord a,
-    Show a,
-    Semifield a
-  ) =>
-  SomeDistance a ->
-  Duration a ->
-  SomeSpeed a
+  SomeDistance ->
+  Duration ->
+  SomeSpeed
 deriveSomeSpeed distance = Speed.fromSomePace . deriveSomePace distance
 
 -- | Given a distance and pace, derives the duration.
 deriveDuration ::
-  (MGroup a) =>
   -- | Distance.
-  Distance d a ->
+  Distance d ->
   -- | Pace.
-  Pace d a ->
+  Pace d ->
   -- | Duration.
-  Duration a
+  Duration
 deriveDuration dist (MkPace r) =
   (r ^. #duration .* (dist ^. #unDistance)) .% (r ^. #distance % #unDistance)
 
 -- | Given existentially-quantified distance and pace, derives the duration.
 -- Different distance units are converted.
 deriveSomeDuration ::
-  ( Fromℤ a,
-    Ord a,
-    Semifield a,
-    Show a
-  ) =>
   -- | Existentially-quantified distance.
-  SomeDistance a ->
+  SomeDistance ->
   -- | Existentially-quantified pace.
-  SomePace a ->
+  SomePace ->
   -- | Duration.
-  Duration a
+  Duration
 deriveSomeDuration
   (MkSomeDistance sdistance distance)
   (MkSomePace @distUnit space pace) =
@@ -206,31 +173,25 @@ deriveSomeDuration
           $ DistU.convertDistance distUnit distance
 
 deriveSomeDurationSpeed ::
-  ( Fromℤ a,
-    Ord a,
-    Semifield a,
-    Show a
-  ) =>
   -- | Existentially-quantified distance.
-  SomeDistance a ->
+  SomeDistance ->
   -- | Existentially-quantified pace.
-  SomeSpeed a ->
+  SomeSpeed ->
   -- | Duration.
-  Duration a
+  Duration
 deriveSomeDurationSpeed distance =
   deriveSomeDuration distance
     . Speed.applySomeSpeed (hideDistance . Speed.toPace)
 
 -- | Given a duration and pace, derives the distance.
 deriveDistance ::
-  forall d a.
-  (MGroup a) =>
+  forall d.
   -- | Distance.
-  Duration a ->
+  Duration ->
   -- | Pace.
-  Pace d a ->
+  Pace d ->
   -- | Distance.
-  Distance d a
+  Distance d
 deriveDistance duration (MkPace r) =
   MkDistance dist
   where
@@ -243,33 +204,24 @@ deriveDistance duration (MkPace r) =
 -- | Given a duration and existentially-quantified pace, derives the
 -- distance.
 deriveSomeDistance ::
-  forall a.
-  (MGroup a) =>
   -- | Duration.
-  Duration a ->
+  Duration ->
   -- | Existentially-quantified Pace.
-  SomePace a ->
+  SomePace ->
   -- | Existentially-quantified Distance.
-  SomeDistance a
+  SomeDistance
 deriveSomeDistance duration (MkSomePace space pace) =
   MkSomeDistance space $ deriveDistance duration pace
 
 -- | Given a duration and existentially-quantified pace, derives the
 -- distance.
 deriveSomeDistanceSpeed ::
-  forall a.
-  ( AMonoid a,
-    Fromℤ a,
-    MGroup a,
-    Ord a,
-    Show a
-  ) =>
   -- | Duration.
-  Duration a ->
+  Duration ->
   -- | Existentially-quantified Pace.
-  SomeSpeed a ->
+  SomeSpeed ->
   -- | Existentially-quantified Distance.
-  SomeDistance a
+  SomeDistance
 deriveSomeDistanceSpeed duration =
   deriveSomeDistance duration
     . Speed.applySomeSpeed (hideDistance . Speed.toPace)

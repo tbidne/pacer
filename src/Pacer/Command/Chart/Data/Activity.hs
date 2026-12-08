@@ -52,7 +52,6 @@ import Data.Set qualified as Set
 import Data.Set.NonEmpty qualified as NESet
 import Data.Time.Relative qualified as RelTime
 import Effectful.Logger.Dynamic qualified as Logger
-import Pacer.Class.Parser (Parser)
 import Pacer.Class.Parser qualified as P
 import Pacer.Command.Chart.Data.Activity.ActivityLabel (Label)
 import Pacer.Command.Chart.Data.Activity.ActivityType (ActivityType)
@@ -99,8 +98,8 @@ import Pacer.Utils.Show qualified as Show
 -------------------------------------------------------------------------------
 
 -- | Type for activities.
-type Activity :: DistanceUnit -> Type -> Type
-data Activity dist a = MkActivity
+type Activity :: DistanceUnit -> Type
+data Activity dist = MkActivity
   { -- | The type of the activity. This is only used in filtering, hence it
     -- is arguably redundant due to the existence of 'labels'. Its only
     -- justification is for interfacing with garmin (which has exactly one
@@ -110,9 +109,9 @@ data Activity dist a = MkActivity
     -- | The start time of the activity.
     datetime :: Timestamp,
     -- | The activity's total distance.
-    distance :: Distance dist a,
+    distance :: Distance dist,
     -- | The activity's total duration.
-    duration :: Duration a,
+    duration :: Duration,
     -- | Optional labels.
     labels :: Set Label,
     -- | Optional title.
@@ -127,20 +126,9 @@ makeFieldLabelsNoPrefix ''Activity
 --                                    Units                                  --
 -------------------------------------------------------------------------------
 
--- NOTE: ConvertDistance needs a Semifield instance presumably because
--- Activity contains Positive, which needs it for construction.
-
-instance
-  ( Fromℤ a,
-    Ord a,
-    Semifield a,
-    Show a,
-    SingI dist
-  ) =>
-  ConvertDistance (Activity dist a)
-  where
-  type ConvertedDistance (Activity dist a) e = Activity e a
-  type ToConstraints (Activity dist a) _ = CUnit
+instance (SingI dist) => ConvertDistance (Activity dist) where
+  type ConvertedDistance (Activity dist) e = Activity e
+  type ToConstraints (Activity dist) _ = CUnit
 
   convertDistance_ r =
     MkActivity
@@ -152,16 +140,16 @@ instance
         title = r ^. #title
       }
 
-instance (SingI dist) => HasDistance (Activity dist a) where
-  type DistanceVal (Activity dist a) = Distance dist a
-  type HideDistance (Activity dist a) = SomeActivity a
+instance (SingI dist) => HasDistance (Activity dist) where
+  type DistanceVal (Activity dist) = Distance dist
+  type HideDistance (Activity dist) = SomeActivity
 
-  distanceUnitOf :: forall e. (SingI e) => Activity e a -> DistanceUnit
+  distanceUnitOf :: forall e. (SingI e) => Activity e -> DistanceUnit
   distanceUnitOf @e _ = fromSingI @_ @e
 
   distanceOf = view #distance
 
-  hideDistance :: (SingI e) => Activity e a -> SomeActivity a
+  hideDistance :: (SingI e) => Activity e -> SomeActivity
   hideDistance @e = MkSomeActivity (sing @e)
 
 -------------------------------------------------------------------------------
@@ -169,16 +157,7 @@ instance (SingI dist) => HasDistance (Activity dist a) where
 -------------------------------------------------------------------------------
 
 -- | Derives the pace from a activity.
-derivePace ::
-  ( AMonoid a,
-    Fromℤ a,
-    MGroup a,
-    Ord a,
-    Show a,
-    SingI d
-  ) =>
-  Activity d a ->
-  Pace d a
+derivePace :: (SingI d) => Activity d -> Pace d
 derivePace r =
   Derive.derivePace
     (r ^. #distance)
@@ -189,29 +168,21 @@ derivePace r =
 -------------------------------------------------------------------------------
 
 -- | Existential quantifies an Activity's distance.
-type SomeActivity :: Type -> Type
-data SomeActivity a where
-  MkSomeActivity :: Sing d -> Activity d a -> SomeActivity a
+type SomeActivity :: Type
+data SomeActivity where
+  MkSomeActivity :: Sing d -> Activity d -> SomeActivity
 
 -------------------------------------------------------------------------------
 --                                Base Classes                               --
 -------------------------------------------------------------------------------
 
-instance (NFData a) => NFData (SomeActivity a) where
+instance NFData SomeActivity where
   rnf (MkSomeActivity s r) = s `deepseq` r `deepseq` ()
 
-instance
-  ( Fromℤ a,
-    MetricSpace a,
-    Semifield a,
-    Ord a,
-    Show a
-  ) =>
-  Eq (SomeActivity a)
-  where
+instance Eq SomeActivity where
   (==) = applySomeActivity2 (==)
 
-instance (Show a) => Show (SomeActivity a) where
+instance Show SomeActivity where
   showsPrec i (MkSomeActivity s r) =
     showParen
       (i >= 11)
@@ -226,7 +197,7 @@ instance
     x ~ Maybe ActivityType,
     y ~ Maybe ActivityType
   ) =>
-  LabelOptic "atype" k (SomeActivity a) (SomeActivity a) x y
+  LabelOptic "atype" k SomeActivity SomeActivity x y
   where
   labelOptic =
     lens
@@ -238,7 +209,7 @@ instance
     x ~ Timestamp,
     y ~ Timestamp
   ) =>
-  LabelOptic "datetime" k (SomeActivity a) (SomeActivity a) x y
+  LabelOptic "datetime" k SomeActivity SomeActivity x y
   where
   labelOptic =
     lens
@@ -247,10 +218,10 @@ instance
 
 instance
   ( k ~ A_Lens,
-    x ~ Duration a,
-    y ~ Duration a
+    x ~ Duration,
+    y ~ Duration
   ) =>
-  LabelOptic "duration" k (SomeActivity a) (SomeActivity a) x y
+  LabelOptic "duration" k SomeActivity SomeActivity x y
   where
   labelOptic =
     lens
@@ -262,7 +233,7 @@ instance
     x ~ Set Label,
     y ~ Set Label
   ) =>
-  LabelOptic "labels" k (SomeActivity a) (SomeActivity a) x y
+  LabelOptic "labels" k SomeActivity SomeActivity x y
   where
   labelOptic =
     lens
@@ -274,7 +245,7 @@ instance
     x ~ Maybe Text,
     y ~ Maybe Text
   ) =>
-  LabelOptic "title" k (SomeActivity a) (SomeActivity a) x y
+  LabelOptic "title" k SomeActivity SomeActivity x y
   where
   labelOptic =
     lens
@@ -291,10 +262,7 @@ instance
 -- (5:30). This is a round trip, though if we ever want to display it, we
 -- should change it.
 
-instance
-  (Toℝ a) =>
-  ToJSON (SomeActivity a)
-  where
+instance ToJSON SomeActivity where
   toJSON (MkSomeActivity sz r) =
     Json.object
       $ [ "datetime" .= (r ^. #datetime),
@@ -311,18 +279,16 @@ instance
         RelTime.toString
           . RelTime.fromSeconds
           . floor
-          . toℝ
           $ r
           ^. (#duration % #unDuration % #unPositive)
 
 -- | Parse SomeActivity. Returns Nothing if we are given some type filters
 -- and the type does not match.
 parseSomeActivityMaybeJson ::
-  (AMonoid a, Fromℚ a, Ord a, Parser a, Show a) =>
   -- | Optional filters. Only applies type filters.
-  List (FilterExpr a) ->
+  List FilterExpr ->
   JsonValue ->
-  JsonParser (Maybe (SomeActivity a))
+  JsonParser (Maybe SomeActivity)
 parseSomeActivityMaybeJson globalFilters = Json.withObject "SomeActivity" $ \v -> do
   mAType <- v .:? "type"
 
@@ -365,22 +331,15 @@ parseSomeActivityMaybeJson globalFilters = Json.withObject "SomeActivity" $ \v -
 --                                    Units                                  --
 -------------------------------------------------------------------------------
 
-instance
-  ( Fromℤ a,
-    Ord a,
-    Semifield a,
-    Show a
-  ) =>
-  ConvertDistance (SomeActivity a)
-  where
-  type ConvertedDistance (SomeActivity a) e = Activity e a
-  type ToConstraints (SomeActivity a) _ = CUnit
+instance ConvertDistance SomeActivity where
+  type ConvertedDistance SomeActivity e = Activity e
+  type ToConstraints SomeActivity _ = CUnit
 
   convertDistance_ (MkSomeActivity s x) = withSingI s convertDistance_ x
 
-instance HasDistance (SomeActivity a) where
-  type DistanceVal (SomeActivity a) = SomeDistance a
-  type HideDistance (SomeActivity a) = SomeActivity a
+instance HasDistance SomeActivity where
+  type DistanceVal SomeActivity = SomeDistance
+  type HideDistance SomeActivity = SomeActivity
 
   distanceUnitOf (MkSomeActivity s _) = fromSing s
 
@@ -393,22 +352,14 @@ instance HasDistance (SomeActivity a) where
 -------------------------------------------------------------------------------
 
 -- | Applies the function to the underlying activity.
-someActivityApplyActivity :: (forall d. Activity d a -> b) -> SomeActivity a -> b
+someActivityApplyActivity :: (forall d. Activity d -> b) -> SomeActivity -> b
 someActivityApplyActivity f (MkSomeActivity _ r) = f r
 
 -- | 'Iso' between 'SomeActivity' and 'Activity'. Note that this converts the
 -- underlying distance to the requested unit, hence the actual value _can_
 -- change. Thus the isomorphism must be understood in terms of the
 -- hypothetical equivalence class on distance units.
-someActivityIso ::
-  forall d a.
-  ( Fromℤ a,
-    Ord a,
-    Semifield a,
-    Show a,
-    SingI d
-  ) =>
-  Iso' (SomeActivity a) (Activity d a)
+someActivityIso :: forall d. (SingI d) => Iso' SomeActivity (Activity d)
 someActivityIso =
   iso
     (\(MkSomeActivity s r) -> withSingI s convertDistance_ r)
@@ -420,8 +371,8 @@ someActivityIso =
 
 -- | Key for 'SomeActivities'. Eq/Ord use an equivalence class on the timestamp,
 -- used to enforce that timestamps are unique.
-newtype SomeActivityKey a
-  = MkSomeActivityKey {unSomeActivityKey :: SomeActivity a}
+newtype SomeActivityKey
+  = MkSomeActivityKey {unSomeActivityKey :: SomeActivity}
   deriving stock (Generic, Show)
   deriving anyclass (NFData)
 
@@ -429,12 +380,12 @@ newtype SomeActivityKey a
 --                                Base Classes                               --
 -------------------------------------------------------------------------------
 
-instance Eq (SomeActivityKey a) where
+instance Eq SomeActivityKey where
   MkSomeActivityKey (MkSomeActivity _ r1)
     == MkSomeActivityKey (MkSomeActivity _ r2) =
       r1 ^. #datetime == r2 ^. #datetime
 
-instance Ord (SomeActivityKey a) where
+instance Ord SomeActivityKey where
   MkSomeActivityKey (MkSomeActivity _ r1)
     <= MkSomeActivityKey (MkSomeActivity _ r2) =
       r1 ^. #datetime <= r2 ^. #datetime
@@ -443,14 +394,14 @@ instance Ord (SomeActivityKey a) where
 --                                    Units                                  --
 -------------------------------------------------------------------------------
 
-instance HasDistance (SomeActivityKey a) where
-  type DistanceVal (SomeActivityKey a) = SomeDistance a
-  type HideDistance (SomeActivityKey a) = SomeActivityKey a
+instance HasDistance SomeActivityKey where
+  type DistanceVal SomeActivityKey = SomeDistance
+  type HideDistance SomeActivityKey = SomeActivityKey
 
-  distanceUnitOf :: SomeActivityKey a -> DistanceUnit
+  distanceUnitOf :: SomeActivityKey -> DistanceUnit
   distanceUnitOf (MkSomeActivityKey sr) = distanceUnitOf sr
 
-  distanceOf :: SomeActivityKey a -> SomeDistance a
+  distanceOf :: SomeActivityKey -> SomeDistance
   distanceOf (MkSomeActivityKey sr) = distanceOf sr
 
   hideDistance = id
@@ -460,8 +411,8 @@ instance HasDistance (SomeActivityKey a) where
 -------------------------------------------------------------------------------
 
 -- | Holds multiple activities.
-newtype SomeActivities a
-  = MkSomeActivities {unSomeActivities :: NESet (SomeActivityKey a)}
+newtype SomeActivities
+  = MkSomeActivities {unSomeActivities :: NESet SomeActivityKey}
   deriving stock (Eq, Generic, Show)
   deriving anyclass (NFData)
 
@@ -469,15 +420,15 @@ newtype SomeActivities a
 --                                    Units                                  --
 -------------------------------------------------------------------------------
 
-instance HasDistance (SomeActivities a) where
-  type DistanceVal (SomeActivities a) = SomeDistance a
-  type HideDistance (SomeActivities a) = SomeActivities a
+instance HasDistance SomeActivities where
+  type DistanceVal SomeActivities = SomeDistance
+  type HideDistance SomeActivities = SomeActivities
 
-  distanceUnitOf :: SomeActivities a -> DistanceUnit
+  distanceUnitOf :: SomeActivities -> DistanceUnit
   distanceUnitOf (MkSomeActivities (SetToSeqNE (srk :<|| _))) =
     distanceUnitOf srk
 
-  distanceOf :: SomeActivities a -> SomeDistance a
+  distanceOf :: SomeActivities -> SomeDistance
   distanceOf (MkSomeActivities (SetToSeqNE (srk :<|| _))) = distanceOf srk
 
   hideDistance = id
@@ -488,14 +439,12 @@ instance HasDistance (SomeActivities a) where
 
 -- | Parser for a json list of activities.
 parseSomeActivityListJson ::
-  forall a.
-  (Fromℚ a, Ord a, Parser a, Semifield a, Show a) =>
   -- | Global filters to apply to activity types.
-  List (FilterExpr a) ->
+  List FilterExpr ->
   -- | Json value to decode.
   JsonValue ->
-  JsonParser (List (ResultDefault (SomeActivity a)))
-parseSomeActivityListJson @a globalFilters = Json.withObject "SomeActivities" $ \v -> do
+  JsonParser (List (ResultDefault SomeActivity))
+parseSomeActivityListJson globalFilters = Json.withObject "SomeActivities" $ \v -> do
   actMErrs <- Json.explicitParseField parseActs v "activities"
 
   let actErrs = foldl' elimNothing [] actMErrs
@@ -508,10 +457,10 @@ parseSomeActivityListJson @a globalFilters = Json.withObject "SomeActivities" $ 
     --   - Ok (Just act): Successful parse.
     --   - Ok Nothing: Successfully parsed a type that is filtered out.
     --   - Err err: Parser fail.
-    parseAct :: JsonValue -> JsonParser (ResultDefault (Maybe (SomeActivity a)))
+    parseAct :: JsonValue -> JsonParser (ResultDefault (Maybe SomeActivity))
     parseAct = pure . Json.parseResult (parseSomeActivityMaybeJson globalFilters)
 
-    parseActs :: JsonValue -> JsonParser (List (ResultDefault (Maybe (SomeActivity a))))
+    parseActs :: JsonValue -> JsonParser (List (ResultDefault (Maybe SomeActivity)))
     parseActs = Json.listParser parseAct
 
     elimNothing xs = \case
@@ -522,7 +471,7 @@ parseSomeActivityListJson @a globalFilters = Json.withObject "SomeActivities" $ 
 type ParseAcc =
   Tuple3
     -- Successfully parsed activitites
-    (List (SomeActivity Double))
+    (List SomeActivity)
     -- List of indexes where we encountered a non-positive error, for later
     -- error reporting.
     (List Word8)
@@ -540,9 +489,9 @@ readActivitiesJson ::
     FileReader :> es,
     LoggerNS env k es
   ) =>
-  List (FilterExpr Double) ->
+  List FilterExpr ->
   Path Abs File ->
-  Eff es (SomeActivities Double)
+  Eff es SomeActivities
 readActivitiesJson @env @_ @es globalFilters activitiesPath = addNamespace @env ns $ do
   someActivitesList <-
     Json.readDecodeJsonP
@@ -551,7 +500,7 @@ readActivitiesJson @env @_ @es globalFilters activitiesPath = addNamespace @env 
 
   -- Iterate through results, collecting successes and non-positive errors.
   -- Other errors are logged as we encounter them.
-  let f :: ParseAcc -> ResultDefault (SomeActivity Double) -> Eff es ParseAcc
+  let f :: ParseAcc -> ResultDefault SomeActivity -> Eff es ParseAcc
       f (as, !es, !idx) = \case
         -- Success, add to acc and inc index.
         Ok a -> pure (a : as, es, idx + 1)
@@ -587,7 +536,7 @@ readActivitiesJson @env @_ @es globalFilters activitiesPath = addNamespace @env 
     mkAesonE = MkAesonE (Just (toOsPath activitiesPath))
     ns = Show.showtPath activitiesPath
 
-mkSomeActivitiesFail :: (MonadFail m) => List (SomeActivity a) -> m (SomeActivities a)
+mkSomeActivitiesFail :: (MonadFail m) => List SomeActivity -> m SomeActivities
 mkSomeActivitiesFail xs = case xs of
   [] -> fail "Received empty list"
   (y : ys) -> case mkSomeActivities (y :| ys) of
@@ -622,7 +571,7 @@ instance Exception ActivityDatetimeOverlapE where
           then (x1, x2)
           else (x2, x1)
 
-mkSomeActivities :: NonEmpty (SomeActivity a) -> Result ActivityDatetimeOverlapE (SomeActivities a)
+mkSomeActivities :: NonEmpty SomeActivity -> Result ActivityDatetimeOverlapE SomeActivities
 mkSomeActivities (y@(MkSomeActivity _ r) :| ys) =
   bimap
     (uncurry MkActivityDatetimeOverlapE)
@@ -631,7 +580,7 @@ mkSomeActivities (y@(MkSomeActivity _ r) :| ys) =
   where
     -- The logic here is:
     --
-    -- 1. Transform parsed @List -> NESet (SomeActivityKey a)@
+    -- 1. Transform parsed @List -> NESet SomeActivityKey@
     -- 2. Simultaneously, accumulate a @Map Timestamp OverlapData@ to check
     --    for overlaps.
     --
@@ -675,7 +624,7 @@ mkSomeActivities (y@(MkSomeActivity _ r) :| ys) =
     -- to short-circuit with ordinary recursion?
     --
     -- Alas, there is a complication. At this point, we have already decoded
-    -- the bytestring into @List (SomeActivity a)@, so we are stuck with linear
+    -- the bytestring into @List SomeActivity@, so we are stuck with linear
     -- time anyway. What we'd want is a way to stream the decoding and check
     -- for errors right from the get go.
     --
@@ -683,7 +632,7 @@ mkSomeActivities (y@(MkSomeActivity _ r) :| ys) =
     -- a (very) minor improvement on the larger benchmarks (10,000 activities),
     -- but it was so modest that it is hard to distinguish from noise. For now,
     -- we will stick with the status quo, with an eye towards real streaming.
-    go :: SomeActivity a -> SomeActivitiesAcc a -> SomeActivitiesAcc a
+    go :: SomeActivity -> SomeActivitiesAcc -> SomeActivitiesAcc
     go _ (Err overlap) = Err overlap
     go someActivity@(MkSomeActivity _ q) (Ok (acc, foundKeys)) =
       case checkOverlap q foundKeys of
@@ -772,7 +721,7 @@ data OverlapData
 -- (primary or secondary) timestamp.
 checkOverlap ::
   -- | Timestamp to insert.
-  Activity d a ->
+  Activity d ->
   -- | Map.
   HashMap Timestamp OverlapData ->
   -- | Error or new map, with the timestamp (and overlaps) inserted.
@@ -806,7 +755,7 @@ checkOverlap activity map = case HMap.lookup (activity ^. #datetime) map of
 
 -- | Creates a map based on the activity. Adds the activity's timestamp as a
 -- Primary entry and all potential overlaps as secondary entries.
-activityToOverlapMap :: Activity d a -> HashMap Timestamp OverlapData
+activityToOverlapMap :: Activity d -> HashMap Timestamp OverlapData
 activityToOverlapMap activity =
   activityToOverlapMap'
     (activity ^. #datetime)
@@ -836,69 +785,60 @@ activityToOverlapMap' ts mTitle overlaps =
 
 type TitleAndTime = Tuple2 (Maybe Text) Timestamp
 
-type SomeActivitiesAcc a =
+type SomeActivitiesAcc =
   Result
     (Tuple2 TitleAndTime TitleAndTime)
-    (Tuple2 (NESet (SomeActivityKey a)) (HashMap Timestamp OverlapData))
+    (Tuple2 (NESet SomeActivityKey) (HashMap Timestamp OverlapData))
 
 -------------------------------------------------------------------------------
 --                                    Misc                                   --
 -------------------------------------------------------------------------------
 
 -- | Derives a pace from some activity.
-deriveSomePace ::
-  ( Fromℤ a,
-    Ord a,
-    Semifield a,
-    Show a
-  ) =>
-  SomeActivity a ->
-  SomePace a
+deriveSomePace :: SomeActivity -> SomePace
 deriveSomePace (MkSomeActivity sr r) = withSingI sr $ hideDistance $ derivePace r
 
 applySomeActivity2 ::
-  (Fromℤ a, Ord a, Semifield a, Show a) =>
-  (forall d. (SingI d) => Activity d a -> Activity d a -> r) ->
-  SomeActivity a ->
-  SomeActivity a ->
+  (forall d. (SingI d) => Activity d -> Activity d -> r) ->
+  SomeActivity ->
+  SomeActivity ->
   r
 applySomeActivity2 f p1 p2 =
   DistU.convertToMeters p1 `f` DistU.convertToMeters p2
 
 mapSomeActivities ::
-  (forall d. Activity d a -> Activity d b) ->
-  SomeActivities a ->
-  SomeActivities b
+  (forall d. Activity d -> Activity d) ->
+  SomeActivities ->
+  SomeActivities
 mapSomeActivities f (MkSomeActivities s) = MkSomeActivities $ NESet.map g s
   where
     g (MkSomeActivityKey (MkSomeActivity d r)) =
       MkSomeActivityKey (MkSomeActivity d (f r))
 
 mapAccumSomeActivities ::
-  forall a1 a2 b.
   (Semigroup b) =>
-  (forall d. Activity d a1 -> Tuple2 (Activity d a2) b) ->
-  SomeActivities a1 ->
-  Tuple2 (SomeActivities a2) b
-mapAccumSomeActivities @a1 @a2 @b f (MkSomeActivities s) = (MkSomeActivities newActivities, result)
+  (forall d. Activity d -> Tuple2 (Activity d) b) ->
+  SomeActivities ->
+  Tuple2 SomeActivities b
+mapAccumSomeActivities @b f (MkSomeActivities s) = (MkSomeActivities newActivities, result)
   where
     (newActivities, result) = Set.foldl' g init rest
 
     g ::
-      Tuple2 (NESet (SomeActivityKey a2)) b ->
-      SomeActivityKey a1 ->
-      Tuple2 (NESet (SomeActivityKey a2)) b
+      Tuple2 (NESet SomeActivityKey) b ->
+      SomeActivityKey ->
+      Tuple2 (NESet SomeActivityKey) b
     g (rs, bs) (MkSomeActivityKey (MkSomeActivity d r)) =
       let (newActivity, b) = f r
        in ( NESet.insert (MkSomeActivityKey (MkSomeActivity d newActivity)) rs,
             b <> bs
           )
 
-    root :: SomeActivityKey a1
-    rest :: Set (SomeActivityKey a1)
+    root :: SomeActivityKey
+    rest :: Set SomeActivityKey
     (root, rest) = NESet.deleteFindMin s
 
-    initSet :: NESet (SomeActivityKey a2)
+    initSet :: NESet SomeActivityKey
     (initSet, initB) = case root of
       MkSomeActivityKey (MkSomeActivity d r) ->
         let (activity1, b1) = f r
@@ -906,28 +846,28 @@ mapAccumSomeActivities @a1 @a2 @b f (MkSomeActivities s) = (MkSomeActivities new
               b1
             )
 
-    init :: Tuple2 (NESet (SomeActivityKey a2)) b
+    init :: Tuple2 (NESet SomeActivityKey) b
     init = (initSet, initB)
 
 unionSomeActivities ::
-  SomeActivities a ->
-  SomeActivities a ->
-  Result ActivityDatetimeOverlapE (SomeActivities a)
+  SomeActivities ->
+  SomeActivities ->
+  Result ActivityDatetimeOverlapE SomeActivities
 unionSomeActivities xs ys = mkSomeActivities (toListSR xs <> toListSR ys)
   where
-    toListSR :: SomeActivities a -> NonEmpty (SomeActivity a)
+    toListSR :: SomeActivities -> NonEmpty SomeActivity
     toListSR (MkSomeActivities rs) =
       fmap (\(MkSomeActivityKey sr) -> sr)
         . NESet.toList
         $ rs
 
-someActivitiesToNE :: SomeActivities a -> NonEmpty (SomeActivity a)
+someActivitiesToNE :: SomeActivities -> NonEmpty SomeActivity
 someActivitiesToNE =
   fmap (view #unSomeActivityKey)
     . NESet.toList
     . view #unSomeActivities
 
-someActivitiesToList :: SomeActivities a -> List (SomeActivity a)
+someActivitiesToList :: SomeActivities -> List SomeActivity
 someActivitiesToList = NE.toList . someActivitiesToNE
 
 makeFieldLabelsNoPrefix ''SomeActivityKey

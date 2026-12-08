@@ -17,7 +17,7 @@ import Pacer.Configuration.Env.Types
 import Pacer.Configuration.Logging (LogLevelParam (LogNone, LogSome), LogVerbosity)
 import Pacer.Prelude
 
-mkLogEnv :: Args a -> Maybe Config -> LogEnv
+mkLogEnv :: Args -> Maybe Config -> LogEnv
 mkLogEnv args mConfig =
   MkLogEnv
     { level,

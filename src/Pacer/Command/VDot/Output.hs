@@ -1,3 +1,5 @@
+{-# LANGUAGE TemplateHaskell #-}
+
 module Pacer.Command.VDot.Output
   ( displayVDotFull,
     displayVDotSimple,
@@ -21,7 +23,7 @@ import Pacer.Data.Distance.Units qualified as DistU
 import Pacer.Prelude
 
 -- | Returns a textual representation of vdot and equivalent performances.
-displayVDotFull :: VDotParamsFinal a -> VDot -> Text
+displayVDotFull :: VDotParamsFinal -> VDot -> Text
 displayVDotFull params vdot = T.intercalate "\n" [vdotTxt, header, body]
   where
     vdotTxt =
@@ -109,7 +111,7 @@ displayVDotFull params vdot = T.intercalate "\n" [vdotTxt, header, body]
         else id
 
 -- | Returns a textual representation of vdot.
-displayVDotSimple :: VDotParamsFinal a -> VDot -> Text
+displayVDotSimple :: VDotParamsFinal -> VDot -> Text
 displayVDotSimple params = colorFn red . display
   where
     colorFn c =
@@ -117,19 +119,19 @@ displayVDotSimple params = colorFn red . display
         then \m -> c <> m <> endColor
         else id
 
-dists :: List (SomeDistance Double)
+dists :: List SomeDistance
 dists =
   [ MkSomeDistance SKilometer Dist.marathon,
     MkSomeDistance SKilometer Dist.halfMarathon,
-    MkSomeDistance SKilometer (MkDistance $ unsafePositive 15),
-    MkSomeDistance SKilometer (MkDistance $ unsafePositive 10),
-    MkSomeDistance SKilometer (MkDistance $ unsafePositive 5),
-    MkSomeDistance SMile (MkDistance $ unsafePositive 2),
-    MkSomeDistance SKilometer (MkDistance $ unsafePositive 3),
-    MkSomeDistance SMile (MkDistance $ unsafePositive 1),
-    MkSomeDistance SMeter (MkDistance $ unsafePositive 1_500),
-    MkSomeDistance SMeter (MkDistance $ unsafePositive 1_000),
-    MkSomeDistance SMeter (MkDistance $ unsafePositive 800)
+    MkSomeDistance SKilometer (MkDistance $$(mkPositiveTH 15)),
+    MkSomeDistance SKilometer (MkDistance $$(mkPositiveTH 10)),
+    MkSomeDistance SKilometer (MkDistance $$(mkPositiveTH 5)),
+    MkSomeDistance SMile (MkDistance $$(mkPositiveTH 2)),
+    MkSomeDistance SKilometer (MkDistance $$(mkPositiveTH 3)),
+    MkSomeDistance SMile (MkDistance $$(mkPositiveTH 1)),
+    MkSomeDistance SMeter (MkDistance $$(mkPositiveTH 1_500)),
+    MkSomeDistance SMeter (MkDistance $$(mkPositiveTH 1_000)),
+    MkSomeDistance SMeter (MkDistance $$(mkPositiveTH 800))
   ]
 
 dispSettings :: DisplayCustom

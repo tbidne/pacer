@@ -211,6 +211,6 @@ exprTests =
         ]
 
 parseExpr :: Text -> ByteString
-parseExpr txt = case Expr.lexParse @(FilterType Double) txt of
+parseExpr txt = case Expr.lexParse @FilterType txt of
   Err err -> encodeUtf8 $ packText err
   Ok x -> encodeUtf8 $ display x

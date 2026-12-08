@@ -30,7 +30,7 @@ instance ToJSON ChartExtra where
       $ Json.encodeMaybe ("description", ce ^. #description)
       ++ Json.encodeMaybe ("smoothCurve", ce ^. #smoothCurve)
 
-mkChartExtra :: ChartRequest a -> ChartExtra
+mkChartExtra :: ChartRequest -> ChartExtra
 mkChartExtra r =
   MkChartExtra
     { description = r ^. #description,

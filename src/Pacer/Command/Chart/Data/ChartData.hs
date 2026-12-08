@@ -175,24 +175,18 @@ type AccY1 = NESeq (Tuple3 Timestamp Double Double)
 
 -- | Turns a sequence of activities and a chart request into a chart.
 mkChartData ::
-  forall es a.
-  ( Fromℤ a,
-    MetricSpace a,
-    Logger :> es,
-    Ord a,
-    Reader LogEnv :> es,
-    Semifield a,
-    Show a,
-    Toℝ a
+  forall es.
+  ( Logger :> es,
+    Reader LogEnv :> es
   ) =>
   -- | Final distance unit to use.
   DistanceUnit ->
   -- | Global filters
-  List (FilterExpr a) ->
+  List FilterExpr ->
   -- | List of activities.
-  SomeActivities a ->
+  SomeActivities ->
   -- | Chart request.
-  ChartRequest a ->
+  ChartRequest ->
   -- | ChartData result. Nothing if no activities passed the request's filter.
   Eff es (Result CreateChartE ChartData)
 mkChartData finalDistUnit globalFilters as request = do
@@ -210,25 +204,20 @@ mkChartData finalDistUnit globalFilters as request = do
 
 -- | Transforms the activities based on the chart type.
 handleChartType ::
-  forall es a.
-  ( Fromℤ a,
-    Logger :> es,
-    Ord a,
-    Reader LogEnv :> es,
-    Semifield a,
-    Show a,
-    Toℝ a
+  forall es.
+  ( Logger :> es,
+    Reader LogEnv :> es
   ) =>
   Maybe ChartType ->
-  NESeq (SomeActivity a) ->
-  Eff es (NESeq (SomeActivity a))
-handleChartType @es @a mChartType someActivities = case mChartType of
+  NESeq SomeActivity ->
+  Eff es (NESeq SomeActivity)
+handleChartType @es mChartType someActivities = case mChartType of
   Nothing -> pure someActivities
   Just ChartTypeDefault -> pure someActivities
   Just (ChartTypeSum period mSmooth) ->
     runSmooth mSmooth <$> sumPeriod (getStartDay someActivities) period
   where
-    getStartDay :: NESeq (SomeActivity a) -> Day
+    getStartDay :: NESeq SomeActivity -> Day
     getStartDay =
       TS.timestampToDay
         . Activity.someActivityApplyActivity (view #datetime)
@@ -236,8 +225,8 @@ handleChartType @es @a mChartType someActivities = case mChartType of
 
     runSmooth ::
       Maybe ChartSmooth ->
-      NESeq (SomeActivity a) ->
-      NESeq (SomeActivity a)
+      NESeq SomeActivity ->
+      NESeq SomeActivity
     runSmooth mSmooth xs = case mSmooth of
       Nothing -> xs
       Just cs -> case cs ^. #smoothType of
@@ -245,7 +234,7 @@ handleChartType @es @a mChartType someActivities = case mChartType of
         ChartSmoothWindow -> smoothWindow (cs ^. #smoothPeriod) xs
 
     -- groupBy on Mapping to period
-    sumPeriod :: Day -> ChartSumPeriod -> Eff es (NESeq (SomeActivity a))
+    sumPeriod :: Day -> ChartSumPeriod -> Eff es (NESeq SomeActivity)
     sumPeriod startDay period =
       (fmap . fmap) (sumActivities $ TimestampRound roundFn)
         . groupByPeriod
@@ -270,8 +259,8 @@ handleChartType @es @a mChartType someActivities = case mChartType of
             (TS.sameInterval startDay days, TS.roundInterval startDay days)
 
         groupByPeriod ::
-          NESeq (SomeActivity a) ->
-          Eff es (NESeq (NESeq (SomeActivity a)))
+          NESeq SomeActivity ->
+          Eff es (NESeq (NESeq SomeActivity))
         groupByPeriod ys = do
           let xs =
                 U.neSeqGroupBy
@@ -293,22 +282,15 @@ handleChartType @es @a mChartType someActivities = case mChartType of
 
           pure xs
 
-    toDatetime :: SomeActivity a -> Timestamp
+    toDatetime :: SomeActivity -> Timestamp
     toDatetime = view #datetime
 
 mkChartDataSets ::
-  forall a es.
-  ( Fromℤ a,
-    Ord a,
-    Semifield a,
-    Show a,
-    Toℝ a
-  ) =>
   DistanceUnit ->
-  ChartRequest a ->
-  NESeq (SomeActivity a) ->
+  ChartRequest ->
+  NESeq SomeActivity ->
   Eff es ChartData
-mkChartDataSets @a finalDistUnit request activities@(MkSomeActivity sd _ :<|| _) = do
+mkChartDataSets finalDistUnit request activities@(MkSomeActivity sd _ :<|| _) = do
   let chartData = case request ^. #y1Axis of
         Nothing ->
           let vals = withSingI sd $ foldMap1 toAccY activities
@@ -321,17 +303,17 @@ mkChartDataSets @a finalDistUnit request activities@(MkSomeActivity sd _ :<|| _)
 
   pure chartData
   where
-    toAccY :: SomeActivity a -> AccY
+    toAccY :: SomeActivity -> AccY
     toAccY sr@(MkSomeActivity _ r) = NESeq.singleton (r ^. #datetime, toY sr)
 
-    toAccY1 :: YAxisType -> SomeActivity a -> AccY1
+    toAccY1 :: YAxisType -> SomeActivity -> AccY1
     toAccY1 yAxisType sr@(MkSomeActivity _ r) =
       NESeq.singleton (r ^. #datetime, toY sr, toYHelper yAxisType sr)
 
-    toY :: SomeActivity a -> Double
+    toY :: SomeActivity -> Double
     toY = toYHelper $ request ^. #yAxis
 
-    toYHelper :: YAxisType -> SomeActivity a -> Double
+    toYHelper :: YAxisType -> SomeActivity -> Double
     toYHelper axisType (MkSomeActivity s r) = case axisType of
       YAxisDistance ->
         withSingI s $ case finalDistUnit of
@@ -346,18 +328,17 @@ mkChartDataSets @a finalDistUnit request activities@(MkSomeActivity sd _ :<|| _)
           Kilometer -> toPaceRaw (DistU.convertToKilometers r)
           Mile -> toPaceRaw (DistU.convertDistance Mile r)
 
-    toPaceRaw :: (SingI d) => Activity d a -> Double
+    toPaceRaw :: (SingI d) => Activity d -> Double
     toPaceRaw =
-      toℝ
-        . view (#unPace % #duration % #unDuration)
+      view (#unPace % #duration % #unDuration % #unPositive)
         . Pace.normalize
         . Activity.derivePace
 
-    toDistRaw :: Activity d a -> Double
-    toDistRaw = toℝ . view (#distance % #unDistance)
+    toDistRaw :: Activity d -> Double
+    toDistRaw = view (#distance % #unDistance % #unPositive)
 
-    toDurRaw :: Activity d a -> Double
-    toDurRaw = toℝ . view (#duration % #unDuration)
+    toDurRaw :: Activity d -> Double
+    toDurRaw = view (#duration % #unDuration % #unPositive)
 
 -- NOTE: [Chart Units]
 --
@@ -374,14 +355,9 @@ mkChartDataSets @a finalDistUnit request activities@(MkSomeActivity sd _ :<|| _)
 
 -- | A moving window has the group representative be the median element.
 smoothWindow ::
-  ( Fromℤ a,
-    Ord a,
-    Semifield a,
-    Show a
-  ) =>
   PWord8 ->
-  NESeq (SomeActivity a) ->
-  NESeq (SomeActivity a)
+  NESeq SomeActivity ->
+  NESeq SomeActivity
 smoothWindow = smooth takeMedian
   where
     takeMedian xs = NESeq.index xs (length xs .%. 2)
@@ -389,44 +365,33 @@ smoothWindow = smooth takeMedian
 -- | Rolling average takes only historical data i.e. the group representative
 -- is always the latest.
 smoothRolling ::
-  ( Fromℤ a,
-    Ord a,
-    Semifield a,
-    Show a
-  ) =>
   PWord8 ->
-  NESeq (SomeActivity a) ->
-  NESeq (SomeActivity a)
+  NESeq SomeActivity ->
+  NESeq SomeActivity
 smoothRolling = smooth NESeq.last
 
 smooth ::
-  ( Fromℤ a,
-    Ord a,
-    Semifield a,
-    Show a
-  ) =>
   (NESeq Timestamp -> Timestamp) ->
   PWord8 ->
-  NESeq (SomeActivity a) ->
-  NESeq (SomeActivity a)
-smooth @a sumTs k = sumChunks . allGroups k
+  NESeq SomeActivity ->
+  NESeq SomeActivity
+smooth sumTs k = sumChunks . allGroups k
   where
-    sumChunks :: NESeq (NESeq (SomeActivity a)) -> NESeq (SomeActivity a)
+    sumChunks :: NESeq (NESeq SomeActivity) -> NESeq SomeActivity
     sumChunks = fmap sumChunk
       where
-        sumChunk :: NESeq (SomeActivity a) -> SomeActivity a
+        sumChunk :: NESeq SomeActivity -> SomeActivity
         sumChunk xs =
           divAct len $ sumActivities (TimestampAddAll sumTs) xs
           where
             -- Safe because len > 0
             len =
               unsafePositive
-                . fromℤ
-                . fromIntegral @Int @Integer
+                . toℝ
                 . length
                 $ xs
 
-        divAct :: Positive a -> SomeActivity a -> SomeActivity a
+        divAct :: PDouble -> SomeActivity -> SomeActivity
         divAct numActs (MkSomeActivity sd a) =
           MkSomeActivity
             sd
@@ -481,16 +446,11 @@ data TimestampMod
     TimestampAddAll (NESeq Timestamp -> Timestamp)
 
 sumActivities ::
-  ( Fromℤ a,
-    Ord a,
-    Semifield a,
-    Show a
-  ) =>
   -- | Timestamp modifier.
   TimestampMod ->
-  NESeq (SomeActivity a) ->
-  SomeActivity a
-sumActivities @a timestampMod acts@(MkSomeActivity sy y :<|| ys) =
+  NESeq SomeActivity ->
+  SomeActivity
+sumActivities timestampMod acts@(MkSomeActivity sy y :<|| ys) =
   case foldl1' go (init :<|| ys) of
     MkSomeActivity sd summedAct ->
       -- Potentially modify the timestamp.
@@ -511,7 +471,7 @@ sumActivities @a timestampMod acts@(MkSomeActivity sy y :<|| ys) =
       --    behavior to the first element.
       TimestampAddAll g -> (identity, const g)
 
-    go :: SomeActivity a -> SomeActivity a -> SomeActivity a
+    go :: SomeActivity -> SomeActivity -> SomeActivity
     go (MkSomeActivity sacc acc) (MkSomeActivity sr r) =
       MkSomeActivity sacc
         $ MkActivity
@@ -550,23 +510,16 @@ sumActivities @a timestampMod acts@(MkSomeActivity sy y :<|| ys) =
           }
 
 filterActivities ::
-  forall a.
-  ( Fromℤ a,
-    MetricSpace a,
-    Ord a,
-    Semifield a,
-    Show a
-  ) =>
-  NESeq (SomeActivityKey a) ->
-  List (FilterExpr a) ->
-  Seq (SomeActivity a)
-filterActivities @a rs filters =
+  NESeq SomeActivityKey ->
+  List FilterExpr ->
+  Seq SomeActivity
+filterActivities rs filters =
   view #unSomeActivityKey <$> NESeq.filter filterActivity rs
   where
-    filterActivity :: SomeActivityKey a -> Bool
+    filterActivity :: SomeActivityKey -> Bool
     filterActivity r = all (eval (applyFilter r)) filters
 
-    applyFilter :: SomeActivityKey a -> FilterType a -> Bool
+    applyFilter :: SomeActivityKey -> FilterType -> Bool
     applyFilter srk (FilterLabel lblSet) =
       Filter.applyFilterSet (srk ^. (#unSomeActivityKey % #labels)) lblSet
     applyFilter srk (FilterDate op m) =
@@ -582,22 +535,22 @@ filterActivities @a rs filters =
         Just atype -> Filter.applyFilterElem atype fe
         Nothing -> False
 
-    applyDate :: SomeActivity a -> FilterOpOrd -> Moment -> Bool
+    applyDate :: SomeActivity -> FilterOpOrd -> Moment -> Bool
     applyDate (MkSomeActivity _ r) op = Ord.toIFun op activityMoment
       where
         activityMoment = MomentTimestamp $ r ^. #datetime
 
-    applyDist :: SomeActivity a -> FilterOpOrd -> SomeDistance a -> Bool
+    applyDist :: SomeActivity -> FilterOpOrd -> SomeDistance -> Bool
     applyDist (MkSomeActivity @activityDist sr r) op fDist =
       withSingI sr $ Ord.toFun op (r ^. #distance) fDist'
       where
-        fDist' :: Distance activityDist a
+        fDist' :: Distance activityDist
         fDist' = withSingI sr $ DistU.convertDistance activityDist fDist
 
-    applyDur :: SomeActivity a -> FilterOpOrd -> Duration a -> Bool
+    applyDur :: SomeActivity -> FilterOpOrd -> Duration -> Bool
     applyDur (MkSomeActivity _ r) op = Ord.toFun op (r ^. #duration)
 
-    applyPace :: SomeActivity a -> FilterOpOrd -> SomePace a -> Bool
+    applyPace :: SomeActivity -> FilterOpOrd -> SomePace -> Bool
     applyPace someActivity@(MkSomeActivity _ _) op (MkSomePace sfp fPace) =
       -- 1. convert someActivity to activityPace
       case Activity.deriveSomePace someActivity of

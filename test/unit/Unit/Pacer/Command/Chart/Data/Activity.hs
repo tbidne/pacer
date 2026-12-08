@@ -84,7 +84,7 @@ testParseBadDateError = testCase desc $ do
             [Err e] -> packText e
             other -> error $ "Unexpected: " ++ show other
         )
-        . Json.decodeJsonP (Activity.parseSomeActivityListJson @Double [])
+        . Json.decodeJsonP (Activity.parseSomeActivityListJson [])
 
 runnerEff :: Eff [PathReader, Reader LogEnv, Logger, FileReader, IOE] a -> IO a
 runnerEff =
@@ -340,7 +340,7 @@ testMkSomeActivitiesZonedTimeOverlap = testCase "Fails for zoned time overlap" $
     r1 = mkSr "r1" "2024-08-10T12:14:00"
     r2 = mkSr "r2" "2024-08-10T12:14:00-0800"
 
-mkSr :: Text -> Text -> SomeActivity Double
+mkSr :: Text -> Text -> SomeActivity
 mkSr title ts =
   D.hideDistance
     $ MkActivity
@@ -355,7 +355,7 @@ mkSr title ts =
     unsafeTs :: Text -> Timestamp
     unsafeTs = errorErr . P.parseAll
 
-genSomeActivity :: Gen (SomeActivity Double)
+genSomeActivity :: Gen SomeActivity
 genSomeActivity = do
   distUnit <- Dist.genDistanceUnit
   case distUnit of
@@ -363,7 +363,7 @@ genSomeActivity = do
     Kilometer -> MkSomeActivity SKilometer <$> genActivity
     Mile -> MkSomeActivity SMile <$> genActivity
 
-genActivity :: Gen (Activity d Double)
+genActivity :: Gen (Activity d)
 genActivity = do
   datetime <- UT.genTimestamp
   distance <- MkDistance <$> UT.genDoublePos

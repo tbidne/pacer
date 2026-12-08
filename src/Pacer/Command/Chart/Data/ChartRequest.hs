@@ -159,13 +159,13 @@ instance FromJSON ChartType where
       other -> fail $ unpackText $ "Unrecognized chart type: " <> other
 
 -- | Chart request type.
-data ChartRequest a = MkChartRequest
+data ChartRequest = MkChartRequest
   { -- | Optional chart type.
     chartType :: Maybe ChartType,
     -- | Optional text description.
     description :: Maybe Text,
     -- | Optional list of filters to apply. The filters are "AND'd" together.
-    filters :: List (FilterExpr a),
+    filters :: List FilterExpr,
     -- | Title for this chart.
     title :: Text,
     -- | Optional output unit.
@@ -178,15 +178,7 @@ data ChartRequest a = MkChartRequest
   deriving stock (Eq, Generic, Show)
   deriving anyclass (NFData)
 
-instance
-  ( Fromℚ a,
-    Ord a,
-    Parser a,
-    Semifield a,
-    Show a
-  ) =>
-  FromJSON (ChartRequest a)
-  where
+instance FromJSON ChartRequest where
   parseJSON = Json.withObject "ChartRequest" $ \v -> do
     chartType <- v .:? "type"
     description <- v .:? "description"
@@ -236,11 +228,11 @@ instance FromJSON GarminSettings where
         }
 
 -- | List of chart requests.
-data ChartRequests a = MkChartRequests
+data ChartRequests = MkChartRequests
   { -- | Individual chart requests.
-    chartRequests :: NESeq (ChartRequest a),
+    chartRequests :: NESeq ChartRequest,
     -- | Global filters.
-    filters :: List (FilterExpr a),
+    filters :: List FilterExpr,
     -- | Garming settings.
     garminSettings :: Maybe GarminSettings,
     -- | Optional theme config.
@@ -249,15 +241,7 @@ data ChartRequests a = MkChartRequests
   deriving stock (Eq, Generic, Show)
   deriving anyclass (NFData)
 
-instance
-  ( Fromℚ a,
-    Ord a,
-    Parser a,
-    Semifield a,
-    Show a
-  ) =>
-  FromJSON (ChartRequests a)
-  where
+instance FromJSON ChartRequests where
   parseJSON = Json.withObject "ChartRequests" $ \v -> do
     garminSettings <- v .:? "garmin"
     chartRequests <- v .: "charts"

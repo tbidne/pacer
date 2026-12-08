@@ -444,7 +444,7 @@ import Numeric.Convert.Real as X
     ℝ,
   )
 import Numeric.Data.Fraction as X (Fraction)
-import Numeric.Data.Positive as X (mkPositive, unsafePositive, (+!))
+import Numeric.Data.Positive as X (mkPositive, mkPositiveTH, unsafePositive, (+!))
 import Numeric.Data.Positive.Internal as X
   ( Positive
       ( MkPositive,

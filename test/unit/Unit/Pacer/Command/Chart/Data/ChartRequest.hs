@@ -24,7 +24,7 @@ testParseExampleChartRequestsJson = testGoldenParams params
           testName = [osp|testParseExampleChartRequestsJson|],
           runner = do
             contents <- readBinaryFileIO path
-            case Json.decodeJson @(ChartRequests Double) contents of
+            case Json.decodeJson @ChartRequests contents of
               Ok result -> pure $ pShowBS result
               Err err -> throwM err
         }

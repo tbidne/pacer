@@ -34,23 +34,23 @@ import Pacer.Exception
 import Pacer.Prelude
 
 -- | Quantity to scale.
-data ScaleQuantity a
-  = ScaleDistance (SomeDistance a)
-  | ScaleDuration (Duration a)
-  | ScalePace (PaceOptUnits a)
-  | ScaleSpeed (SomeSpeed a)
+data ScaleQuantity
+  = ScaleDistance SomeDistance
+  | ScaleDuration Duration
+  | ScalePace PaceOptUnits
+  | ScaleSpeed SomeSpeed
 
-type family ScaleQuantityF p a where
-  ScaleQuantityF ConfigPhaseArgs a = DistanceDurationPaceSpeedArgs a
-  ScaleQuantityF ConfigPhaseFinal a = ScaleQuantity a
+type family ScaleQuantityF p where
+  ScaleQuantityF ConfigPhaseArgs = DistanceDurationPaceSpeedArgs
+  ScaleQuantityF ConfigPhaseFinal = ScaleQuantity
 
 -- | Scale parameters.
-type ScaleParams :: ConfigPhase -> Type -> Type
-data ScaleParams p a = MkScaleParams
+type ScaleParams :: ConfigPhase -> Type
+data ScaleParams p = MkScaleParams
   { -- | Scale factor.
-    factor :: Maybe (Positive a),
+    factor :: Maybe PDouble,
     -- | Quantity to scale.
-    quantity :: ScaleQuantityF p a,
+    quantity :: ScaleQuantityF p,
     -- | Possible output rate.
     rate :: Maybe RateType,
     -- | Possible output unit.
@@ -59,23 +59,21 @@ data ScaleParams p a = MkScaleParams
 
 makeFieldLabelsNoPrefix ''ScaleParams
 
-type ScaleParamsArgs a = ScaleParams ConfigPhaseArgs a
+type ScaleParamsArgs = ScaleParams ConfigPhaseArgs
 
-type ScaleParamsFinal a = ScaleParams ConfigPhaseFinal a
+type ScaleParamsFinal = ScaleParams ConfigPhaseFinal
 
-deriving stock instance
-  (Eq a, Eq (ScaleQuantityF p a)) => Eq (ScaleParams p a)
+deriving stock instance (Eq (ScaleQuantityF p)) => Eq (ScaleParams p)
 
-deriving stock instance
-  (Show a, Show (ScaleQuantityF p a)) => Show (ScaleParams p a)
+deriving stock instance (Show (ScaleQuantityF p)) => Show (ScaleParams p)
 
 -- | Evolve scale params' phase.
 evolvePhase ::
   ( HasCallStack,
     MonadThrow m
   ) =>
-  ScaleParamsArgs a ->
-  m (ScaleParamsFinal a)
+  ScaleParamsArgs ->
+  m ScaleParamsFinal
 evolvePhase args =
   case ( ddpArgs ^. #mSomeDistance,
          ddpArgs ^. #mDuration,

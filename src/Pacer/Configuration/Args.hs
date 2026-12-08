@@ -29,7 +29,6 @@ import Options.Applicative qualified as OA
 import Options.Applicative.Help.Chunk (Chunk (Chunk))
 import Options.Applicative.Help.Chunk qualified as Chunk
 import Options.Applicative.Types (ArgPolicy (Intersperse))
-import Pacer.Class.Parser qualified as P
 import Pacer.Command qualified as Command
 import Pacer.Configuration.Args.TH qualified as TH
 import Pacer.Configuration.Logging (LogLevelParam, LogVerbosity)
@@ -50,9 +49,9 @@ data VersionInfo = MkVersionInfo
 makeFieldLabelsNoPrefix ''VersionInfo
 
 -- | CLI args.
-data Args a = MkArgs
+data Args = MkArgs
   { -- | Command to run.
-    command :: Command.Command ConfigPhaseArgs a,
+    command :: Command.Command ConfigPhaseArgs,
     -- | Optional config.
     configPath :: Maybe OsPath,
     -- | Optional logging.
@@ -65,15 +64,7 @@ data Args a = MkArgs
 makeFieldLabelsNoPrefix ''Args
 
 -- | Optparse-Applicative info.
-parserInfo ::
-  forall a.
-  ( Fromℚ a,
-    Ord a,
-    P.Parser a,
-    Semifield a,
-    Show a
-  ) =>
-  ParserInfo (Args a)
+parserInfo :: ParserInfo Args
 parserInfo =
   ParserInfo
     { infoParser = argsParser,
@@ -96,15 +87,7 @@ parserInfo =
 
 -- TODO: Update the description.
 
-argsParser ::
-  forall a.
-  ( Fromℚ a,
-    Ord a,
-    P.Parser a,
-    Semifield a,
-    Show a
-  ) =>
-  Parser (Args a)
+argsParser :: Parser Args
 argsParser =
   MkArgs
     <$> Command.parser

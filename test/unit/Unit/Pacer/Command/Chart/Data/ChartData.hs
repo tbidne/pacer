@@ -80,7 +80,7 @@ testSmoothFaqEx =
         ]
 
 mkSmoothTest ::
-  NESeq (SomeActivity Double) ->
+  NESeq SomeActivity ->
   Maybe (Tuple2 TestName OsPath) ->
   Word16 ->
   ChartSmoothType ->
@@ -129,7 +129,7 @@ mkSmoothTest activities mNames sumPeriod smoothType smoothPeriod =
 
 smoothGoldenRunner ::
   -- | Activities
-  NESeq (SomeActivity Double) ->
+  NESeq SomeActivity ->
   -- | Sum period.
   Word16 ->
   -- | Smooth type.
@@ -218,7 +218,7 @@ testAllGroupsProps = testProp desc "testAllGroupsProps" $ do
 
     toInt = fromIntegral @Word8 @Int
 
-defActivities :: NESeq (SomeActivity Double)
+defActivities :: NESeq SomeActivity
 defActivities =
   toNESeq
     [ mkAct "2024-07-01" 5 1200,
@@ -239,7 +239,7 @@ defActivities =
       mkAct "2024-08-08" 8 1700
     ]
 
-mkAct :: Text -> Double -> Double -> SomeActivity Double
+mkAct :: Text -> Double -> Double -> SomeActivity
 mkAct ts dist duration =
   MkSomeActivity
     SKilometer

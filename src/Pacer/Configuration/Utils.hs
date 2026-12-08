@@ -77,19 +77,10 @@ import Pacer.Prelude
 -- an entirely different meaning. Therefore it makes sense to have the units
 -- optional here, so we might as well make the units optional wherever
 -- sensible.
-type PaceOptUnits a = Either (SomePace a) (Duration a)
+type PaceOptUnits = Either SomePace Duration
 
-paceOptUnitsParserHelp ::
-  forall a.
-  ( Fromℚ a,
-    Ord a,
-    P.Parser a,
-    Semifield a,
-    Show a
-  ) =>
-  String ->
-  Parser (PaceOptUnits a)
-paceOptUnitsParserHelp @a helpTxt =
+paceOptUnitsParserHelp :: String -> Parser PaceOptUnits
+paceOptUnitsParserHelp helpTxt =
   OA.option
     read
     ( mconcat
@@ -99,7 +90,7 @@ paceOptUnitsParserHelp @a helpTxt =
         ]
     )
   where
-    read :: ReadM (PaceOptUnits a)
+    read :: ReadM PaceOptUnits
     read = do
       s <- OA.str
       case P.parseAll s of
@@ -117,25 +108,17 @@ paceOptUnitsParserHelp @a helpTxt =
                     err2
                   ]
 
-data DistancePaceArgs a = MkDistancePaceArgs
+data DistancePaceArgs = MkDistancePaceArgs
   { -- | Possible distance.
-    mSomeDistance :: Maybe (SomeDistance a),
+    mSomeDistance :: Maybe SomeDistance,
     -- | Possible pace.
-    mSomePace :: Maybe (SomePace a),
+    mSomePace :: Maybe SomePace,
     -- | Possible speed.
-    mSomeSpeed :: Maybe (SomeSpeed a)
+    mSomeSpeed :: Maybe SomeSpeed
   }
   deriving stock (Eq, Show)
 
-dpArgsParser ::
-  forall a.
-  ( Fromℚ a,
-    Ord a,
-    P.Parser a,
-    Semifield a,
-    Show a
-  ) =>
-  Parser (DistancePaceArgs a)
+dpArgsParser :: Parser DistancePaceArgs
 dpArgsParser = OA.parserOptionGroup "Quantities:" $ do
   mSomeDistance <- OA.optional someDistanceParser
   mSomePace <- OA.optional somePaceParser
@@ -150,28 +133,19 @@ dpArgsParser = OA.parserOptionGroup "Quantities:" $ do
 
 -- | Args for derive and scale. All args are optional, though we require
 -- exactly 2 and 1, respectively.
-data DistanceDurationPaceSpeedArgs a = MkDistanceDurationPaceSpeedArgs
+data DistanceDurationPaceSpeedArgs = MkDistanceDurationPaceSpeedArgs
   { -- | Possible duration.
-    mDuration :: Maybe (Duration a),
+    mDuration :: Maybe Duration,
     -- | Possible pace.
-    mPaceOptUnits :: Maybe (PaceOptUnits a),
+    mPaceOptUnits :: Maybe PaceOptUnits,
     -- | Possible distance.
-    mSomeDistance :: Maybe (SomeDistance a),
+    mSomeDistance :: Maybe SomeDistance,
     -- | Possible speed.
-    mSomeSpeed :: Maybe (SomeSpeed a)
+    mSomeSpeed :: Maybe SomeSpeed
   }
   deriving stock (Eq, Show)
 
-ddpArgsParser ::
-  forall a.
-  ( Fromℚ a,
-    Ord a,
-    P.Parser a,
-    Semifield a,
-    Show a
-  ) =>
-  String ->
-  Parser (DistanceDurationPaceSpeedArgs a)
+ddpArgsParser :: String -> Parser DistanceDurationPaceSpeedArgs
 ddpArgsParser paceOptUnitsHelp = OA.parserOptionGroup "Quantities:" $ do
   mDuration <- OA.optional durationParser
   mPaceOptUnits <- OA.optional $ paceOptUnitsParserHelp paceOptUnitsHelp
@@ -219,14 +193,7 @@ rateParser =
     helpTxt =
       "Converts output rate values (pace or speed) to the given rate type."
 
-durationParser ::
-  forall a.
-  ( Fromℚ a,
-    Ord a,
-    Semifield a,
-    Show a
-  ) =>
-  Parser (Duration a)
+durationParser :: Parser Duration
 durationParser =
   OA.option
     readParseable
@@ -237,15 +204,7 @@ durationParser =
         ]
     )
 
-someDistanceParser ::
-  forall a.
-  ( AMonoid a,
-    Fromℚ a,
-    Ord a,
-    P.Parser a,
-    Show a
-  ) =>
-  Parser (SomeDistance a)
+someDistanceParser :: Parser SomeDistance
 someDistanceParser =
   OA.option
     readParseable
@@ -257,15 +216,7 @@ someDistanceParser =
         ]
     )
 
-somePaceParser ::
-  forall a.
-  ( Fromℚ a,
-    Ord a,
-    P.Parser a,
-    Semifield a,
-    Show a
-  ) =>
-  Parser (SomePace a)
+somePaceParser :: Parser SomePace
 somePaceParser =
   OA.option
     readSomePace
@@ -278,15 +229,7 @@ somePaceParser =
   where
     helpTxt = "A pace e.g. '4m30s/km', '1h5m /mi', '4:30/km'."
 
-someSpeedParser ::
-  forall a.
-  ( Fromℚ a,
-    Ord a,
-    P.Parser a,
-    Semifield a,
-    Show a
-  ) =>
-  Parser (SomeSpeed a)
+someSpeedParser :: Parser SomeSpeed
 someSpeedParser =
   OA.option
     readSomeSpeed
@@ -320,25 +263,11 @@ readPath pathParser = do
 -- NOTE: [Normalizing rate input]
 --
 -- All Pace inputs should be normalized.
-readSomePace ::
-  ( Fromℚ a,
-    Ord a,
-    P.Parser a,
-    Semifield a,
-    Show a
-  ) =>
-  ReadM (SomePace a)
+readSomePace :: ReadM SomePace
 readSomePace = Pace.liftSomePace Pace.normalize <$> readParseable
 
 -- See NOTE: [Normalizing rate input]
-readSomeSpeed ::
-  ( Fromℚ a,
-    Ord a,
-    P.Parser a,
-    Semifield a,
-    Show a
-  ) =>
-  ReadM (SomeSpeed a)
+readSomeSpeed :: ReadM SomeSpeed
 readSomeSpeed = Speed.liftSomeSpeed Speed.normalize <$> readParseable
 
 readParseable :: (P.Parser a) => ReadM a

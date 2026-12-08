@@ -72,19 +72,13 @@ instance ToJSON Charts where
 
 -- | Given activities and chart requests, generates a series of charts, or the
 mkCharts ::
-  forall es a.
-  ( Fromℤ a,
-    Logger :> es,
-    MetricSpace a,
-    Ord a,
-    Reader LogEnv :> es,
-    Semifield a,
-    Show a,
-    Toℝ a
+  forall es.
+  ( Logger :> es,
+    Reader LogEnv :> es
   ) =>
   Maybe ChartConfig ->
-  SomeActivities a ->
-  ChartRequests a ->
+  SomeActivities ->
+  ChartRequests ->
   Eff es (Result CreateChartE Charts)
 mkCharts @es mConfig activities requests =
   ( toCharts
@@ -128,19 +122,13 @@ mkCharts @es mConfig activities requests =
     requestsChartThemeCfg = preview (#themeConfig % _Just) requests
 
 mkChart ::
-  forall es a.
-  ( Fromℤ a,
-    Logger :> es,
-    MetricSpace a,
-    Ord a,
-    Reader LogEnv :> es,
-    Semifield a,
-    Show a,
-    Toℝ a
+  forall es.
+  ( Logger :> es,
+    Reader LogEnv :> es
   ) =>
-  List (FilterExpr a) ->
-  SomeActivities a ->
-  ChartRequest a ->
+  List FilterExpr ->
+  SomeActivities ->
+  ChartRequest ->
   Eff es (Result CreateChartE Chart)
 mkChart globalFilters someActivities request = fmap toChart <$> eChartData
   where

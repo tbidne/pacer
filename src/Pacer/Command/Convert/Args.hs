@@ -6,7 +6,6 @@ where
 
 import Options.Applicative (Parser)
 import Options.Applicative qualified as OA
-import Pacer.Class.Parser qualified as P
 import Pacer.Command.Convert.Params
   ( ConvertParams (MkConvertParams, quantity, rate, unit),
     ConvertParamsArgs,
@@ -15,15 +14,7 @@ import Pacer.Configuration.Utils qualified as Utils
 import Pacer.Prelude
 
 -- | Parse convert args.
-parser ::
-  forall a.
-  ( Fromℚ a,
-    Ord a,
-    P.Parser a,
-    Semifield a,
-    Show a
-  ) =>
-  Parser (ConvertParamsArgs a)
+parser :: Parser ConvertParamsArgs
 parser = do
   quantity <- Utils.dpArgsParser
   rate <- OA.optional Utils.rateParser

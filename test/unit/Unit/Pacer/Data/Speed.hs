@@ -47,7 +47,7 @@ testParseSomeSpeedGenText :: TestTree
 testParseSomeSpeedGenText = testProp desc "testParseSomeSpeedGenText" $ do
   t <- forAll genSomeSpeedText
 
-  parseOrDieM_ @(SomeSpeed Double) t
+  parseOrDieM_ @SomeSpeed t
   where
     desc = "Parses text to SomeSpeed"
 
@@ -59,7 +59,7 @@ testParseSpeedCases = testCase "Parses text to expected SomeSpeed" $ do
         Ok (mkSomeSpeedD sdist eDist eDur) @=? Parser.parse t
 
   for_ zVals $ \t -> do
-    assertErr "PDouble zero" $ Parser.parse @(SomeSpeed Double) t
+    assertErr "PDouble zero" $ Parser.parse @SomeSpeed t
   where
     vals =
       [ (5, 1, Meter, "5m/s"),
@@ -86,7 +86,7 @@ testParseSpeedCases = testCase "Parses text to expected SomeSpeed" $ do
 testParseSpeedFailureCases :: TestTree
 testParseSpeedFailureCases = testCase "Parse failures" $ do
   for_ vals $ \(d, t) -> do
-    assertErr d $ Parser.parseAll @(SomeSpeed Double) t
+    assertErr d $ Parser.parseAll @SomeSpeed t
   where
     vals =
       [ ("Empty", ""),
@@ -193,10 +193,10 @@ testFromPaceCases = testCase "fromPace cases" $ do
   "20 km/h" @=? display (Speed.fromSomePace $ Pace.mkSp SKilometer 180 1)
   "10 mi/h" @=? display (Speed.fromSomePace $ Pace.mkSp SMile 360 1)
 
-normalizeSp :: SomeSpeed Double -> SomeSpeed Double
+normalizeSp :: SomeSpeed -> SomeSpeed
 normalizeSp = Speed.liftSomeSpeed Speed.normalize
 
-mkSs :: SDistanceUnit d -> Double -> Double -> SomeSpeed Double
+mkSs :: SDistanceUnit d -> Double -> Double -> SomeSpeed
 mkSs sz dist dur =
   MkSomeSpeed sz
     $ MkSpeed
@@ -222,7 +222,7 @@ genSomeSpeedText = do
         u
       ]
 
-genSomeSpeed :: Gen (SomeSpeed Double)
+genSomeSpeed :: Gen SomeSpeed
 genSomeSpeed = do
   dist <- Dist.genSomeDistance
   seconds <- Duration.genDuration

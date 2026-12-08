@@ -80,7 +80,7 @@ instance (Display a) => Display (Expr a) where
           else "(" <> go e <> ")"
 
 -- | Alias for a filter expression.
-type FilterExpr a = Expr (FilterType a)
+type FilterExpr = Expr FilterType
 
 instance (Parser a) => FromJSON (Expr a) where
   parseJSON = Json.withText "Expr" (failErr . lexParse)
@@ -300,7 +300,7 @@ lexParse txt = do
 guardMActivityType ::
   (Applicative f) =>
   -- | Filters to run on the type.
-  List (Expr (FilterType a)) ->
+  List (Expr FilterType) ->
   -- | Possible Type.
   Maybe ActivityType ->
   -- | Action.
@@ -321,7 +321,7 @@ guardMActivityType globalFilters mAType m = do
 guardActivityType ::
   (Applicative f) =>
   -- | Filters to run on the type.
-  List (Expr (FilterType a)) ->
+  List (Expr FilterType) ->
   -- | Type.
   ActivityType ->
   -- | Action.

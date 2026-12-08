@@ -17,15 +17,7 @@ import Pacer.Configuration.Utils qualified as Utils
 import Pacer.Prelude
 
 -- | Parses vdot params.
-parser ::
-  forall a.
-  ( Fromℚ a,
-    Ord a,
-    P.Parser a,
-    Semifield a,
-    Show a
-  ) =>
-  Parser (VDotParamsArgs a)
+parser :: Parser VDotParamsArgs
 parser = do
   quantity <- Utils.ddpArgsParser "A pace e.g. '4m30s/km', '1h5m /mi', '4:30'."
   color <- colorParser
@@ -48,14 +40,7 @@ colorParser = OA.optional (Utils.switchParser mods)
 
     helpTxt = "Enables output colors. Defaults to 'on' for --output full."
 
-outputParser ::
-  ( AMonoid a,
-    Fromℚ a,
-    Ord a,
-    P.Parser a,
-    Show a
-  ) =>
-  Parser (Maybe (VDotOutput a))
+outputParser :: Parser (Maybe VDotOutput)
 outputParser =
   OA.optional
     $ OA.option

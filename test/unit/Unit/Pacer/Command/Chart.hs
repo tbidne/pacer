@@ -611,7 +611,7 @@ testUpdateLabels = testCase "Updates labels from map" $ do
     -- 1. Activities is a union
     -- 2. Activities do _not_ use overlap logic
     -- 3. timezone utc change?
-    activities :: SomeActivities Double
+    activities :: SomeActivities
     activities = MkSomeActivities $ unsafeNESet [x1, x2, x3, x4]
 
     activitiesExpected = [y1, y2, y3, y4]

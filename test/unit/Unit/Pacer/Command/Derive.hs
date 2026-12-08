@@ -32,14 +32,14 @@ testDeriveDistance =
     (go <$> quantities)
   where
     go (paceTxt, distTxt, durationTxt) = testCase desc $ do
-      let pace :: SomePace Double
+      let pace :: SomePace
           pace = parseOrDie paceTxt
 
-          distOut = parseOrDie @(SomeDistance Double) distTxt
+          distOut = parseOrDie @SomeDistance distTxt
 
           distDispTxt = display distOut
 
-          tSec = parseOrDie @(Duration Double) durationTxt
+          tSec = parseOrDie @Duration durationTxt
 
       let rSec = displaySomeDistance tSec pace
 
@@ -63,10 +63,10 @@ testDeriveDuration =
     (go <$> quantities)
   where
     go (paceTxt, distTxt, durationTxt) = testCase desc $ do
-      let pace = parseOrDie @(SomePace Double) paceTxt
-          dist = parseOrDie @(SomeDistance Double) distTxt
+      let pace = parseOrDie @SomePace paceTxt
+          dist = parseOrDie @SomeDistance distTxt
 
-          durationDispTxt = display $ parseOrDie @(Duration Double) durationTxt
+          durationDispTxt = display $ parseOrDie @Duration durationTxt
 
       let r = displaySomeDuration dist pace
 
@@ -90,12 +90,12 @@ testDerivePace =
     (go <$> quantities)
   where
     go (paceTxt, distTxt, durationTxt) = testCase desc $ do
-      let dist :: SomeDistance Double
+      let dist :: SomeDistance
           dist = parseOrDie distTxt
 
-          paceDispTxt = display $ parseOrDie @(SomePace Double) paceTxt
+          paceDispTxt = display $ parseOrDie @SomePace paceTxt
 
-          tSec = parseOrDie @(Duration Double) durationTxt
+          tSec = parseOrDie @Duration durationTxt
 
       let rSec = displaySomePace dist tSec
 
@@ -112,13 +112,13 @@ testDerivePace =
                 paceTxt
               ]
 
-displaySomeDistance :: Duration Double -> SomePace Double -> Text
+displaySomeDistance :: Duration -> SomePace -> Text
 displaySomeDistance duration = display . Derive.deriveSomeDistance duration
 
-displaySomeDuration :: SomeDistance Double -> SomePace Double -> Text
+displaySomeDuration :: SomeDistance -> SomePace -> Text
 displaySomeDuration dist = display . Derive.deriveSomeDuration dist
 
-displaySomePace :: SomeDistance Double -> Duration Double -> Text
+displaySomePace :: SomeDistance -> Duration -> Text
 displaySomePace dist = display . Derive.deriveSomePace dist
 
 -- Pace, Distance, Time for testing calculations. In general, these values

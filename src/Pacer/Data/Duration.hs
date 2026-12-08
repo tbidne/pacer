@@ -37,8 +37,8 @@ import Text.Megaparsec qualified as MP
 -------------------------------------------------------------------------------
 
 -- | Represents time as seconds.
-type Duration :: Type -> Type
-newtype Duration a = MkDuration {unDuration :: Positive a}
+type Duration :: Type
+newtype Duration = MkDuration {unDuration :: PDouble}
   deriving stock (Generic, Show)
   deriving anyclass (NFData)
 
@@ -48,13 +48,13 @@ makeFieldLabelsNoPrefix ''Duration
 --                                Base Classes                               --
 -------------------------------------------------------------------------------
 
-instance (MetricSpace a) => Eq (Duration a) where
+instance Eq Duration where
   MkDuration x == MkDuration y = ɛEq 1 x y
 
-instance (MetricSpace a, Ord a) => Ord (Duration a) where
+instance Ord Duration where
   dx@(MkDuration x) <= dy@(MkDuration y) = dx == dy || x < y
 
-instance (Toℚ a) => Display (Duration a) where
+instance Display Duration where
   displayBuilder x =
     mconcat
       [ hTxt,
@@ -83,13 +83,13 @@ instance (Toℚ a) => Display (Duration a) where
 --                                   Algebra                                 --
 -------------------------------------------------------------------------------
 
-instance (ASemigroup a) => ASemigroup (Duration a) where
+instance ASemigroup Duration where
   (.+.) = liftDuration2 (.+.)
 
-instance (MSemigroup a) => MSemiSpace (Duration a) (Positive a) where
+instance MSemiSpace Duration PDouble where
   MkDuration x .* k = MkDuration (x .*. k)
 
-instance (MGroup a) => MSpace (Duration a) (Positive a) where
+instance MSpace Duration PDouble where
   MkDuration x .% k = MkDuration (x .%. k)
 
 -------------------------------------------------------------------------------
@@ -104,10 +104,7 @@ instance (MGroup a) => MSpace (Duration a) (Positive a) where
 --
 -- See NOTE: [SomeDuration Parsing]
 
-instance
-  (AMonoid a, Fromℤ a, Ord a, Show a) =>
-  Parser (Duration a)
-  where
+instance Parser Duration where
   parser = do
     txt <-
       MP.takeWhile1P
@@ -126,28 +123,23 @@ instance
 -------------------------------------------------------------------------------
 
 liftDuration ::
-  (Positive a -> Positive a) ->
-  Duration a ->
-  Duration a
+  (PDouble -> PDouble) ->
+  Duration ->
+  Duration
 liftDuration f (MkDuration x) = MkDuration (f x)
 
 liftDuration2 ::
-  (Positive a -> Positive a -> Positive a) ->
-  Duration a ->
-  Duration a ->
-  Duration a
+  (PDouble -> PDouble -> PDouble) ->
+  Duration ->
+  Duration ->
+  Duration
 liftDuration2 f (MkDuration x) (MkDuration y) = MkDuration (f x y)
 
 -- | Gives the default duration when creating speeds.
 speedDuration ::
-  forall (d :: DistanceUnit) a.
-  ( AMonoid a,
-    Fromℤ a,
-    Ord a,
-    Show a,
-    SingI d
-  ) =>
-  Duration a
+  forall (d :: DistanceUnit).
+  (SingI d) =>
+  Duration
 speedDuration @d = MkDuration . fromℤ $ case dunit of
   Meter -> 1
   Kilometer -> 3_600
@@ -155,12 +147,12 @@ speedDuration @d = MkDuration . fromℤ $ case dunit of
   where
     dunit = fromSing (sing @d)
 
-toHrMinSec :: (Toℚ a) => Duration a -> Tuple3 Word32 Word32 Word32
-toHrMinSec (MkDuration d) = normalizeTime (h_init, m_init, s_init)
+toHrMinSec :: Duration -> Tuple3 Word32 Word32 Word32
+toHrMinSec (MkDuration (MkPositive d)) = normalizeTime (h_init, m_init, s_init)
   where
     -- total_seconds: duration in seconds, via a -> Rational -> Double
     total_seconds :: Double
-    total_seconds = toℝ d
+    total_seconds = d
 
     -- In general _init means the calculated value __before__ we handle
     -- normalizing (e.g. 60 seconds -> 1 minute).
@@ -192,7 +184,7 @@ toHrMinSec (MkDuration d) = normalizeTime (h_init, m_init, s_init)
     k_hr :: Double
     k_hr = 3_600
 
-toTimeString :: (Toℚ a) => Duration a -> Text
+toTimeString :: Duration -> Text
 toTimeString d =
   mconcat
     [ showu h "h",
@@ -229,9 +221,7 @@ normalizeTime (h, m, s) = (h_final, m_final, s_final)
 -- - 2h
 -- - 1h2m
 displayBuilderShort ::
-  forall a.
-  (Toℚ a) =>
-  Duration a ->
+  Duration ->
   TextBuilderLinear
 displayBuilderShort dur = case toHrMinSec dur of
   (1, 0, 0) -> "h"

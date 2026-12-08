@@ -134,7 +134,8 @@ convertToMeters ::
   ( ConvertDistance a,
     ToConstraints a Meter
   ) =>
-  a -> ConvertedDistance a Meter
+  a ->
+  ConvertedDistance a Meter
 convertToMeters = convertDistance Meter
 
 -- | Convert to kilometers.

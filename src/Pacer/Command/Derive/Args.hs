@@ -6,7 +6,6 @@ where
 
 import Options.Applicative (Parser)
 import Options.Applicative qualified as OA
-import Pacer.Class.Parser qualified as P
 import Pacer.Command.Derive.Params
   ( DeriveParams (MkDeriveParams, quantity, rate, unit),
     DeriveParamsArgs,
@@ -15,15 +14,7 @@ import Pacer.Configuration.Utils qualified as Utils
 import Pacer.Prelude
 
 -- | Parses derive params.
-parser ::
-  forall a.
-  ( Fromℚ a,
-    Ord a,
-    P.Parser a,
-    Semifield a,
-    Show a
-  ) =>
-  Parser (DeriveParamsArgs a)
+parser :: Parser DeriveParamsArgs
 parser = do
   quantity <- Utils.ddpArgsParser helpTxt
   rate <- OA.optional Utils.rateParser

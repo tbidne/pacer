@@ -38,23 +38,23 @@ import Pacer.Exception
   )
 import Pacer.Prelude
 
-type VDotQuantitiesF :: ConfigPhase -> Type -> Type
-type family VDotQuantitiesF p a where
-  VDotQuantitiesF ConfigPhaseArgs a = DistanceDurationPaceSpeedArgs a
-  VDotQuantitiesF ConfigPhaseFinal a = DeriveQuantity a
+type VDotQuantitiesF :: ConfigPhase -> Type
+type family VDotQuantitiesF p where
+  VDotQuantitiesF ConfigPhaseArgs = DistanceDurationPaceSpeedArgs
+  VDotQuantitiesF ConfigPhaseFinal = DeriveQuantity
 
-data VDotOutput a
-  = VDotOutputDist (SomeDistance a)
+data VDotOutput
+  = VDotOutputDist SomeDistance
   | VDotOutputFull
   | VDotOutputSimple
   deriving stock (Eq, Show)
 
 -- | VDot parameters.
-type VDotParams :: ConfigPhase -> Type -> Type
-data VDotParams p a = MkVDotParams
+type VDotParams :: ConfigPhase -> Type
+data VDotParams p = MkVDotParams
   { color :: ConfigPhaseF p Bool,
-    output :: ConfigPhaseF p (VDotOutput a),
-    quantity :: VDotQuantitiesF p a
+    output :: ConfigPhaseF p VDotOutput,
+    quantity :: VDotQuantitiesF p
   }
 
 makeFieldLabelsNoPrefix ''VDotParams
@@ -65,25 +65,25 @@ type VDotParamsFinal = VDotParams ConfigPhaseFinal
 
 deriving stock instance
   ( Eq (ConfigPhaseF p Bool),
-    Eq (ConfigPhaseF p (VDotOutput a)),
-    Eq (VDotQuantitiesF p a)
+    Eq (ConfigPhaseF p VDotOutput),
+    Eq (VDotQuantitiesF p)
   ) =>
-  Eq (VDotParams p a)
+  Eq (VDotParams p)
 
 deriving stock instance
   ( Show (ConfigPhaseF p Bool),
-    Show (ConfigPhaseF p (VDotOutput a)),
-    Show (VDotQuantitiesF p a)
+    Show (ConfigPhaseF p VDotOutput),
+    Show (VDotQuantitiesF p)
   ) =>
-  Show (VDotParams p a)
+  Show (VDotParams p)
 
 -- | Evolve scale params' phase.
 evolvePhase ::
   ( HasCallStack,
     MonadThrow m
   ) =>
-  VDotParamsArgs a ->
-  m (VDotParamsFinal a)
+  VDotParamsArgs ->
+  m VDotParamsFinal
 evolvePhase args =
   case ( ddpArgs ^. #mDuration,
          ddpArgs ^. #mPaceOptUnits,

@@ -39,23 +39,23 @@ import Pacer.Exception
 import Pacer.Prelude
 
 -- | Quantity to derive.
-data DeriveQuantity a
+data DeriveQuantity
   = -- | Derives distance from duration and pace.
-    DeriveDistance (Duration a) (Either (SomePace a) (SomeSpeed a))
+    DeriveDistance Duration (Either SomePace SomeSpeed)
   | -- | Derives duration from pace and distance.
-    DeriveDuration (Either3 (SomePace a) (Duration a) (SomeSpeed a)) (SomeDistance a)
+    DeriveDuration (Either3 SomePace Duration SomeSpeed) SomeDistance
   | -- | Derives pace from duration and distance.
-    DerivePace (Duration a) (SomeDistance a)
+    DerivePace Duration SomeDistance
 
-type family DeriveQuantityF p a where
-  DeriveQuantityF ConfigPhaseArgs a = DistanceDurationPaceSpeedArgs a
-  DeriveQuantityF ConfigPhaseFinal a = DeriveQuantity a
+type family DeriveQuantityF p where
+  DeriveQuantityF ConfigPhaseArgs = DistanceDurationPaceSpeedArgs
+  DeriveQuantityF ConfigPhaseFinal = DeriveQuantity
 
 -- | Derive params.
-type DeriveParams :: ConfigPhase -> Type -> Type
-data DeriveParams p a = MkDeriveParams
+type DeriveParams :: ConfigPhase -> Type
+data DeriveParams p = MkDeriveParams
   { -- | Quantity to derive.
-    quantity :: DeriveQuantityF p a,
+    quantity :: DeriveQuantityF p,
     -- | Possible output rate.
     rate :: Maybe RateType,
     -- | Possible output unit.
@@ -64,23 +64,23 @@ data DeriveParams p a = MkDeriveParams
 
 makeFieldLabelsNoPrefix ''DeriveParams
 
-type DeriveParamsArgs a = DeriveParams ConfigPhaseArgs a
+type DeriveParamsArgs = DeriveParams ConfigPhaseArgs
 
-type DeriveParamsFinal a = DeriveParams ConfigPhaseFinal a
-
-deriving stock instance
-  (Eq (DeriveQuantityF p a)) => Eq (DeriveParams p a)
+type DeriveParamsFinal = DeriveParams ConfigPhaseFinal
 
 deriving stock instance
-  (Show (DeriveQuantityF p a)) => Show (DeriveParams p a)
+  (Eq (DeriveQuantityF p)) => Eq (DeriveParams p)
+
+deriving stock instance
+  (Show (DeriveQuantityF p)) => Show (DeriveParams p)
 
 -- | Evolve derive params' phase.
 evolvePhase ::
   ( HasCallStack,
     MonadThrow m
   ) =>
-  DeriveParamsArgs a ->
-  m (DeriveParamsFinal a)
+  DeriveParamsArgs ->
+  m DeriveParamsFinal
 evolvePhase args =
   case ( ddpArgs ^. #mDuration,
          ddpArgs ^. #mPaceOptUnits,

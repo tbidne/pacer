@@ -23,16 +23,11 @@ import Pacer.Prelude
 
 -- | Handles vdot command.
 handle ::
-  forall es a.
-  ( Field a,
-    Fromℚ a,
-    HasCallStack,
-    Ord a,
-    Show a,
-    Terminal :> es,
-    Toℚ a
+  forall es.
+  ( HasCallStack,
+    Terminal :> es
   ) =>
-  VDotParamsFinal a ->
+  VDotParamsFinal ->
   Eff es Unit
 handle params = case params ^. #output of
   VDotOutputDist dist -> Utils.putDisplayLn $ Calc.calcVDotDist vdot dist
@@ -42,14 +37,7 @@ handle params = case params ^. #output of
     (speed, duration) = mkVDotParams params
     vdot = Calc.calcVdot speed duration
 
-mkVDotParams ::
-  ( Fromℤ a,
-    Ord a,
-    Semifield a,
-    Show a
-  ) =>
-  VDotParamsFinal a ->
-  Tuple2 (SomeSpeed a) (Duration a)
+mkVDotParams :: VDotParamsFinal -> Tuple2 SomeSpeed Duration
 mkVDotParams params = case params ^. #quantity of
   DeriveDistance dur rate -> case rate of
     Left pace -> (Speed.fromSomePace pace, dur)

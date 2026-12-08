@@ -82,10 +82,10 @@ instance SingKind RateType where
 -------------------------------------------------------------------------------
 
 -- | Relates distance and time.
-type Rate :: RateType -> DistanceUnit -> Type -> Type
-data Rate r d a = MkRate
-  { distance :: Distance d a,
-    duration :: Duration a
+type Rate :: RateType -> DistanceUnit -> Type
+data Rate r d = MkRate
+  { distance :: Distance d,
+    duration :: Duration
   }
   deriving stock (Eq, Generic)
   deriving anyclass (NFData)
@@ -96,8 +96,8 @@ makeFieldLabelsNoPrefix ''Rate
 --                                Base Classes                               --
 -------------------------------------------------------------------------------
 
-instance (Show a, SingI d, SingI r) => Show (Rate r d a) where
-  showsPrec :: forall r2 e. (SingI r2, SingI e) => Int -> Rate r2 e a -> String -> String
+instance (SingI d, SingI r) => Show (Rate r d) where
+  showsPrec :: forall r2 e. (SingI r2, SingI e) => Int -> Rate r2 e -> String -> String
   showsPrec @r2 i (MkRate d t) =
     showParen
       (i >= 11)
@@ -117,11 +117,11 @@ instance (Show a, SingI d, SingI r) => Show (Rate r d a) where
 -------------------------------------------------------------------------------
 
 applyNumerator ::
-  forall r d a.
+  forall r d.
   (SingI r) =>
-  (Positive a -> Positive a) ->
-  Rate r d a ->
-  Rate r d a
+  (PDouble -> PDouble) ->
+  Rate r d ->
+  Rate r d
 applyNumerator @r f rate =
   MkRate
     { distance,
@@ -135,10 +135,10 @@ applyNumerator @r f rate =
     rateDist = rate ^. #distance
     rateDur = rate ^. #duration
 
-retag :: forall r1 d a. forall r2 -> Rate r1 d a -> Rate r2 d a
+retag :: forall r1 d. forall r2 -> Rate r1 d -> Rate r2 d
 retag _ = retag_
 
-retag_ :: forall r1 r2 d a. Rate r1 d a -> Rate r2 d a
+retag_ :: forall r1 r2 d. Rate r1 d -> Rate r2 d
 retag_ rate = MkRate {distance, duration}
   where
     distance = rate ^. #distance

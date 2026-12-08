@@ -72,7 +72,7 @@ testVDotDistCases = testCase desc $ do
   where
     desc = "calcVDotDist cases"
 
-    vals :: List (Tuple2 VDot (SomeDistance Double))
+    vals :: List (Tuple2 VDot SomeDistance)
     vals =
       [ (MkVDot 78.6, mkSd SMeter 870),
         (MkVDot 86.7, mkSd SMeter 1032),
@@ -85,8 +85,8 @@ vdotEq = ɛEq 0.11
 
 deriveVDot ::
   VDot ->
-  SomeDistance Double ->
-  Tuple4 (Duration Double) (SomeSpeed Double) VDot VDot
+  SomeDistance ->
+  Tuple4 Duration SomeSpeed VDot VDot
 deriveVDot vdot dist = (dur, speed, vdotDerived, vdotFinal)
   where
     dur = Calc.calcVDotDist vdot dist
@@ -100,7 +100,7 @@ deriveVDot vdot dist = (dur, speed, vdotDerived, vdotFinal)
         . display
         $ vdotDerived
 
-mkSd :: SDistanceUnit d -> Double -> SomeDistance Double
+mkSd :: SDistanceUnit d -> Double -> SomeDistance
 mkSd sz d = MkSomeDistance sz (MkDistance (unsafePositive d))
 
 genVDot :: Gen VDot
@@ -113,7 +113,7 @@ genVDot = MkVDot <$> TUtils.genDoubleRange 20 90
 -- VDot is intended for aerobic events, so it makes sense that is breaks
 -- down at lesser distances. Moreover, we only use bisect in the
 -- [1500, marathon] range, so we do not need to worry about other values.
-genSomeDistance :: Gen (SomeDistance Double)
+genSomeDistance :: Gen SomeDistance
 genSomeDistance = do
   d <- TUtils.genDoubleRange 800 (42_195 * 2)
 

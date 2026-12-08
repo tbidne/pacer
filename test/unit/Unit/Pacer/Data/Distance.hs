@@ -59,12 +59,12 @@ parseTests =
 testParseDistanceGenText :: TestTree
 testParseDistanceGenText = testProp desc "testParseDistanceGenText" $ do
   d <- forAll genDistanceText
-  parseOrDieM_ @(Meters Double) d
-  parseOrDieM_ @(Kilometers Double) d
-  parseOrDieM_ @(Miles Double) d
+  parseOrDieM_ @Meters d
+  parseOrDieM_ @Kilometers d
+  parseOrDieM_ @Miles d
 
   sd <- forAll genSomeDistanceText
-  parseOrDieM_ @(SomeDistance Double) sd
+  parseOrDieM_ @SomeDistance sd
   where
     desc = "Parses text to (Some)Distance"
 
@@ -86,7 +86,7 @@ testParseDisplayRoundtrip = testProp desc name $ do
   let t = display r
   annotateUnpack t
 
-  r2 <- parseOrDieM @(SomeDistance Double) t
+  r2 <- parseOrDieM @SomeDistance t
 
   r === r2
   where
@@ -110,7 +110,7 @@ testParseDistanceCases = testCase "Parses Distance" $ do
       SomeSing @DistanceUnit @d sdist ->
         withSingI sdist
           $ assertErr "PDouble zero"
-          $ Parser.parse @(Distance d Double) "0"
+          $ Parser.parse @(Distance d) "0"
   where
     vals = [7, 4.83, 452.5301]
 
@@ -143,7 +143,7 @@ testParseSomeDistanceCases = testCase "Parses SomeDistance" $ do
         Ok (mkSomeDistanceD sdist val) @=? Parser.parse txt
 
   for_ units $ \(_, unitTxt) -> do
-    assertErr "PDouble zero" $ Parser.parse @(SomeDistance Double) ("0" <> unitTxt)
+    assertErr "PDouble zero" $ Parser.parse @SomeDistance ("0" <> unitTxt)
   where
     vals = [7, 4.83, 452.5301]
 
@@ -165,14 +165,14 @@ testParseSomeDistanceCases = testCase "Parses SomeDistance" $ do
 testParseDistanceFailureCases :: TestTree
 testParseDistanceFailureCases = testCase "Parse failures" $ do
   for_ bothVals $ \(d, t) -> do
-    assertErr d $ Parser.parseAll @(Meters Double) t
-    assertErr d $ Parser.parseAll @(SomeDistance Double) t
+    assertErr d $ Parser.parseAll @Meters t
+    assertErr d $ Parser.parseAll @SomeDistance t
 
   for_ vals $ \(d, t) -> do
-    assertErr d $ Parser.parseAll @(Meters Double) t
+    assertErr d $ Parser.parseAll @Meters t
 
   for_ someVals $ \(d, t) -> do
-    assertErr d $ Parser.parseAll @(SomeDistance Double) t
+    assertErr d $ Parser.parseAll @SomeDistance t
   where
     bothVals =
       [ ("Empty", ""),
@@ -286,7 +286,7 @@ testDisplayCustom = testCase "Test displayBuilderCustom" $ do
           spaceUnit = False
         }
 
-genSomeDistance :: Gen (SomeDistance Double)
+genSomeDistance :: Gen SomeDistance
 genSomeDistance = do
   d <- Utils.genDoublePos
   u <- Units.genDistanceUnit
@@ -294,7 +294,7 @@ genSomeDistance = do
   pure $ case toSing u of
     SomeSing su -> MkSomeDistance su (MkDistance d)
 
-genSomeDistanceGtN :: Double -> Gen (SomeDistance Double)
+genSomeDistanceGtN :: Double -> Gen SomeDistance
 genSomeDistanceGtN x = do
   d <- Utils.genDoublePos
   u <- Units.genDistanceUnit

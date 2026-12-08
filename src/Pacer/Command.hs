@@ -17,7 +17,6 @@ where
 
 import Options.Applicative (Parser)
 import Options.Applicative qualified as OA
-import Pacer.Class.Parser qualified as P
 import Pacer.Command.Chart.Args qualified as Chart
 import Pacer.Command.Chart.Params qualified as Chart
 import Pacer.Command.Convert.Args qualified as Convert
@@ -38,68 +37,66 @@ import Pacer.Configuration.Utils qualified as Utils
 import Pacer.Prelude
 
 -- | Possible commands
-data Command p a
+data Command p
   = -- | Generate charts
     Chart (Chart.ChartParams p)
   | -- | Converts a quantity.
-    Convert (Convert.ConvertParams p a)
+    Convert (Convert.ConvertParams p)
   | -- | Given 2 of distance, duration, and pace, derives the 3rd.
-    Derive (Derive.DeriveParams p a)
+    Derive (Derive.DeriveParams p)
   | -- | Scales a value.
-    Scale (Scale.ScaleParams p a)
+    Scale (Scale.ScaleParams p)
   | -- | Calculates vdot.
-    VDot (VDot.VDotParams p a)
+    VDot (VDot.VDotParams p)
 
 type CommandPhaseArgs = Command ConfigPhaseArgs
 
 type CommandPhaseFinal = Command ConfigPhaseFinal
 
 deriving stock instance
-  ( Eq a,
-    Eq (Convert.ConvertParamsF p a),
-    Eq (Derive.DeriveQuantityF p a),
+  ( Eq (Convert.ConvertParamsF p),
+    Eq (Derive.DeriveQuantityF p),
     Eq (Chart.ActivityPathsF p),
     Eq (Chart.BuildDirF p),
     Eq (ConfigPhaseF p Bool),
-    Eq (ConfigPhaseF p (VDot.VDotOutput a)),
+    Eq (ConfigPhaseF p VDot.VDotOutput),
     Eq (ConfigPhaseF p Word16),
     Eq (Chart.MPathF p File),
     Eq (Chart.PathF p Dir),
     Eq (Chart.PathF p File),
-    Eq (Scale.ScaleQuantityF p a),
-    Eq (VDot.VDotQuantitiesF p a)
+    Eq (Scale.ScaleQuantityF p),
+    Eq (VDot.VDotQuantitiesF p)
   ) =>
-  Eq (Command p a)
+  Eq (Command p)
 
 deriving stock instance
-  ( Show a,
-    Show (Convert.ConvertParamsF p a),
-    Show (Derive.DeriveQuantityF p a),
+  ( Show (Convert.ConvertParamsF p),
+    Show (Derive.DeriveQuantityF p),
     Show (Chart.ActivityPathsF p),
     Show (Chart.BuildDirF p),
     Show (ConfigPhaseF p Bool),
-    Show (ConfigPhaseF p (VDot.VDotOutput a)),
+    Show (ConfigPhaseF p VDot.VDotOutput),
     Show (ConfigPhaseF p Word16),
     Show (Chart.MPathF p File),
     Show (Chart.PathF p Dir),
     Show (Chart.PathF p File),
-    Show (Scale.ScaleQuantityF p a),
-    Show (VDot.VDotQuantitiesF p a)
+    Show (Scale.ScaleQuantityF p),
+    Show (VDot.VDotQuantitiesF p)
   ) =>
-  Show (Command p a)
+  Show (Command p)
 
 -- | Evolve phase.
 evolvePhase ::
-  forall env a k es.
+  forall env k es.
   ( HasCallStack,
     LoggerNS env k es,
     PathReader :> es,
     Reader LogEnv :> es,
     State CachedPaths :> es
   ) =>
-  CommandPhaseArgs a ->
+  CommandPhaseArgs ->
   Maybe ConfigWithPath ->
-  Eff es (CommandPhaseFinal a)
+  Eff es CommandPhaseFinal
 evolvePhase @env cmd mConfig = case cmd of
   Chart params -> Chart <$> Chart.evolvePhase @env params mConfig
   Convert params -> Convert <$> Convert.evolvePhase params
@@ -108,15 +105,7 @@ evolvePhase @env cmd mConfig = case cmd of
   VDot params -> VDot <$> VDot.evolvePhase params
 
 -- | Parse command.
-parser ::
-  forall a.
-  ( Fromℚ a,
-    Ord a,
-    P.Parser a,
-    Semifield a,
-    Show a
-  ) =>
-  Parser (Command ConfigPhaseArgs a)
+parser :: Parser (Command ConfigPhaseArgs)
 parser =
   OA.hsubparser
     ( mconcat

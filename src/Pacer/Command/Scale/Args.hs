@@ -15,15 +15,7 @@ import Pacer.Configuration.Utils qualified as Utils
 import Pacer.Prelude
 
 -- | Parses scale params.
-parser ::
-  forall a.
-  ( Fromℚ a,
-    Ord a,
-    P.Parser a,
-    Semifield a,
-    Show a
-  ) =>
-  Parser (ScaleParamsArgs a)
+parser :: Parser ScaleParamsArgs
 parser = do
   quantity <- Utils.ddpArgsParser "A pace e.g. '4m30s/km', '1h5m /mi', '4:30'."
   factor <- factorParser

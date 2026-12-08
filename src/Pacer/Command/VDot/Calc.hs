@@ -7,7 +7,6 @@ where
 
 import GHC.Float (exp)
 import GHC.Real ((^))
-import Numeric.Data.Positive qualified as Pos
 import Pacer.Command.Derive qualified as Derive
 import Pacer.Data.Distance (SomeDistance)
 import Pacer.Data.Distance qualified as Dist
@@ -38,16 +37,7 @@ newtype Vo2 = MkVo2 Double
 newtype Share = MkShare Double
 
 -- | Calculates V.O2 from a speed and time.
-calcVdot ::
-  ( Fromℤ a,
-    Ord a,
-    Semifield a,
-    Show a,
-    Toℝ a
-  ) =>
-  SomeSpeed a ->
-  Duration a ->
-  VDot
+calcVdot :: SomeSpeed -> Duration -> VDot
 calcVdot speed duration = MkVDot $ vo2 / share
   where
     -- vdot := vo2 / share
@@ -56,25 +46,16 @@ calcVdot speed duration = MkVDot $ vo2 / share
 
 -- | Given a vdot v and some distance d, returns a time t that corresponds
 -- to the same vdot for d.
-calcVDotDist ::
-  (Fromℤ a, Ord a, Semifield a, Show a, Toℝ a) =>
-  VDot ->
-  SomeDistance a ->
-  Duration Double
+calcVDotDist :: VDot -> SomeDistance -> Duration
 calcVDotDist vdot dist =
   -- Starting our bisect at very wide (unrealistic) ranges i.e. 30 seconds
   -- and 1 day. Runs for at most 50 steps, though in practice it converges
   -- much more quickly.
   bisect 30 86_400 50
   where
-    distD =
-      Dist.liftSomeDist
-        (Dist.liftDist (Pos.unsafeLiftPositive toℝ))
-        dist
-
-    bisect :: Double -> Double -> Int -> Duration Double
+    bisect :: Double -> Double -> Int -> Duration
     bisect !low !high !fuel =
-      let speed = Derive.deriveSomeSpeed distD med
+      let speed = Derive.deriveSomeSpeed dist med
           medD = (low + high) / 2
           med = MkDuration (unsafePositive medD)
           medVdot = calcVdot speed med
@@ -115,19 +96,10 @@ calcVDotDist vdot dist =
 
 -- vo2 := -4.6 + 0.182258 * v + 0.000104 * v^2
 -- v is in meters/minute
-calcVo2 ::
-  forall a.
-  ( Fromℤ a,
-    Ord a,
-    Semifield a,
-    Show a,
-    Toℝ a
-  ) =>
-  SomeSpeed a ->
-  Vo2
-calcVo2 @a speed = MkVo2 $ -4.6 + 0.182258 * v + 0.000104 * (v ^ (2 :: Int))
+calcVo2 :: SomeSpeed -> Vo2
+calcVo2 speed = MkVo2 $ -4.6 + 0.182258 * v + 0.000104 * (v ^ (2 :: Int))
   where
-    speedFinal :: Speed Meter a
+    speedFinal :: Speed Meter
     speedFinal =
       (.* fromℤ 60)
         . Speed.normalize
@@ -137,24 +109,14 @@ calcVo2 @a speed = MkVo2 $ -4.6 + 0.182258 * v + 0.000104 * (v ^ (2 :: Int))
     speedDist = speedFinal ^. #unSpeed % #distance % #unDistance
     speedDur = speedFinal ^. #unSpeed % #duration % #unDuration
 
-    v = toℝ $ speedDist .%. speedDur
+    v = (speedDist .%. speedDur) ^. #unPositive
 
 -- | share := 0.8 + 0.1894393 * e^(-0.012778 * t) + 0.2989558 * e^(-0.1932605 * t)
 -- t is time in minutes
-calcShare ::
-  ( AMonoid a,
-    Fromℤ a,
-    MGroup a,
-    Ord a,
-    Show a,
-    Toℝ a
-  ) =>
-  Duration a ->
-  Share
+calcShare :: Duration -> Share
 calcShare duration = MkShare $ 0.8 + 0.1894393 * exp (-0.012778 * t) + 0.2989558 * exp (-0.1932605 * t)
   where
     t =
-      toℝ
-        . view #unDuration
+      view (#unDuration % #unPositive)
         . (.% fromℤ 60)
         $ duration
