@@ -23,6 +23,8 @@ import Pacer.Command.Convert.Args qualified as Convert
 import Pacer.Command.Convert.Params qualified as Convert
 import Pacer.Command.Derive.Args qualified as Derive
 import Pacer.Command.Derive.Params qualified as Derive
+import Pacer.Command.Nsm.Args qualified as Nsm
+import Pacer.Command.Nsm.Params qualified as Nsm
 import Pacer.Command.Scale.Args qualified as Scale
 import Pacer.Command.Scale.Params qualified as Scale
 import Pacer.Command.VDot.Args qualified as VDot
@@ -44,6 +46,8 @@ data Command p
     Convert (Convert.ConvertParams p)
   | -- | Given 2 of distance, duration, and pace, derives the 3rd.
     Derive (Derive.DeriveParams p)
+  | -- | Calculates nsm paces.
+    Nsm (Nsm.NsmParams p)
   | -- | Scales a value.
     Scale (Scale.ScaleParams p)
   | -- | Calculates vdot.
@@ -58,13 +62,13 @@ deriving stock instance
     Eq (Derive.DeriveQuantityF p),
     Eq (Chart.ActivityPathsF p),
     Eq (Chart.BuildDirF p),
-    Eq (ConfigPhaseF p Bool),
     Eq (ConfigPhaseF p VDot.VDotOutput),
     Eq (ConfigPhaseF p Word16),
     Eq (Chart.MPathF p File),
     Eq (Chart.PathF p Dir),
     Eq (Chart.PathF p File),
     Eq (Scale.ScaleQuantityF p),
+    Eq (VDot.ColorF p),
     Eq (VDot.VDotQuantitiesF p)
   ) =>
   Eq (Command p)
@@ -74,13 +78,13 @@ deriving stock instance
     Show (Derive.DeriveQuantityF p),
     Show (Chart.ActivityPathsF p),
     Show (Chart.BuildDirF p),
-    Show (ConfigPhaseF p Bool),
     Show (ConfigPhaseF p VDot.VDotOutput),
     Show (ConfigPhaseF p Word16),
     Show (Chart.MPathF p File),
     Show (Chart.PathF p Dir),
     Show (Chart.PathF p File),
     Show (Scale.ScaleQuantityF p),
+    Show (VDot.ColorF p),
     Show (VDot.VDotQuantitiesF p)
   ) =>
   Show (Command p)
@@ -101,6 +105,7 @@ evolvePhase @env cmd mConfig = case cmd of
   Chart params -> Chart <$> Chart.evolvePhase @env params mConfig
   Convert params -> Convert <$> Convert.evolvePhase params
   Derive params -> Derive <$> Derive.evolvePhase params
+  Nsm params -> Nsm <$> Nsm.evolvePhase params
   Scale params -> Scale <$> Scale.evolvePhase params
   VDot params -> VDot <$> VDot.evolvePhase params
 
@@ -109,13 +114,27 @@ parser :: Parser (Command ConfigPhaseArgs)
 parser =
   OA.hsubparser
     ( mconcat
-        [ Utils.mkCommand "chart" chartParser chartTxt,
-          Utils.mkCommand "convert" convertParser convertTxt,
+        [ Utils.mkCommand "convert" convertParser convertTxt,
           Utils.mkCommand "derive" deriveParser deriveTxt,
           Utils.mkCommand "scale" scaleParser scaleTxt,
-          Utils.mkCommand "vdot" vdotParser vdotTxt
+          OA.commandGroup "Basic commands:"
         ]
     )
+    <|> OA.hsubparser
+      ( mconcat
+          [ Utils.mkCommand "nsm" nsmParser nsmTxt,
+            Utils.mkCommand "vdot" vdotParser vdotTxt,
+            OA.commandGroup "Training calculators:",
+            OA.hidden
+          ]
+      )
+    <|> OA.hsubparser
+      ( mconcat
+          [ Utils.mkCommand "chart" chartParser chartTxt,
+            OA.commandGroup "Miscellaneous commands:",
+            OA.hidden
+          ]
+      )
   where
     chartTxt =
       Utils.mkCommandDesc
@@ -134,14 +153,22 @@ parser =
             "distance and a time, derives the pace."
           ]
 
-    scaleTxt =
+    nsmTxt =
       Utils.mkCommandDesc
+        $ mconcat
+          [ "Derives 'norwegian singles method'-style training paces from ",
+            "two quantities."
+          ]
+
+    scaleTxt =
+      Utils.mkCommandDescNoLine
         "Scales a quantity. Requires exactly one quantity and the scale factor."
 
-    vdotTxt = Utils.mkCommandDesc "Calculates vdot from two quantities."
+    vdotTxt = Utils.mkCommandDescNoLine "Derives vdot from two quantities."
 
     chartParser = Chart <$> Chart.parser
     convertParser = Convert <$> Convert.parser
     deriveParser = Derive <$> Derive.parser
+    nsmParser = Nsm <$> Nsm.parser
     scaleParser = Scale <$> Scale.parser
     vdotParser = VDot <$> VDot.parser

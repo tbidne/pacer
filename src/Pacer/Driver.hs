@@ -40,7 +40,7 @@ import Effectful.Logger.Namespace qualified as LoggerNS
 import Effectful.Terminal.Dynamic (putBinary)
 import FileSystem.Path qualified as Path
 import Pacer.Command
-  ( Command (Chart, Convert, Derive, Scale, VDot),
+  ( Command (Chart, Convert, Derive, Nsm, Scale, VDot),
     CommandPhaseArgs,
   )
 import Pacer.Command qualified as Command
@@ -49,6 +49,7 @@ import Pacer.Command.Chart.Data.Activity (ActivityDatetimeOverlapE)
 import Pacer.Command.Chart.Server (Server)
 import Pacer.Command.Convert qualified as Convert
 import Pacer.Command.Derive qualified as Derive
+import Pacer.Command.Nsm qualified as Nsm
 import Pacer.Command.Scale qualified as Scale
 import Pacer.Command.VDot qualified as VDot
 import Pacer.Configuration.Args (parserInfo)
@@ -108,6 +109,7 @@ runCommand (cmd, mConfig, cachedPaths, logEnv) = runner $ logAndRethrow $ do
       Chart.handle @LogEnv mChartConfig params
     Convert params -> Convert.handle params
     Derive params -> Derive.handle params
+    Nsm params -> Nsm.handle params
     Scale params -> Scale.handle params
     VDot params -> VDot.handle params
   where

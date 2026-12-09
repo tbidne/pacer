@@ -13,6 +13,7 @@ import Pacer.Data.Distance
     SomeDistance (MkSomeDistance),
   )
 import Pacer.Data.Distance.Units (SDistanceUnit (SMeter))
+import Pacer.Data.Distance.Units qualified as DistU
 import Pacer.Data.Duration (Duration)
 import Pacer.Data.Speed (SomeSpeed)
 import Unit.Prelude
@@ -23,7 +24,8 @@ tests =
   testGroup
     "Pacer.VDot.Calc"
     [ testVDotDist,
-      testVDotDistCases
+      testVDotDistCases,
+      testVDotPaceCases
     ]
 
 testVDotDist :: TestTree
@@ -78,6 +80,20 @@ testVDotDistCases = testCase desc $ do
         (MkVDot 86.7, mkSd SMeter 1032),
         (MkVDot 86.2, mkSd SMeter 996.26)
       ]
+
+testVDotPaceCases :: TestTree
+testVDotPaceCases = testCase desc $ do
+  "2:40 /km" @=? run 78.6 1.0
+  "4:01 /km" @=? run 78.6 0.6
+  "3:50 /km" @=? run 50 1.0
+  "2:46 /km" @=? run 50 1.5
+  where
+    run v k =
+      display
+        . DistU.convertToKilometers
+        $ Calc.calcVDotPace (MkVDot v) k
+
+    desc = "calcVDotPace cases"
 
 -- Should be within 1, inclusive.
 vdotEq :: VDot -> VDot -> Bool

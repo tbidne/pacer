@@ -108,6 +108,10 @@ library
     Pacer.Command.Derive
     Pacer.Command.Derive.Args
     Pacer.Command.Derive.Params
+    Pacer.Command.Nsm
+    Pacer.Command.Nsm.Args
+    Pacer.Command.Nsm.Output
+    Pacer.Command.Nsm.Params
     Pacer.Command.Scale
     Pacer.Command.Scale.Args
     Pacer.Command.Scale.Params
@@ -132,6 +136,7 @@ library
     Pacer.Data.Rate
     Pacer.Data.Result
     Pacer.Data.Speed
+    Pacer.Data.Stream
     Pacer.Driver
     Pacer.Exception
     Pacer.Prelude
@@ -266,6 +271,7 @@ test-suite functional
     Functional.Pacer.Command.Chart
     Functional.Pacer.Command.Convert
     Functional.Pacer.Command.Derive
+    Functional.Pacer.Command.Nsm
     Functional.Pacer.Command.Scale
     Functional.Pacer.Command.VDot
     Functional.Prelude

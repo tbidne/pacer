@@ -1,20 +1,24 @@
+{-# LANGUAGE TemplateHaskell #-}
+
+{- HLINT ignore "Use camelCase" -}
+
 module Pacer.Command.VDot.Calc
   ( VDot (..),
     calcVdot,
     calcVDotDist,
+    calcVDotPace,
   )
 where
 
-import GHC.Float (exp)
+import GHC.Float (Floating (sqrt), exp)
 import GHC.Real ((^))
 import Pacer.Command.Derive qualified as Derive
 import Pacer.Data.Distance (SomeDistance)
 import Pacer.Data.Distance qualified as Dist
-import Pacer.Data.Distance.Units
-  ( DistanceUnit (Meter),
-  )
+import Pacer.Data.Distance.Units (DistanceUnit (Meter))
 import Pacer.Data.Distance.Units qualified as DistU
 import Pacer.Data.Duration (Duration (MkDuration))
+import Pacer.Data.Pace (Pace)
 import Pacer.Data.Speed (SomeSpeed, Speed)
 import Pacer.Data.Speed qualified as Speed
 import Pacer.Prelude
@@ -76,6 +80,22 @@ calcVDotDist vdot dist =
     -- too.
     minWindowSize = 0.25
 
+-- | Given a vdot and a "percent of vdot", returns a pace corresponding
+-- to that percent.
+--
+-- E.g. calcVDotPace vdot 1.0 is generally around 3k - 5k pace.
+calcVDotPace :: VDot -> Double -> Pace Meter
+calcVDotPace (MkVDot vdot) vdotTarget = Speed.toPace metersPerMin
+  where
+    metersPerMin =
+      Speed.mkSpeed
+        (Dist.MkDistance (unsafePositive calcV))
+        (MkDuration $$(mkPositiveTH 60))
+
+    c = -4.60 - (vdot * vdotTarget)
+
+    calcV = (-vdot_B + sqrt (vdot_B * vdot_B - 4 * vdot_A * c)) / (2 * vdot_A)
+
 -- NOTE: HLINT normally warns for code like
 --
 --  -1 ^ 2
@@ -97,7 +117,7 @@ calcVDotDist vdot dist =
 -- vo2 := -4.6 + 0.182258 * v + 0.000104 * v^2
 -- v is in meters/minute
 calcVo2 :: SomeSpeed -> Vo2
-calcVo2 speed = MkVo2 $ -4.6 + 0.182258 * v + 0.000104 * (v ^ (2 :: Int))
+calcVo2 speed = MkVo2 $ -4.6 + vdot_B * v + vdot_A * (v ^ (2 :: Int))
   where
     speedFinal :: Speed Meter
     speedFinal =
@@ -120,3 +140,9 @@ calcShare duration = MkShare $ 0.8 + 0.1894393 * exp (-0.012778 * t) + 0.2989558
       view (#unDuration % #unPositive)
         . (.% fromℤ 60)
         $ duration
+
+vdot_A :: Double
+vdot_A = 0.000104
+
+vdot_B :: Double
+vdot_B = 0.182258

@@ -10,6 +10,7 @@ module Pacer.Exception
     -- ** Commands
     CommandConvertE (..),
     CommandDeriveE (..),
+    CommandNsmE (..),
     CommandScaleE (..),
     CommandVDotE (..),
 
@@ -135,6 +136,36 @@ instance Exception CommandScaleE where
     where
       argsErr i =
         "Scale requires exactly 1 quantity, received "
+          ++ i
+          ++ "."
+
+-- | Exception for CLI nsm command.
+data CommandNsmE
+  = -- | Wanted 2 quantities, received 0.
+    CommandNsmArgs0
+  | -- | Wanted 2 quantities, received 1.
+    CommandNsmArgs1
+  | -- | Wanted 2 quantities, received 3.
+    CommandNsmArgs3
+  | -- | Wanted 2 quantities, received 4.
+    CommandNsmArgs4
+  | -- | Pace required units.
+    CommandNsmNoPaceUnit
+  | -- | Pace and speed are not allowed.
+    CommandNsmPaceAndSpeed
+  deriving stock (Show)
+
+instance Exception CommandNsmE where
+  displayException = \case
+    CommandNsmArgs0 -> argsErr "0"
+    CommandNsmArgs1 -> argsErr "1"
+    CommandNsmArgs3 -> argsErr "3"
+    CommandNsmArgs4 -> argsErr "4"
+    CommandNsmNoPaceUnit -> "Pace requires units when computing nsm with time."
+    CommandNsmPaceAndSpeed -> "Only one of --pace or --speed is allowed."
+    where
+      argsErr i =
+        "Nsm requires exactly 2 quantities, received "
           ++ i
           ++ "."
 

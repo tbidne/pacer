@@ -17,11 +17,15 @@
 ### Table of Contents
 - [Introduction](#introduction)
 - [Commands](#commands)
-  - [Chart](#chart)
-  - [Convert](#convert)
-  - [Derive](#derive)
-  - [Scale](#scale)
-  - [VDot](#vdot)
+  - [Basic](#basic)
+    - [Convert](#convert)
+    - [Derive](#derive)
+    - [Scale](#scale)
+  - [Training Calculators](#training-calculators)
+    - [Nsm](#nsm)
+    - [VDot](#vdot)
+  - [Miscellaneous](#miscellaneous)
+    - [Chart](#chart)
 - [Installation](#installation)
 - [Building](#building)
   - [Frontend](#frontend)
@@ -41,34 +45,13 @@ Pacer is a CLI application for runners. Pacer offers roughly two different servi
 
 # Commands
 
-## Chart
+## Basic
 
-The `chart` command generates graphical chart data and runs a web server that displays this data in the browser, by default on `localhost:3000`.
-
-Charts are generated from two inputs:
-
-- An `activities` file(s) (`json` or garmin `csv`), containing a list of all activities the user may want to chart. Multiple files will be combined.
-- A `chart-requests.json` file, that determines how to construct the chart(s). The html page will contain a chart for each request in the file.
-
-### Examples
-
-Building the example here i.e.
-
-```
-$ pacer chart --data examples/
-```
-
-will run a server displaying several charts like this one:
-
-![example_chart](examples/chart.png)
-
-See the `examples/` directory and the [faq](documentation/faq.md) for more information.
-
-## Convert
+### Convert
 
 The `convert` command converts quantities to different units.
 
-### Examples
+#### Examples
 
 ```
 $ pacer convert --distance 5km --unit mi
@@ -81,15 +64,11 @@ $ pacer convert --pace 5:00/km --rate speed
 12 km/h
 ```
 
-> [!WARNING]
->
-> With convert, pace __must__ include units i.e. either `/km` or `/mi`.
-
-## Derive
+### Derive
 
 The `derive` command derives a third quantity from two others.
 
-### Examples
+#### Examples
 
 ```
 # derives the pace from distance and time
@@ -112,11 +91,11 @@ $ pacer derive --pace '5m45s /mi' --time 20m
 >
 > Built-in values like `marathon` assume unit `kilometers`, if nothing else is given.
 
-## Scale
+### Scale
 
 The `scale` command is used for scaling a single quantity.
 
-### Examples
+#### Examples
 
 ```
 $ pacer scale --distance marathon -k 0.5
@@ -163,39 +142,87 @@ $ pacer scale --speed 15km/h
 1.20: 18.00 km/h
 ```
 
-> [!WARNING]
->
-> With scale, pace __must__ include units if the final result is converted.
+## Training Calculators
+
+### Nsm
+
+The `nsm` command derives 'norwegian singles method'-style training paces.
+
+#### Examples
 
 ```
-$ pacer scale --pace '4m15s' -k 1.1 -u mi
-Scaling pace with --unit requires that the original units are given e.g. --pace '4m15s /km'.
+$ pacer nsm --distance 5km --time 20m
+V.O2: 49.8
+
+Paces     | /km
+----------------
+Easy      | 5:53
+Threshold | 4:16
+
+Intervals | /km
+-----------------------
+Long      | 4:27 - 4:35
+Medium    | 4:21 - 4:29
+Short     | 4:15 - 4:23
 ```
 
-## VDot
+### VDot
 
-The `vdot` command calculates Jack Daniels' vdot score, given a race performance.
+The `vdot` command derives Jack Daniels' vdot score and paces, given a race performance.
 
-### Examples
+#### Examples
 
 ```
 $ pacer vdot --distance 5km --time 20m
 V.O2: 49.8
 
-Distance      | Time    | /km  | /mi
--------------------------------------
-Marathon      | 3:11:17 | 4:32 | 7:18
-Half Marathon | 1:31:50 | 4:21 | 7:00
-15 km         | 1:03:47 | 4:15 | 6:50
-10 km         | 41:28   | 4:09 | 6:40
-5 km          | 20:00   | 4:00 | 6:26
-2 mi          | 12:30   | 3:53 | 6:15
-3 km          | 11:35   | 3:52 | 6:13
-1 mi          | 5:51    | 3:38 | 5:51
-1500 m        | 5:25    | 3:37 | 5:48
-1000 m        | 3:28    | 3:28 | 5:35
-800 m         | 2:44    | 3:25 | 5:29
+Distance      | Time    | /km
+------------------------------
+Marathon      | 3:11:17 | 4:32
+Half Marathon | 1:31:50 | 4:21
+15 km         | 1:03:47 | 4:15
+10 km         | 41:28   | 4:09
+5 km          | 20:00   | 4:00
+2 mi          | 12:30   | 3:53
+3 km          | 11:35   | 3:52
+1 mi          | 5:51    | 3:38
+1500 m        | 5:25    | 3:37
+1000 m        | 3:28    | 3:28
+800 m         | 2:44    | 3:25
+
+Paces | /km
+-------------------
+E     | 4:54 - 5:53
+M     | 4:26 - 4:51
+T     | 4:16 - 4:28
+I     | 3:51 - 3:57
+R     | 3:42 - 3:49
 ```
+
+## Miscellaneous
+
+### Chart
+
+The `chart` command generates graphical chart data and runs a web server that displays this data in the browser, by default on `localhost:3000`.
+
+Charts are generated from two inputs:
+
+- An `activities` file(s) (`json` or garmin `csv`), containing a list of all activities the user may want to chart. Multiple files will be combined.
+- A `chart-requests.json` file, that determines how to construct the chart(s). The html page will contain a chart for each request in the file.
+
+#### Examples
+
+Building the example here i.e.
+
+```
+$ pacer chart --data examples/
+```
+
+will run a server displaying several charts like this one:
+
+![example_chart](examples/chart.png)
+
+See the `examples/` directory and the [faq](documentation/faq.md) for more information.
 
 # Installation
 

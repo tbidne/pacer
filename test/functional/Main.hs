@@ -9,6 +9,7 @@ import FileSystem.OsPath (decodeLenient)
 import Functional.Pacer.Command.Chart qualified
 import Functional.Pacer.Command.Convert qualified
 import Functional.Pacer.Command.Derive qualified
+import Functional.Pacer.Command.Nsm qualified
 import Functional.Pacer.Command.Scale qualified
 import Functional.Pacer.Command.VDot qualified
 import Functional.Prelude
@@ -27,11 +28,30 @@ main =
     $ \getTestDir ->
       seqTestGroup
         "Functional"
-        [ Functional.Pacer.Command.Chart.tests getTestDir,
-          Functional.Pacer.Command.Convert.tests,
+        [ basicTests,
+          trainingTests getTestDir,
+          miscTests getTestDir
+        ]
+  where
+    basicTests =
+      seqTestGroup
+        "Basic commands"
+        [ Functional.Pacer.Command.Convert.tests,
           Functional.Pacer.Command.Derive.tests,
-          Functional.Pacer.Command.Scale.tests,
-          Functional.Pacer.Command.VDot.tests
+          Functional.Pacer.Command.Scale.tests
+        ]
+
+    trainingTests getTestDir =
+      seqTestGroup
+        "Training calculators"
+        [ Functional.Pacer.Command.Nsm.tests getTestDir,
+          Functional.Pacer.Command.VDot.tests getTestDir
+        ]
+
+    miscTests getTestDir =
+      seqTestGroup
+        "Miscellaneous commands"
+        [ Functional.Pacer.Command.Chart.tests getTestDir
         ]
 
 setup :: IO OsPath

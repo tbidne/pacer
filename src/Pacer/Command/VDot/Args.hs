@@ -10,7 +10,7 @@ import Options.Applicative qualified as OA
 import Pacer.Class.Parser qualified as P
 import Pacer.Command.VDot.Params
   ( VDotOutput (VDotOutputDist, VDotOutputFull, VDotOutputSimple),
-    VDotParams (MkVDotParams, color, output, quantity),
+    VDotParams (MkVDotParams, color, output, quantity, unit),
     VDotParamsArgs,
   )
 import Pacer.Configuration.Utils qualified as Utils
@@ -22,11 +22,13 @@ parser = do
   quantity <- Utils.ddpArgsParser "A pace e.g. '4m30s/km', '1h5m /mi', '4:30'."
   color <- colorParser
   output <- outputParser
+  unit <- OA.optional Utils.distanceUnitParser
   pure
     $ MkVDotParams
       { color,
         output,
-        quantity
+        quantity,
+        unit
       }
 
 colorParser :: Parser (Maybe Bool)
