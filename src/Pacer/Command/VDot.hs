@@ -14,6 +14,7 @@ import Pacer.Command.VDot.Params
   ( VDotOutput (VDotOutputDist, VDotOutputFull, VDotOutputSimple),
     VDotParamsFinal,
   )
+import Pacer.Data.Distance (DistanceUnit)
 import Pacer.Data.Distance qualified as Dist
 import Pacer.Data.Duration (Duration)
 import Pacer.Data.Pace qualified as Pace
@@ -31,22 +32,35 @@ handle ::
   Eff es Unit
 handle params = case params ^. #output of
   VDotOutputDist dist -> Utils.putDisplayLn $ Calc.calcVDotDist vdot dist
-  VDotOutputFull -> putTextLn $ Output.displayVDotFull params vdot
-  VDotOutputSimple -> putTextLn $ Output.displayVDotSimple params vdot
+  VDotOutputFull -> putTextLn $ Output.displayVDotFull params dunit vdot
+  VDotOutputSimple -> putTextLn $ Output.displayVDotSimple (params ^. #color) vdot
   where
-    (speed, duration) = mkVDotParams params
+    (speed, duration, dunit) = mkVDotParams params
     vdot = Calc.calcVdot speed duration
 
-mkVDotParams :: VDotParamsFinal -> Tuple2 SomeSpeed Duration
+mkVDotParams :: VDotParamsFinal -> Tuple3 SomeSpeed Duration DistanceUnit
 mkVDotParams params = case params ^. #quantity of
   DeriveDistance dur rate -> case rate of
-    Left pace -> (Speed.fromSomePace pace, dur)
-    Right speed -> (speed, dur)
-  DerivePace dur dist -> (Derive.deriveSomeSpeed dist dur, dur)
+    Left pace ->
+      ( Speed.fromSomePace pace,
+        dur,
+        mkDistUnit $ Dist.distanceUnitOf pace
+      )
+    Right speed ->
+      ( speed,
+        dur,
+        mkDistUnit $ Dist.distanceUnitOf speed
+      )
+  DerivePace dur dist ->
+    ( Derive.deriveSomeSpeed dist dur,
+      dur,
+      mkDistUnit $ Dist.distanceUnitOf dist
+    )
   DeriveDuration rate dist -> case rate of
     E31 pace ->
       ( Speed.fromSomePace pace,
-        Derive.deriveSomeDuration dist pace
+        Derive.deriveSomeDuration dist pace,
+        mkDistUnit $ Dist.distanceUnitOf dist
       )
     E32 dur ->
       let unit = Dist.distanceUnitOf dist
@@ -54,9 +68,13 @@ mkVDotParams params = case params ^. #quantity of
             SomeSing @_ @e s ->
               withSingI s $ Dist.hideDistance $ Pace.fromDuration @e dur
        in ( Speed.fromSomePace pace,
-            Derive.deriveSomeDuration dist pace
+            Derive.deriveSomeDuration dist pace,
+            mkDistUnit $ Dist.distanceUnitOf dist
           )
     E33 speed ->
       ( speed,
-        Derive.deriveSomeDuration dist (Speed.toSomePace speed)
+        Derive.deriveSomeDuration dist (Speed.toSomePace speed),
+        mkDistUnit $ Dist.distanceUnitOf dist
       )
+  where
+    mkDistUnit d = fromMaybe d (params ^. #unit)

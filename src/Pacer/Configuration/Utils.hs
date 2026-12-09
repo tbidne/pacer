@@ -26,6 +26,7 @@ module Pacer.Configuration.Utils
     -- * Commands
     mkCommand,
     mkCommandDesc,
+    mkCommandDescNoLine,
     mkCommandDescChunk,
 
     -- * Itemize
@@ -319,10 +320,18 @@ mkMultiHelpNoLine =
 mkCommandDesc :: String -> InfoMod a
 mkCommandDesc = mkCommandDescChunk . Chunk.paragraph
 
+mkCommandDescNoLine :: String -> InfoMod a
+mkCommandDescNoLine = mkCommandDescChunkNoLine . Chunk.paragraph
+
 mkCommandDescChunk :: Chunk Doc -> InfoMod a
 mkCommandDescChunk =
   OA.progDescDoc
     . fmap (<> Pretty.hardline)
+    . Chunk.unChunk
+
+mkCommandDescChunkNoLine :: Chunk Doc -> InfoMod a
+mkCommandDescChunkNoLine =
+  OA.progDescDoc
     . Chunk.unChunk
 
 itemize :: NonEmpty String -> Mod OptionFields a

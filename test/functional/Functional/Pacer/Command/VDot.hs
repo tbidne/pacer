@@ -1,17 +1,18 @@
+{-# LANGUAGE QuasiQuotes #-}
+
 module Functional.Pacer.Command.VDot (tests) where
 
-import Data.Text qualified as T
 import Functional.Prelude
 import Pacer.Exception (CommandVDotE)
 
-tests :: TestTree
-tests =
+tests :: IO OsPath -> TestTree
+tests getTestDir =
   seqTestGroup
     "Pacer.Command.VDot"
     [ testVDotDist,
-      testVDotFull,
       testVDotSimple,
-      argsErrorTests
+      argsErrorTests,
+      vdotFullTests getTestDir
     ]
 
 testVDotDist :: TestTree
@@ -28,36 +29,53 @@ testVDotDist = testCase "VDot distance" $ do
           (["1mi", "--time", "30m", "--speed", "3m/s"], "8:14")
         ]
 
-testVDotFull :: TestTree
-testVDotFull = testCase "VDot full" $ do
-  runMultiArgs mkArgs vals
-  where
-    mkArgs args = ["vdot", "--color", "off"] ++ args
-    vals =
-      zip
-        [1 ..]
-        [ (["--distance", "marathon", "--time", "3h"], full1)
-        ]
+vdotFullTests :: IO OsPath -> TestTree
+vdotFullTests getTestDir =
+  seqTestGroup
+    "VDot full"
+    [ testVDotFullBasic getTestDir,
+      testVDotFullRespectsUnits getTestDir,
+      testVDotFullConvertsUnit getTestDir,
+      testVDotFullLongPace getTestDir
+    ]
 
-    full1 =
-      T.intercalate
-        "\n"
-        [ "V.O2: 53.5",
-          "",
-          "Distance      | Time    | /km  | /mi",
-          "-------------------------------------",
-          "Marathon      | 3:00:00 | 4:16 | 6:52",
-          "Half Marathon | 1:26:16 | 4:05 | 6:35",
-          "15 km         | 59:55   | 4:00 | 6:26",
-          "10 km         | 38:59   | 3:54 | 6:16",
-          "5 km          | 18:48   | 3:46 | 6:03",
-          "2 mi          | 11:44   | 3:39 | 5:52",
-          "3 km          | 10:52   | 3:37 | 5:50",
-          "1 mi          | 5:29    | 3:25 | 5:29",
-          "1500 m        | 5:05    | 3:23 | 5:27",
-          "1000 m        | 3:16    | 3:16 | 5:15",
-          "800 m         | 2:34    | 3:12 | 5:09"
-        ]
+testVDotFullBasic :: IO OsPath -> TestTree
+testVDotFullBasic =
+  testVDotFullHelper
+    ["--distance", "marathon", "--time", "3h"]
+    "Basic output"
+    [osstr|testVDotFullBasic|]
+
+testVDotFullRespectsUnits :: IO OsPath -> TestTree
+testVDotFullRespectsUnits =
+  testVDotFullHelper
+    ["--distance", "5mi", "--time", "35:00"]
+    "Respects input unit"
+    [osstr|testVDotFullRespectsUnits|]
+
+testVDotFullConvertsUnit :: IO OsPath -> TestTree
+testVDotFullConvertsUnit =
+  testVDotFullHelper
+    ["--distance", "5km", "--time", "30:00", "-u", "m"]
+    "Converts to unit, formats long label"
+    [osstr|testVDotFullConvertsUnit|]
+
+testVDotFullLongPace :: IO OsPath -> TestTree
+testVDotFullLongPace =
+  testVDotFullHelper
+    ["--distance", "5km", "--time", "70:00", "-u", "mi"]
+    "Formats with long paces"
+    [osstr|testVDotFullLongPace|]
+
+testVDotFullHelper :: List String -> TestName -> OsPath -> IO OsPath -> TestTree
+testVDotFullHelper args testDesc testName getTestDir =
+  testGoldenParams getTestDir
+    $ MkGoldenParams
+      { mkArgs = const $ ["vdot", "--color", "off"] ++ args,
+        outFileName = GoldenOutputLogs,
+        testDesc,
+        testName
+      }
 
 testVDotSimple :: TestTree
 testVDotSimple = testCase "VDot simple" $ do

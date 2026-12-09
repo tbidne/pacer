@@ -8,11 +8,15 @@ module Pacer.Command.VDot.Params
     VDotParamsFinal,
     DeriveQuantity (..),
     VDotOutput (..),
+    ColorFn (..),
+    Color (..),
+    mkColorFn,
 
     -- * Functions
     evolvePhase,
 
     -- * Type families
+    ColorF,
     VDotQuantitiesF,
   )
 where
@@ -26,6 +30,7 @@ import Pacer.Configuration.Phase
   )
 import Pacer.Configuration.Utils (DistanceDurationPaceSpeedArgs)
 import Pacer.Data.Distance (SomeDistance)
+import Pacer.Data.Distance.Units (DistanceUnit)
 import Pacer.Exception
   ( CommandVDotE
       ( CommandVDotArgs0,
@@ -37,6 +42,32 @@ import Pacer.Exception
       ),
   )
 import Pacer.Prelude
+
+data Color
+  = Blue
+  | Green
+  | Magenta
+  | Red
+
+colorToCode :: Color -> Text
+colorToCode = \case
+  Blue -> "\ESC[34m"
+  Green -> "\ESC[32m"
+  Magenta -> "\ESC[35m"
+  Red -> "\ESC[31m"
+
+newtype ColorFn = MkColorFn
+  { unColorFn :: Color -> Text -> Text
+  }
+
+mkColorFn :: Bool -> ColorFn
+mkColorFn True = MkColorFn $ \c t -> colorToCode c <> t <> "\ESC[0m"
+mkColorFn False = MkColorFn $ const id
+
+type ColorF :: ConfigPhase -> Type
+type family ColorF p where
+  ColorF ConfigPhaseArgs = Maybe Bool
+  ColorF ConfigPhaseFinal = ColorFn
 
 type VDotQuantitiesF :: ConfigPhase -> Type
 type family VDotQuantitiesF p where
@@ -52,9 +83,10 @@ data VDotOutput
 -- | VDot parameters.
 type VDotParams :: ConfigPhase -> Type
 data VDotParams p = MkVDotParams
-  { color :: ConfigPhaseF p Bool,
+  { color :: ColorF p,
     output :: ConfigPhaseF p VDotOutput,
-    quantity :: VDotQuantitiesF p
+    quantity :: VDotQuantitiesF p,
+    unit :: Maybe DistanceUnit
   }
 
 makeFieldLabelsNoPrefix ''VDotParams
@@ -64,14 +96,14 @@ type VDotParamsArgs = VDotParams ConfigPhaseArgs
 type VDotParamsFinal = VDotParams ConfigPhaseFinal
 
 deriving stock instance
-  ( Eq (ConfigPhaseF p Bool),
+  ( Eq (ColorF p),
     Eq (ConfigPhaseF p VDotOutput),
     Eq (VDotQuantitiesF p)
   ) =>
   Eq (VDotParams p)
 
 deriving stock instance
-  ( Show (ConfigPhaseF p Bool),
+  ( Show (ColorF p),
     Show (ConfigPhaseF p VDotOutput),
     Show (VDotQuantitiesF p)
   ) =>
@@ -117,7 +149,7 @@ evolvePhase args =
   where
     ddpArgs = args ^. #quantity
 
-    (color, output) = case (args ^. #color, args ^. #output) of
+    (doColor, output) = case (args ^. #color, args ^. #output) of
       -- Only default color on for VDotOutputFull.
       (Nothing, Just o) -> case o of
         VDotOutputDist d -> (False, VDotOutputDist d)
@@ -127,7 +159,10 @@ evolvePhase args =
 
     mkVDotParams quantity =
       MkVDotParams
-        { color,
+        { color = mkColorFn doColor,
           output,
-          quantity
+          quantity,
+          unit = args ^. #unit
         }
+
+makeFieldLabelsNoPrefix ''ColorFn

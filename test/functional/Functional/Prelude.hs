@@ -98,6 +98,8 @@ data GoldenOutput
     -- data that is hard to test for exact equality e.g. non-deterministic
     -- filepaths, timestamps.
     GoldenOutputFileAssertLogs OsPath (Text -> Bool)
+  | -- | The golden output is based entirely on logs.
+    GoldenOutputLogs
 
 -- | Parameters for golden tests.
 data GoldenParams = MkGoldenParams
@@ -408,6 +410,9 @@ testGoldenParams getTestDir goldenParams =
 
             fileBs <- mkFileOutput funcEnv expectedName
             writeActualFile fileBs
+          GoldenOutputLogs -> do
+            logsBs <- encodeUtf8 <$> mkLogOutput funcEnv
+            writeActualFile logsBs
   where
     outputPathStart =
       FS.OsPath.unsafeDecode

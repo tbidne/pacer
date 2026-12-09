@@ -1,97 +1,127 @@
 {-# LANGUAGE TemplateHaskell #-}
 
 module Pacer.Command.VDot.Output
-  ( displayVDotFull,
+  ( -- * Primary
+    displayVDotFull,
     displayVDotSimple,
+
+    -- * Misc
+    colorStream,
+    dispSettings,
+    displayVDotLabeled,
+    mkUnitLabel,
+    rpadN,
   )
 where
 
+import Data.List qualified as L
 import Data.Text qualified as T
 import Pacer.Command.Derive qualified as Derive
+import Pacer.Command.Utils qualified as Utils
 import Pacer.Command.VDot.Calc (VDot)
 import Pacer.Command.VDot.Calc qualified as Calc
-import Pacer.Command.VDot.Params (VDotParamsFinal)
+import Pacer.Command.VDot.Params
+  ( Color (Blue, Green, Magenta, Red),
+    ColorFn (MkColorFn),
+    VDotParamsFinal,
+  )
 import Pacer.Data.Distance
   ( DisplayCustom (MkDisplayCustom, dropOne, dropZeroes, roundMeters, spaceUnit),
     Distance (MkDistance),
-    DistanceUnit (Kilometer, Mile),
+    DistanceUnit (Kilometer, Meter, Mile),
     SomeDistance (MkSomeDistance),
   )
 import Pacer.Data.Distance qualified as Dist
 import Pacer.Data.Distance.Units (SDistanceUnit (SKilometer, SMeter, SMile))
 import Pacer.Data.Distance.Units qualified as DistU
+import Pacer.Data.Duration (Duration)
+import Pacer.Data.Stream (Stream ((:>)))
+import Pacer.Data.Stream qualified as Stream
 import Pacer.Prelude
 
 -- | Returns a textual representation of vdot and equivalent performances.
-displayVDotFull :: VDotParamsFinal -> VDot -> Text
-displayVDotFull params vdot = T.intercalate "\n" [vdotTxt, header, body]
+displayVDotFull :: VDotParamsFinal -> DistanceUnit -> VDot -> Text
+displayVDotFull params dunit vdot =
+  T.intercalate
+    "\n"
+    [ vdotTxt,
+      "",
+      tableTxt,
+      "",
+      pacesTxt
+    ]
   where
-    vdotTxt =
-      colorFn red
-        . (<> "\n")
-        . ("V.O2: " <>)
-        . display
-        $ vdot
+    vdotTxt = displayVDotLabeled (params ^. #color) vdot
+    tableTxt = displayVDotRaceTable params dunit vdot
+    pacesTxt = displayVDotPaceTable params dunit vdot
 
-    header = header1 <> "\n" <> header2
+-- | Returns a textual representation of vdot.
+displayVDotSimple :: ColorFn -> VDot -> Text
+displayVDotSimple colorFn = (colorFn ^. #unColorFn) Red . display
 
-    -- NOTE: We have an alignment problem. Right now there are 3 columns
-    -- that technically have dynamic length: Time, /km, and /mi.
-    --
-    --   - Time is for all and intents fixed at 7, because the longest
-    --     distance, marathon, is basically 7 digits for everyone e.g.
-    --     4:23:23.
-    --
-    --     Requiring 10+ hours for the marathon corresponds to a 67min 5km,
-    --     probably not worth considering.
-    --
-    --   - /mi does not matter since it is the right-most column, hence
-    --     variable length fields do not affect anything.
-    --
-    -- That leaves /km. Paces are generally 4 digits e.g. 4:56. To get more,
-    -- e.g. a marathon pace of 10+ min, requires a vdot of 18.2, about a
-    -- 46 min 5k. This is certainly realistic, but it is still very niche.
-    --
-    -- The only way to address this would be to do a first pass on the data
-    -- to collect the largest pace, then iterate again, using this info
-    -- to correctly pad the column. This does not seem worth it for such
-    -- an uncommon situation.
-    --
-    -- A better idea would be to only run this extra logic when the vdot is
-    -- low enough, since that means we do not have to do the extra loop in
-    -- normal situations. But this is still very low priority.
+displayVDotRaceTable :: VDotParamsFinal -> DistanceUnit -> VDot -> Text
+displayVDotRaceTable params dunit vdot =
+  T.intercalate
+    "\n"
+    [ header1,
+      header2,
+      body
+    ]
+  where
+    unitLabel = mkUnitLabel dunit
 
     header1 =
-      colorFn
-        green
+      colorFn'
+        Green
         ( mconcat
             [ rpadN 14 "Distance",
-              rpadN 10 "| Time",
-              rpadN 7 "| /km",
-              "| /mi"
+              rpadN (maxTimeCol + 2) "| Time",
+              " | ",
+              unitLabel
             ]
         )
 
-    header2 = colorFn green (T.replicate 37 "-")
+    hyphenLen = 19 + maxTimeCol + maxPaceCol
+    header2 = colorFn' Green (T.replicate hyphenLen "-")
 
     body =
-      T.intercalate "\n" $ zip dists colorStream <&> \(dist, color) ->
-        let equivDur = Calc.calcVDotDist vdot dist
-            pace = Derive.deriveSomePace dist equivDur
-            paceKm = DistU.convertDistance Kilometer pace ^. #unPace % #duration
-            paceMi = DistU.convertDistance Mile pace ^. #unPace % #duration
+      T.intercalate "\n" $ L.reverse $ foldDists [] $ \lines color label equivDur pace ->
+        colorFn'
+          color
+          ( mconcat
+              [ label,
+                " | ",
+                rpadN maxTimeCol $ display equivDur,
+                " | ",
+                display pace
+              ]
+          )
+          : lines
 
-            label = mkLabel dist
-         in colorFn color
-              $ mconcat
-                [ label,
-                  " | ",
-                  rpadN 7 $ display equivDur,
-                  " | ",
-                  display paceKm,
-                  " | ",
-                  display paceMi
-                ]
+    maxPaceCol = max maxPaceLen (T.length unitLabel)
+    maxTimeCol = max maxTimeLen (T.length "Time")
+
+    (maxTimeLen, maxPaceLen) = foldDists (0, 0) $ \(!maxTime, !maxPace) _ _ equivDur pace ->
+      let currTime = T.length $ display equivDur
+          currPace = T.length $ display pace
+       in (max currTime maxTime, max currPace maxPace)
+
+    distStream :: List (Tuple2 Color SomeDistance)
+    distStream = Stream.zipL colorStream dists
+
+    foldDists :: forall r. r -> (r -> Color -> Text -> Duration -> Duration -> r) -> r
+    foldDists init f = Utils.foldlFlip' init distStream $ \acc (color, dist) ->
+      let equivDur = Calc.calcVDotDist vdot dist
+          pace = Derive.deriveSomePace dist equivDur
+          paceU = case toSing dunit of
+            SomeSing @_ @e s ->
+              withSingI s
+                $ view (#unPace % #duration)
+                . DistU.convertDistance e
+                $ pace
+
+          label = mkLabel dist
+       in f acc color label equivDur paceU
 
     mkLabel dist = case dist of
       MkSomeDistance @e sz d ->
@@ -105,19 +135,72 @@ displayVDotFull params vdot = T.intercalate "\n" [vdotTxt, header, body]
                   . Dist.displayBuilderCustom dispSettings
                   $ d
 
-    colorFn c =
-      if params ^. #color
-        then \m -> c <> m <> endColor
-        else id
+    MkColorFn colorFn' = params ^. #color
 
--- | Returns a textual representation of vdot.
-displayVDotSimple :: VDotParamsFinal -> VDot -> Text
-displayVDotSimple params = colorFn red . display
+displayVDotLabeled :: ColorFn -> VDot -> Text
+displayVDotLabeled colorFn =
+  (colorFn ^. #unColorFn) Red
+    . ("V.O2: " <>)
+    . display
+
+displayVDotPaceTable :: VDotParamsFinal -> DistanceUnit -> VDot -> Text
+displayVDotPaceTable params dunit vdot =
+  T.intercalate
+    "\n"
+    [ header1,
+      header2,
+      body
+    ]
   where
-    colorFn c =
-      if params ^. #color
-        then \m -> c <> m <> endColor
-        else id
+    MkColorFn colorFn = params ^. #color
+
+    header1 =
+      colorFn
+        Green
+        ( mconcat
+            [ "Paces | ",
+              mkUnitLabel dunit
+            ]
+        )
+    header2 = colorFn Green (T.replicate (maxPaceLen + 8) "-")
+
+    body =
+      T.intercalate "\n" $ L.reverse $ foldPaces [] $ \lines color pace lowU highU ->
+        colorFn
+          color
+          ( mconcat
+              [ rpadN 5 $ display pace,
+                " | ",
+                display lowU,
+                " - ",
+                display highU
+              ]
+          )
+          : lines
+
+    maxPaceLen = foldPaces 0 $ \(!maxPace) _ _ lowU highU ->
+      let curr = T.length (display lowU <> " - " <> display highU)
+       in max curr maxPace
+
+    vdotPaces :: List (Tuple2 Color VDotPace)
+    vdotPaces = Stream.zipL colorStream [minBound .. maxBound]
+
+    foldPaces :: forall r. r -> (r -> Color -> VDotPace -> Duration -> Duration -> r) -> r
+    foldPaces init f = Utils.foldlFlip' init vdotPaces $ \acc (color, pace) ->
+      let (low, high) = vdotPaceToRange pace
+          lowPace = Calc.calcVDotPace vdot low
+          highPace = Calc.calcVDotPace vdot high
+
+          (lowU, highU) =
+            case toSing dunit of
+              SomeSing @_ @e s ->
+                withSingI s
+                  $ let l = DistU.convertDistance e highPace
+                        r = DistU.convertDistance e lowPace
+                     in ( l ^. #unPace % #duration,
+                          r ^. #unPace % #duration
+                        )
+       in f acc color pace lowU highU
 
 dists :: List SomeDistance
 dists =
@@ -143,6 +226,32 @@ dispSettings =
       spaceUnit = True
     }
 
+-- | Jack Daniels' paces.
+data VDotPace
+  = VDotPaceE
+  | VDotPaceM
+  | VDotPaceT
+  | VDotPaceI
+  | VDotPaceR
+  deriving stock (Bounded, Eq, Enum, Ord, Show)
+
+instance Display VDotPace where
+  displayBuilder = \case
+    VDotPaceE -> "E"
+    VDotPaceM -> "M"
+    VDotPaceT -> "T"
+    VDotPaceI -> "I"
+    VDotPaceR -> "R"
+
+-- Factors obtained from https://vdoto2.com/calculator, clicking on the
+-- pace descriptions after submitting an entry.
+vdotPaceToRange :: VDotPace -> Tuple2 Double Double
+vdotPaceToRange VDotPaceE = (0.59, 0.74)
+vdotPaceToRange VDotPaceM = (0.75, 0.84)
+vdotPaceToRange VDotPaceT = (0.83, 0.88)
+vdotPaceToRange VDotPaceI = (0.97, 1.00)
+vdotPaceToRange VDotPaceR = (1.01, 1.05)
+
 rpadN :: Int -> Text -> Text
 rpadN n txt =
   let diff = n - T.length txt
@@ -150,20 +259,11 @@ rpadN n txt =
         then txt <> T.replicate diff " "
         else txt
 
-colorStream :: List Text
-colorStream = blue : magenta : colorStream
+mkUnitLabel :: DistanceUnit -> Text
+mkUnitLabel = \case
+  Meter -> "/400m"
+  Kilometer -> "/km"
+  Mile -> "/mi"
 
-blue :: Text
-blue = "\ESC[34m"
-
-green :: Text
-green = "\ESC[32m"
-
-magenta :: Text
-magenta = "\ESC[35m"
-
-red :: Text
-red = "\ESC[31m"
-
-endColor :: Text
-endColor = "\ESC[0m"
+colorStream :: Stream Color
+colorStream = Blue :> Magenta :> colorStream
