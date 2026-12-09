@@ -234,7 +234,7 @@ The [releases](https://github.com/tbidne/pacer/releases) page has binaries built
 
 ### Prerequisites
 
-* [`nodejs 22+`](https://nodejs.org/en/download)
+* [`nodejs 26+`](https://nodejs.org/en/download)
 
 ### Building
 

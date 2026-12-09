@@ -128,7 +128,7 @@
           frontend = buildNpmPackage {
             name = "frontend";
             src = ./web;
-            npmDepsHash = "sha256-Bcyl4cOM3lpJWPdCAk0kczC7d9NFMM9UQvqUjGga6co=";
+            npmDepsHash = "sha256-u3zHVtx+vn+sy0Pc3feMf+0dMwIXU1LQgScYylKfGCY=";
           };
 
           mkPkg =
