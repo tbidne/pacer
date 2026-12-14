@@ -92,7 +92,7 @@ calcVDotPace (MkVDot vdot) vdotTarget = Speed.toPace metersPerMin
         (Dist.MkDistance (unsafePositive calcV))
         (MkDuration $$(mkPositiveTH 60))
 
-    c = -4.60 - (vdot * vdotTarget)
+    c = vdot_C - (vdot * vdotTarget)
 
     calcV = (-vdot_B + sqrt (vdot_B * vdot_B - 4 * vdot_A * c)) / (2 * vdot_A)
 
@@ -117,7 +117,7 @@ calcVDotPace (MkVDot vdot) vdotTarget = Speed.toPace metersPerMin
 -- vo2 := -4.6 + 0.182258 * v + 0.000104 * v^2
 -- v is in meters/minute
 calcVo2 :: SomeSpeed -> Vo2
-calcVo2 speed = MkVo2 $ -4.6 + vdot_B * v + vdot_A * (v ^ (2 :: Int))
+calcVo2 speed = MkVo2 $ vdot_C + vdot_B * v + vdot_A * (v ^ (2 :: Int))
   where
     speedFinal :: Speed Meter
     speedFinal =
@@ -146,3 +146,6 @@ vdot_A = 0.000104
 
 vdot_B :: Double
 vdot_B = 0.182258
+
+vdot_C :: Double
+vdot_C = -4.6
