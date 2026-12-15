@@ -8,9 +8,6 @@ module Pacer.Command.VDot.Params
     VDotParamsFinal,
     DeriveQuantity (..),
     VDotOutput (..),
-    ColorFn (..),
-    Color (..),
-    mkColorFn,
 
     -- * Functions
     evolvePhase,
@@ -24,6 +21,7 @@ where
 import Pacer.Command.Derive.Params
   ( DeriveQuantity (DeriveDistance, DeriveDuration, DerivePace),
   )
+import Pacer.Command.Utils (ColorFn, mkColorFn)
 import Pacer.Configuration.Phase
   ( ConfigPhase (ConfigPhaseArgs, ConfigPhaseFinal),
     ConfigPhaseF,
@@ -42,27 +40,6 @@ import Pacer.Exception
       ),
   )
 import Pacer.Prelude
-
-data Color
-  = Blue
-  | Green
-  | Magenta
-  | Red
-
-colorToCode :: Color -> Text
-colorToCode = \case
-  Blue -> "\ESC[34m"
-  Green -> "\ESC[32m"
-  Magenta -> "\ESC[35m"
-  Red -> "\ESC[31m"
-
-newtype ColorFn = MkColorFn
-  { unColorFn :: Color -> Text -> Text
-  }
-
-mkColorFn :: Bool -> ColorFn
-mkColorFn True = MkColorFn $ \c t -> colorToCode c <> t <> "\ESC[0m"
-mkColorFn False = MkColorFn $ const id
 
 type ColorF :: ConfigPhase -> Type
 type family ColorF p where
@@ -164,5 +141,3 @@ evolvePhase args =
           quantity,
           unit = args ^. #unit
         }
-
-makeFieldLabelsNoPrefix ''ColorFn

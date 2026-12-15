@@ -19,10 +19,10 @@ where
 import Pacer.Command.Derive.Params
   ( DeriveQuantity (DeriveDistance, DeriveDuration, DerivePace),
   )
+import Pacer.Command.Utils (mkColorFn)
 import Pacer.Command.VDot.Params
   ( ColorF,
     VDotQuantitiesF,
-    mkColorFn,
   )
 import Pacer.Configuration.Phase
   ( ConfigPhase (ConfigPhaseArgs, ConfigPhaseFinal),
