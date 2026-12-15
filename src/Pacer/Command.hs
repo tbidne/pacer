@@ -21,6 +21,8 @@ import Pacer.Command.Chart.Args qualified as Chart
 import Pacer.Command.Chart.Params qualified as Chart
 import Pacer.Command.Convert.Args qualified as Convert
 import Pacer.Command.Convert.Params qualified as Convert
+import Pacer.Command.Cs.Args qualified as Cs
+import Pacer.Command.Cs.Params qualified as Cs
 import Pacer.Command.Derive.Args qualified as Derive
 import Pacer.Command.Derive.Params qualified as Derive
 import Pacer.Command.Nsm.Args qualified as Nsm
@@ -44,6 +46,8 @@ data Command p
     Chart (Chart.ChartParams p)
   | -- | Converts a quantity.
     Convert (Convert.ConvertParams p)
+  | -- | Calculates cs paces.
+    Cs (Cs.CsParams p)
   | -- | Given 2 of distance, duration, and pace, derives the 3rd.
     Derive (Derive.DeriveParams p)
   | -- | Calculates nsm paces.
@@ -62,6 +66,8 @@ deriving stock instance
     Eq (Derive.DeriveQuantityF p),
     Eq (Chart.ActivityPathsF p),
     Eq (Chart.BuildDirF p),
+    Eq (ConfigPhaseF p Cs.CsMode),
+    Eq (ConfigPhaseF p Cs.CsPercentile),
     Eq (ConfigPhaseF p VDot.VDotOutput),
     Eq (ConfigPhaseF p Word16),
     Eq (Chart.MPathF p File),
@@ -78,6 +84,8 @@ deriving stock instance
     Show (Derive.DeriveQuantityF p),
     Show (Chart.ActivityPathsF p),
     Show (Chart.BuildDirF p),
+    Show (ConfigPhaseF p Cs.CsMode),
+    Show (ConfigPhaseF p Cs.CsPercentile),
     Show (ConfigPhaseF p VDot.VDotOutput),
     Show (ConfigPhaseF p Word16),
     Show (Chart.MPathF p File),
@@ -104,6 +112,7 @@ evolvePhase ::
 evolvePhase @env cmd mConfig = case cmd of
   Chart params -> Chart <$> Chart.evolvePhase @env params mConfig
   Convert params -> Convert <$> Convert.evolvePhase params
+  Cs params -> Cs <$> Cs.evolvePhase params
   Derive params -> Derive <$> Derive.evolvePhase params
   Nsm params -> Nsm <$> Nsm.evolvePhase params
   Scale params -> Scale <$> Scale.evolvePhase params
@@ -122,7 +131,8 @@ parser =
     )
     <|> OA.hsubparser
       ( mconcat
-          [ Utils.mkCommand "nsm" nsmParser nsmTxt,
+          [ Utils.mkCommand "cs" csParser csTxt,
+            Utils.mkCommand "nsm" nsmParser nsmTxt,
             Utils.mkCommand "vdot" vdotParser vdotTxt,
             OA.commandGroup "Training calculators:",
             OA.hidden
@@ -143,9 +153,18 @@ parser =
             "activites file(s). Runs a web-server that serves the charts ",
             "on localhost."
           ]
+
     convertTxt =
       Utils.mkCommandDesc
         "Converts a quantity. Requires exactly one quantity and the unit."
+
+    csTxt =
+      Utils.mkCommandDesc
+        $ mconcat
+          [ "Approximates 'critical speed' and derived paces from ",
+            "a 5km time."
+          ]
+
     deriveTxt =
       Utils.mkCommandDesc
         $ mconcat
@@ -168,6 +187,7 @@ parser =
 
     chartParser = Chart <$> Chart.parser
     convertParser = Convert <$> Convert.parser
+    csParser = Cs <$> Cs.parser
     deriveParser = Derive <$> Derive.parser
     nsmParser = Nsm <$> Nsm.parser
     scaleParser = Scale <$> Scale.parser

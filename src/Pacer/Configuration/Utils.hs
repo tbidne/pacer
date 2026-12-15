@@ -13,6 +13,7 @@ module Pacer.Configuration.Utils
     -- * Other Parsers
     distanceUnitParser,
     durationParser,
+    durationParserHelp,
     rateParser,
     someDistanceParser,
     somePaceParser,
@@ -195,13 +196,16 @@ rateParser =
       "Converts output rate values (pace or speed) to the given rate type."
 
 durationParser :: Parser Duration
-durationParser =
+durationParser = durationParserHelp "A length of time e.g. '1h2m3s', '4:30'."
+
+durationParserHelp :: String -> Parser Duration
+durationParserHelp helpTxt =
   OA.option
     readParseable
     ( mconcat
         [ OA.long "time",
           OA.metavar "TIME",
-          mkHelp "A length of time e.g. '1h2m3s', '4:30'."
+          mkHelp helpTxt
         ]
     )
 
