@@ -8,6 +8,7 @@ import Effectful.FileSystem.PathWriter.Static qualified as PWS
 import FileSystem.OsPath (decodeLenient)
 import Functional.Pacer.Command.Chart qualified
 import Functional.Pacer.Command.Convert qualified
+import Functional.Pacer.Command.Cs qualified
 import Functional.Pacer.Command.Derive qualified
 import Functional.Pacer.Command.Nsm qualified
 import Functional.Pacer.Command.Scale qualified
@@ -44,7 +45,8 @@ main =
     trainingTests getTestDir =
       seqTestGroup
         "Training calculators"
-        [ Functional.Pacer.Command.Nsm.tests getTestDir,
+        [ Functional.Pacer.Command.Cs.tests getTestDir,
+          Functional.Pacer.Command.Nsm.tests getTestDir,
           Functional.Pacer.Command.VDot.tests getTestDir
         ]
 

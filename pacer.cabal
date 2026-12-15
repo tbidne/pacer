@@ -105,6 +105,11 @@ library
     Pacer.Command.Convert
     Pacer.Command.Convert.Args
     Pacer.Command.Convert.Params
+    Pacer.Command.Cs
+    Pacer.Command.Cs.Args
+    Pacer.Command.Cs.Calc
+    Pacer.Command.Cs.Output
+    Pacer.Command.Cs.Params
     Pacer.Command.Derive
     Pacer.Command.Derive.Args
     Pacer.Command.Derive.Params
@@ -222,6 +227,7 @@ test-suite unit
     Unit.Pacer.Command.Chart.Data.Time.Moment
     Unit.Pacer.Command.Chart.Data.Time.Timestamp
     Unit.Pacer.Command.Chart.Params
+    Unit.Pacer.Command.Cs.Calc
     Unit.Pacer.Command.Derive
     Unit.Pacer.Command.VDot.Calc
     Unit.Pacer.Data.Distance
@@ -270,6 +276,7 @@ test-suite functional
   other-modules:
     Functional.Pacer.Command.Chart
     Functional.Pacer.Command.Convert
+    Functional.Pacer.Command.Cs
     Functional.Pacer.Command.Derive
     Functional.Pacer.Command.Nsm
     Functional.Pacer.Command.Scale

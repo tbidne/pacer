@@ -22,6 +22,7 @@
     - [Derive](#derive)
     - [Scale](#scale)
   - [Training Calculators](#training-calculators)
+    - [Cs](#cs)
     - [Nsm](#nsm)
     - [VDot](#vdot)
   - [Miscellaneous](#miscellaneous)
@@ -143,6 +144,34 @@ $ pacer scale --speed 15km/h
 ```
 
 ## Training Calculators
+
+### Cs
+
+The `cs` command approximates 'critical speed' and derived paces from a 5km time.
+
+These approximations are simplifications of John Davis' excellent apps:
+
+- https://apps.runningwritings.com/cv-threshold-calculator/
+- https://apps.runningwritings.com/lt1-zone2-calculator/
+
+All credit is due to him, and please consider checking out his web and mobile apps, as they are more sophisticated and comprehensive.
+
+See [here]((https://runningwritings.com/2024/01/critical-speed-guide-for-runners.html)) for more info on critical speed.
+
+Note that times outside of the 13:00 - 30:00 range may behave unexpectedly.
+
+#### Examples
+
+```
+$ pacer cs --time 20m
+Paces | /km
+----------------
+CS+   | 4:04 /km
+CS    | 4:11 /km
+CS-   | 4:19 /km
+LT1   | 4:48 /km
+Easy  | 5:27 /km
+```
 
 ### Nsm
 
