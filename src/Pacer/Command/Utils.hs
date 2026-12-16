@@ -90,7 +90,7 @@ formatTable2 colorFn@(MkColorFn cfn) allRows@(h :| ds) =
   T.intercalate "\n" $ header : headerLine : body
   where
     header = mkRow (Green, h)
-    headerLine = mkHyphenLine colorFn (max1 + max2) 2
+    headerLine = mkHyphenLine colorFn [max1, max2]
     body = mkRow <$> L.zip (Stream.toList colorStream) ds
 
     mkRow (color, (c1, c2)) =
@@ -110,7 +110,7 @@ formatTable3 colorFn@(MkColorFn cfn) allRows@(h :| ds) =
   T.intercalate "\n" $ header : headerLine : body
   where
     header = mkRow (Green, h)
-    headerLine = mkHyphenLine colorFn (max1 + max2 + max3) 3
+    headerLine = mkHyphenLine colorFn [max1, max2, max3]
 
     body = mkRow <$> L.zip (Stream.toList colorStream) ds
 
@@ -129,14 +129,15 @@ formatTable3 colorFn@(MkColorFn cfn) allRows@(h :| ds) =
     max2 = findMax cs2
     max3 = findMax cs3
 
-mkHyphenLine :: ColorFn -> Int -> Int -> Text
-mkHyphenLine (MkColorFn cfn) numOther numCols = cfn Green $ T.replicate hyphenLen "-"
+mkHyphenLine :: ColorFn -> List Int -> Text
+mkHyphenLine (MkColorFn cfn) maxes = cfn Green $ T.replicate hyphenLen "-"
   where
-    hyphenLen = mkHyphenLen numOther numCols
+    hyphenLen = mkHyphenLen maxes
 
-mkHyphenLen :: Int -> Int -> Int
-mkHyphenLen numOther numCols = numOther + sepLen
+mkHyphenLen :: List Int -> Int
+mkHyphenLen maxes = L.sum maxes + sepLen
   where
+    numCols = length maxes
     -- Number of cols - 1 * 3 accounts for each sep i.e. " | "
     sepLen = 3 * (numCols - 1)
 
