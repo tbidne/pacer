@@ -136,7 +136,9 @@ data ChartY1 = MkChartY1
     -- | Type of second Y axis.
     y1Type :: YAxisType,
     -- | Distance unit for y-axis, if it used.
-    yDistUnit :: DistanceUnit
+    yDistUnit :: DistanceUnit,
+    -- | Distance unit for y1-axis, if it used.
+    y1DistUnit :: DistanceUnit
   }
   deriving stock (Eq, Show)
 
@@ -155,7 +157,7 @@ instance ToJSON ChartY1 where
     where
       (x, y, y1) = L.unzip3 $ toList $ c ^. #values
       yAxis = mkYJson (c ^. #yDistUnit) y (c ^. #yType) "y"
-      y1Axis = mkYJson (c ^. #yDistUnit) y1 (c ^. #y1Type) "y1"
+      y1Axis = mkYJson (c ^. #y1DistUnit) y1 (c ^. #y1Type) "y1"
 
 -- | Holds chart data.
 data ChartData
@@ -181,6 +183,8 @@ mkChartData ::
   ) =>
   -- | Final distance unit to use.
   DistanceUnit ->
+  -- | Final pace unit to use.
+  DistanceUnit ->
   -- | Global filters
   List FilterExpr ->
   -- | List of activities.
@@ -189,12 +193,12 @@ mkChartData ::
   ChartRequest ->
   -- | ChartData result. Nothing if no activities passed the request's filter.
   Eff es (Result CreateChartE ChartData)
-mkChartData finalDistUnit globalFilters as request = do
+mkChartData finalDistUnit finalPaceUnit globalFilters as request = do
   case filteredActivities of
     Empty -> pure $ Err $ CreateChartFilterEmpty $ request ^. #title
     r :<| rs -> do
       activities <- handleChartType (request ^. #chartType) (r :<|| rs)
-      Ok <$> mkChartDataSets finalDistUnit request activities
+      Ok <$> mkChartDataSets finalDistUnit finalPaceUnit request activities
   where
     (MkSomeActivities (SetToSeqNE someActivities)) = as
     filteredActivities =
@@ -287,19 +291,35 @@ handleChartType @es mChartType someActivities = case mChartType of
 
 mkChartDataSets ::
   DistanceUnit ->
+  DistanceUnit ->
   ChartRequest ->
   NESeq SomeActivity ->
   Eff es ChartData
-mkChartDataSets finalDistUnit request activities@(MkSomeActivity sd _ :<|| _) = do
+mkChartDataSets finalDistUnit finalPaceUnit request activities@(MkSomeActivity sd _ :<|| _) = do
   let chartData = case request ^. #y1Axis of
         Nothing ->
-          let vals = withSingI sd $ foldMap1 toAccY activities
+          let values = withSingI sd $ foldMap1 toAccY activities
               yType = request ^. #yAxis
-           in ChartDataY (MkChartY vals yType finalDistUnit)
+              yDistUnit = chooseDistUnit finalDistUnit finalPaceUnit yType
+           in ChartDataY
+                $ MkChartY
+                  { values,
+                    yType,
+                    yDistUnit
+                  }
         Just y1Type ->
-          let vals = withSingI sd $ foldMap1 (toAccY1 y1Type) activities
+          let values = withSingI sd $ foldMap1 (toAccY1 y1Type) activities
               yType = request ^. #yAxis
-           in ChartDataY1 (MkChartY1 vals yType y1Type finalDistUnit)
+              yDistUnit = chooseDistUnit finalDistUnit finalPaceUnit yType
+              y1DistUnit = chooseDistUnit finalDistUnit finalPaceUnit y1Type
+           in ChartDataY1
+                $ MkChartY1
+                  { values,
+                    yType,
+                    y1Type,
+                    yDistUnit,
+                    y1DistUnit
+                  }
 
   pure chartData
   where
@@ -324,7 +344,7 @@ mkChartDataSets finalDistUnit request activities@(MkSomeActivity sd _ :<|| _) = 
       YAxisDuration -> toDurRaw r
       YAxisPace ->
         withSingI s
-          $ case toSing finalDistUnit of -- See NOTE: [Chart Units]
+          $ case toSing finalPaceUnit of -- See NOTE: [Chart Units]
             SomeSing @_ @e s2 ->
               withSingI s2
                 $ toPaceRaw
@@ -341,6 +361,15 @@ mkChartDataSets finalDistUnit request activities@(MkSomeActivity sd _ :<|| _) = 
 
     toDurRaw :: Activity d -> Double
     toDurRaw = view (#duration % #unDuration % #unPositive)
+
+-- | Given distUnit and paceUnit, chooses the correct unit for the axis type.
+chooseDistUnit :: DistanceUnit -> DistanceUnit -> YAxisType -> DistanceUnit
+chooseDistUnit distUnit paceUnit = \case
+  YAxisDistance -> distUnit
+  -- Duration does not use either unit (time), so it does not matter what
+  -- we choose.
+  YAxisDuration -> distUnit
+  YAxisPace -> paceUnit
 
 -- NOTE: [Chart Units]
 --

@@ -70,6 +70,44 @@ build/charts.json
     {
       "datasets": {
         "xAxis": [
+          "2024-10-15",
+          "2024-10-20T14:30:00",
+          "2024-10-25T12:00:00-08:00",
+          "2024-10-26"
+        ],
+        "yAxes": {
+          "y": {
+            "data": [
+              3.107520198881293,
+              20,
+              26.22436295835923,
+              13.112181479179615
+            ],
+            "id": "y",
+            "label": "mi",
+            "type": "distance"
+          },
+          "y1": {
+            "data": [
+              98.4,
+              120,
+              113.75755421258444,
+              113.75755421258444
+            ],
+            "id": "y1",
+            "label": "pace /400m",
+            "type": "pace"
+          }
+        }
+      },
+      "extra": {
+        "description": "The same activities as before, but in miles."
+      },
+      "title": "Activities by distance and pace"
+    },
+    {
+      "datasets": {
+        "xAxis": [
           "2024-10-25T12:00:00-08:00"
         ],
         "yAxes": {

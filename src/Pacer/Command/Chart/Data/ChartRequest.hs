@@ -164,12 +164,16 @@ data ChartRequest = MkChartRequest
     chartType :: Maybe ChartType,
     -- | Optional text description.
     description :: Maybe Text,
+    -- | Optional output distance unit.
+    distanceUnit :: Maybe DistanceUnit,
     -- | Optional list of filters to apply. The filters are "AND'd" together.
     filters :: List FilterExpr,
+    -- | Optional output pace unit.
+    paceUnit :: Maybe DistanceUnit,
+    -- | Optional output global unit.
+    unit :: Maybe DistanceUnit,
     -- | Title for this chart.
     title :: Text,
-    -- | Optional output unit.
-    unit :: Maybe DistanceUnit,
     -- | Y-axis value.
     yAxis :: YAxisType,
     -- | Optional second y-axis.
@@ -182,16 +186,20 @@ instance FromJSON ChartRequest where
   parseJSON = Json.withObject "ChartRequest" $ \v -> do
     chartType <- v .:? "type"
     description <- v .:? "description"
+    distanceUnit <- v .:? "distance_unit"
     filters <- v .:?: "filters"
-    title <- v .: "title"
+    paceUnit <- v .:? "pace_unit"
     unit <- v .:? "unit"
+    title <- v .: "title"
     yAxis <- v .: "y-axis"
     y1Axis <- v .:? "y1-axis"
 
     Json.failUnknownFields
       "ChartRequest"
       [ "description",
+        "distance_unit",
         "filters",
+        "pace_unit",
         "title",
         "type",
         "unit",
@@ -204,7 +212,9 @@ instance FromJSON ChartRequest where
       $ MkChartRequest
         { chartType,
           description,
+          distanceUnit,
           filters,
+          paceUnit,
           title,
           unit,
           yAxis,

@@ -3,6 +3,7 @@ MkChartRequests
     ( MkChartRequest
       { chartType = Nothing
       , description = Just "This is some activities plotted by distance."
+      , distanceUnit = Nothing
       , filters =
         [ Atom
           ( FilterType
@@ -13,23 +14,38 @@ MkChartRequests
             )
           )
         ]
-      , title = "Activities by distance"
+      , paceUnit = Nothing
       , unit = Nothing
+      , title = "Activities by distance"
       , yAxis = YAxisDistance
       , y1Axis = Nothing
       } :|
       [ MkChartRequest
         { chartType = Nothing
         , description = Just "The same activities as before, but in miles."
+        , distanceUnit = Nothing
         , filters = []
-        , title = "Activities by distance and pace"
+        , paceUnit = Nothing
         , unit = Just Mile
+        , title = "Activities by distance and pace"
+        , yAxis = YAxisDistance
+        , y1Axis = Just YAxisPace
+        }
+      , MkChartRequest
+        { chartType = Nothing
+        , description = Just "The same activities as before, but in miles."
+        , distanceUnit = Just Mile
+        , filters = []
+        , paceUnit = Just Meter
+        , unit = Nothing
+        , title = "Activities by distance and pace"
         , yAxis = YAxisDistance
         , y1Axis = Just YAxisPace
         }
       , MkChartRequest
         { chartType = Nothing
         , description = Nothing
+        , distanceUnit = Nothing
         , filters =
           [ Atom
             ( FilterLabel
@@ -51,14 +67,16 @@ MkChartRequests
               )
             )
           ]
-        , title = "Marathons"
+        , paceUnit = Nothing
         , unit = Nothing
+        , title = "Marathons"
         , yAxis = YAxisDuration
         , y1Axis = Just YAxisPace
         }
       , MkChartRequest
         { chartType = Nothing
         , description = Nothing
+        , distanceUnit = Nothing
         , filters =
           [ Atom
             ( FilterLabel
@@ -79,14 +97,16 @@ MkChartRequests
               )
             )
           ]
-        , title = "Official non-marathons"
+        , paceUnit = Nothing
         , unit = Nothing
+        , title = "Official non-marathons"
         , yAxis = YAxisPace
         , y1Axis = Nothing
         }
       , MkChartRequest
         { chartType = Nothing
         , description = Nothing
+        , distanceUnit = Nothing
         , filters =
           [ Or
             ( Atom
@@ -108,14 +128,16 @@ MkChartRequests
               )
             )
           ]
-        , title = "Marathons and half-marathons"
+        , paceUnit = Nothing
         , unit = Nothing
+        , title = "Marathons and half-marathons"
         , yAxis = YAxisPace
         , y1Axis = Nothing
         }
       , MkChartRequest
         { chartType = Just ChartTypeDefault
         , description = Nothing
+        , distanceUnit = Nothing
         , filters =
           [ Atom
             ( FilterDistance FilterOpOrdGte
@@ -126,23 +148,27 @@ MkChartRequests
               )
             )
           ]
-        , title = "Long activities"
+        , paceUnit = Nothing
         , unit = Nothing
+        , title = "Long activities"
         , yAxis = YAxisDistance
         , y1Axis = Just YAxisPace
         }
       , MkChartRequest
         { chartType = Just ( ChartTypeSum ChartSumWeek Nothing )
         , description = Nothing
+        , distanceUnit = Nothing
         , filters = []
-        , title = "Runs by week"
+        , paceUnit = Nothing
         , unit = Nothing
+        , title = "Runs by week"
         , yAxis = YAxisDistance
         , y1Axis = Nothing
         }
       , MkChartRequest
         { chartType = Nothing
         , description = Nothing
+        , distanceUnit = Nothing
         , filters =
           [ Or
             ( Atom
@@ -164,8 +190,9 @@ MkChartRequests
               )
             )
           ]
-        , title = "Running and Cycling"
+        , paceUnit = Nothing
         , unit = Nothing
+        , title = "Running and Cycling"
         , yAxis = YAxisDistance
         , y1Axis = Nothing
         }

@@ -1,0 +1,27 @@
+{
+  "charts": [
+    {
+      "title": "Units unspecified",
+      "y-axis": "distance",
+      "y1-axis": "pace",
+      "description": "No units uses first (km)"
+    },
+    {
+      "title": "Default 'unit'",
+      "y-axis": "distance",
+      "y1-axis": "pace",
+      "description": "'unit' sets both by default",
+      "unit": "mi"
+    },
+    {
+      "title": "Individual units",
+      "y-axis": "distance",
+      "y1-axis": "pace",
+      "description": "Dist uses 'mi', pace uses 'm'.",
+      "distance_unit": "mi",
+      "pace_unit": "m",
+      "unit": "km"
+    }
+  ]
+}
+

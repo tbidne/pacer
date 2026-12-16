@@ -47,7 +47,18 @@
       "description": "The same activities as before, but in miles.",
       "y-axis": "distance",
       "y1-axis": "pace",
+      // Optional unit sets the distance and pace units. Otherwise we use
+      // the units of the first activity.
       "unit": "mi"
+    },
+    {
+      "title": "Activities by distance and pace",
+      "description": "The same activities as before, but in miles.",
+      "y-axis": "distance",
+      "y1-axis": "pace",
+      // Units can be specified separately.
+      "distance_unit": "mi",
+      "pace_unit": "m"
     },
     {
       // Only takes activities with label 'marathon'

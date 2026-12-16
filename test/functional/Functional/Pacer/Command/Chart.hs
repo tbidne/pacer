@@ -48,6 +48,7 @@ basicTests getTestDir =
       testChartSum getTestDir,
       testChartSmooth getTestDir,
       testChartThemes getTestDir,
+      testChartMultipleUnits getTestDir,
       testUnmatchedActivityLabelWarning getTestDir
     ]
 
@@ -355,6 +356,11 @@ testChartThemes getTestDir = testGoldenParams getTestDir params
     dataDirPath = [ospPathSep|test/functional/data/testChartThemes|]
     dataDir = unsafeDecode dataDirPath
     configPath = unsafeDecode $ dataDirPath </> [osp|config.json|]
+
+testChartMultipleUnits :: IO OsPath -> TestTree
+testChartMultipleUnits = testChart desc [osp|testChartMultipleUnits|]
+  where
+    desc = "Uses multiple units"
 
 testUnmatchedActivityLabelWarning :: IO OsPath -> TestTree
 testUnmatchedActivityLabelWarning getTestDir = testCase desc $ do

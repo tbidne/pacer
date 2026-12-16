@@ -135,6 +135,7 @@ mkChart globalFilters someActivities request = fmap toChart <$> eChartData
     eChartData =
       ChartData.mkChartData
         finalDistUnit
+        finalPaceUnit
         globalFilters
         someActivities
         request
@@ -147,5 +148,13 @@ mkChart globalFilters someActivities request = fmap toChart <$> eChartData
           title = request ^. #title
         }
 
+    -- If units are unspecified, use the one from the first activity.
+    defUnit = fromMaybe (distanceUnitOf someActivities)
+
+    -- Priority: distance_unit > unit > default
     finalDistUnit :: DistanceUnit
-    finalDistUnit = fromMaybe (distanceUnitOf someActivities) (request ^. #unit)
+    finalDistUnit = defUnit (request ^. #distanceUnit <|> request ^. #unit)
+
+    -- Priority: pace_unit > unit > default
+    finalPaceUnit :: DistanceUnit
+    finalPaceUnit = defUnit (request ^. #paceUnit <|> request ^. #unit)
