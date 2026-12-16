@@ -2,7 +2,6 @@
 
 module Pacer.Web.Paths
   ( -- * Internal paths
-    webInternalPaths,
     webInternalDirs,
     webInternalFiles,
 
@@ -19,12 +18,28 @@ where
 import Effectful.FileSystem.PathReader.Dynamic qualified as PR
 import FileSystem.OsPath (decodeLenient)
 import Language.Haskell.TH (Code, Q)
+import Language.Haskell.TH qualified as TH
+import Language.Haskell.TH.Syntax qualified as THS
 import Pacer.Prelude
-import Pacer.Web.Utils qualified as WUtils
 
 -- | Reads the web directory at compile-time.
 readWebDirTH :: Code Q (List (Tuple2 (Path Rel File) ByteString))
-readWebDirTH = WUtils.liftIOToTH readWebDirIO
+readWebDirTH = TH.bindCode q THS.liftTyped
+  where
+    q = do
+      results <- TH.runIO readWebDirIO
+
+      -- To force the pacer to acknowledge frontend changes, we need to
+      --
+      --   1. Make the frontend change, run 'npm run build'.
+      --   2. Delete the cache (~/.cache/pacer/web) (or run w/ --clean).
+      --
+      -- addDependentFile ensures that cabal recognizes 1.
+      for_ results $ \(path, _) -> do
+        let fp = decodeLenient $ toOsPath (webDir <</>> path)
+        THS.addDependentFile fp
+
+      pure results
 
 readWebDirIO :: IO (List (Tuple2 (Path Rel File) ByteString))
 readWebDirIO = runner $ do
@@ -51,10 +66,6 @@ readWebDirIO = runner $ do
       runEff
         . runFileReader
         . runPathReader
-
--- | List of all paths used in frontend build.
-webInternalPaths :: Tuple2 (List (Path Rel Dir)) (List (Path Rel File))
-webInternalPaths = (webInternalDirs, webInternalFiles)
 
 -- | List of all dirs used in frontend build. Nested dirs are only included
 -- once e.g. @a/b@ instead of @[a, a/b]@.
