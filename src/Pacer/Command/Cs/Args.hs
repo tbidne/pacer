@@ -34,7 +34,9 @@ parser = do
   where
     timeParser =
       OA.parserOptionGroup "Quantities:"
-        $ Utils.durationParserHelp "A 5km time."
+        $ Utils.durationParserMods help
+
+    help = Utils.mkHelpNoLine "A 5km time."
 
 colorParser :: Parser (Maybe Bool)
 colorParser = OA.optional (Utils.switchParser mods)

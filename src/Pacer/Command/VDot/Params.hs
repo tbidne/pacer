@@ -15,6 +15,9 @@ module Pacer.Command.VDot.Params
     -- * Type families
     ColorF,
     VDotQuantitiesF,
+
+    -- * Misc
+    km5,
   )
 where
 
@@ -27,8 +30,11 @@ import Pacer.Configuration.Phase
     ConfigPhaseF,
   )
 import Pacer.Configuration.Utils (DistanceDurationPaceSpeedArgs)
-import Pacer.Data.Distance (SomeDistance)
-import Pacer.Data.Distance.Units (DistanceUnit)
+import Pacer.Data.Distance
+  ( Distance (MkDistance),
+    SomeDistance (MkSomeDistance),
+  )
+import Pacer.Data.Distance.Units (DistanceUnit, SDistanceUnit (SKilometer))
 import Pacer.Exception
   ( CommandVDotE
       ( CommandVDotArgs0,
@@ -110,7 +116,9 @@ evolvePhase args =
       pure $ mkVDotParams $ DerivePace dur dist
     (Just dur, Nothing, Nothing, Just speed) ->
       pure $ mkVDotParams $ DeriveDistance dur (Right speed)
-    (Just _, Nothing, Nothing, Nothing) -> throwM CommandVDotArgs1
+    (Just dur, Nothing, Nothing, Nothing) ->
+      -- If we receive only distance, default to 5km.
+      pure $ mkVDotParams $ DerivePace dur km5
     (Nothing, Just _, Just _, Just _) -> throwM CommandVDotArgs3
     (Nothing, Just paceOpt, Just dist, Nothing) ->
       case paceOpt of
@@ -141,3 +149,6 @@ evolvePhase args =
           quantity,
           unit = args ^. #unit
         }
+
+km5 :: SomeDistance
+km5 = MkSomeDistance SKilometer $ MkDistance $$(mkPositiveTH @Double 5)

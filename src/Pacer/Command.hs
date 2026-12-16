@@ -147,7 +147,7 @@ parser =
       )
   where
     chartTxt =
-      Utils.mkCommandDesc
+      Utils.mkCommandDescNoLine
         $ mconcat
           [ "Generates charts based on a chart-requests file and an ",
             "activites file(s). Runs a web-server that serves the charts ",
@@ -176,14 +176,19 @@ parser =
       Utils.mkCommandDesc
         $ mconcat
           [ "Derives 'norwegian singles method'-style training paces from ",
-            "two quantities."
+            "two quantities. If only --time is given, assumes '--distance 5km'."
           ]
 
     scaleTxt =
       Utils.mkCommandDescNoLine
         "Scales a quantity. Requires exactly one quantity and the scale factor."
 
-    vdotTxt = Utils.mkCommandDescNoLine "Derives vdot from two quantities."
+    vdotTxt =
+      Utils.mkCommandDescNoLine
+        $ mconcat
+          [ "Derives vdot from two quantities. If only --time is given, assumes ",
+            "'--distance 5km'."
+          ]
 
     chartParser = Chart <$> Chart.parser
     convertParser = Convert <$> Convert.parser

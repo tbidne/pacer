@@ -193,6 +193,21 @@ Intervals | /km
 Long      | 4:27 - 4:35
 Medium    | 4:21 - 4:29
 Short     | 4:15 - 4:23
+
+# Using only --time will assume '--distance 5km'.
+$ pacer nsm --time 18m
+V.O2: 56.3
+
+Paces     | /km
+----------------
+Easy      | 5:20
+Threshold | 3:52
+
+Intervals | /km
+-----------------------
+Long      | 4:00 - 4:08
+Medium    | 3:55 - 4:02
+Short     | 3:49 - 3:56
 ```
 
 ### VDot
@@ -226,6 +241,32 @@ M     | 4:26 - 4:51
 T     | 4:16 - 4:28
 I     | 3:51 - 3:57
 R     | 3:42 - 3:49
+
+# Using only --time will assume '--distance 5km'.
+$ pacer vdot --time 18m
+V.O2: 56.3
+
+Distance      | Time    | /km
+------------------------------
+Marathon      | 2:52:24 | 4:05
+Half Marathon | 1:22:34 | 3:55
+15 km         | 57:21   | 3:49
+10 km         | 37:19   | 3:44
+5 km          | 18:00   | 3:36
+2 mi          | 11:13   | 3:29
+3 km          | 10:24   | 3:28
+1 mi          | 5:15    | 3:15
+1500 m        | 4:51    | 3:14
+1000 m        | 3:07    | 3:07
+800 m         | 2:27    | 3:04
+
+Paces | /km
+-------------------
+E     | 4:27 - 5:20
+M     | 4:01 - 4:24
+T     | 3:52 - 4:03
+I     | 3:29 - 3:34
+R     | 3:21 - 3:27
 ```
 
 ## Miscellaneous

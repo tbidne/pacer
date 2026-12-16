@@ -23,6 +23,7 @@ import Pacer.Command.Utils (mkColorFn)
 import Pacer.Command.VDot.Params
   ( ColorF,
     VDotQuantitiesF,
+    km5,
   )
 import Pacer.Configuration.Phase
   ( ConfigPhase (ConfigPhaseArgs, ConfigPhaseFinal),
@@ -90,7 +91,9 @@ evolvePhase args =
       pure $ mkNsmParams $ DerivePace dur dist
     (Just dur, Nothing, Nothing, Just speed) ->
       pure $ mkNsmParams $ DeriveDistance dur (Right speed)
-    (Just _, Nothing, Nothing, Nothing) -> throwM CommandNsmArgs1
+    (Just dur, Nothing, Nothing, Nothing) ->
+      -- If we receive only distance, default to 5km.
+      pure $ mkNsmParams $ DerivePace dur km5
     (Nothing, Just _, Just _, Just _) -> throwM CommandNsmArgs3
     (Nothing, Just paceOpt, Just dist, Nothing) ->
       case paceOpt of

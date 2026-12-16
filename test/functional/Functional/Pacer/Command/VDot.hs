@@ -36,7 +36,8 @@ vdotFullTests getTestDir =
     [ testVDotFullBasic getTestDir,
       testVDotFullRespectsUnits getTestDir,
       testVDotFullConvertsUnit getTestDir,
-      testVDotFullLongPace getTestDir
+      testVDotFullLongPace getTestDir,
+      testVDotFullTimeOnly getTestDir
     ]
 
 testVDotFullBasic :: IO OsPath -> TestTree
@@ -66,6 +67,13 @@ testVDotFullLongPace =
     ["--distance", "5km", "--time", "70:00", "-u", "mi"]
     "Formats with long paces"
     [osstr|testVDotFullLongPace|]
+
+testVDotFullTimeOnly :: IO OsPath -> TestTree
+testVDotFullTimeOnly =
+  testVDotFullHelper
+    ["--time", "20m"]
+    "--time only assumes --distance 5km"
+    [osstr|testVDotFullTimeOnly|]
 
 testVDotFullHelper :: List String -> TestName -> OsPath -> IO OsPath -> TestTree
 testVDotFullHelper args testDesc testName getTestDir =
@@ -103,10 +111,6 @@ argsErrorTests =
         "Distance only error"
         singleArgErr
         ["--distance", "marathon"],
-      testDeriveError
-        "Duration only error"
-        singleArgErr
-        ["--time", "3h"],
       testDeriveError
         "Pace only error"
         singleArgErr

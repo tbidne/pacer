@@ -21,7 +21,8 @@ outputTests getTestDir =
       testNsmRespectsUnits getTestDir,
       testNsmConvertsUnit getTestDir,
       testNsmLongPace getTestDir,
-      testNsmLongPaceMeters getTestDir
+      testNsmLongPaceMeters getTestDir,
+      testNsmTimeOnly getTestDir
     ]
 
 testNsmBasic :: IO OsPath -> TestTree
@@ -59,6 +60,13 @@ testNsmLongPaceMeters =
     "Formats with long paces and meters"
     [osstr|testNsmLongPaceMeters|]
 
+testNsmTimeOnly :: IO OsPath -> TestTree
+testNsmTimeOnly =
+  testNsmHelper
+    ["--time", "20m"]
+    "--time only assumes --distance 5km"
+    [osstr|testNsmTimeOnly|]
+
 testNsmHelper :: List String -> TestName -> OsPath -> IO OsPath -> TestTree
 testNsmHelper args testDesc testName getTestDir =
   testGoldenParams getTestDir
@@ -81,10 +89,6 @@ argsErrorTests =
         "Distance only error"
         singleArgErr
         ["--distance", "marathon"],
-      testDeriveError
-        "Duration only error"
-        singleArgErr
-        ["--time", "3h"],
       testDeriveError
         "Pace only error"
         singleArgErr
