@@ -316,17 +316,19 @@ mkChartDataSets finalDistUnit request activities@(MkSomeActivity sd _ :<|| _) = 
     toYHelper :: YAxisType -> SomeActivity -> Double
     toYHelper axisType (MkSomeActivity s r) = case axisType of
       YAxisDistance ->
-        withSingI s $ case finalDistUnit of
-          Meter -> toDistRaw (DistU.convertDistance Meter r)
-          Kilometer -> toDistRaw (DistU.convertToKilometers r)
-          Mile -> toDistRaw (DistU.convertDistance Mile r)
+        withSingI s $ case toSing finalDistUnit of
+          SomeSing @_ @e s2 ->
+            withSingI s2
+              $ toDistRaw
+              $ DistU.convertDistance e r
       YAxisDuration -> toDurRaw r
       YAxisPace ->
-        withSingI s $ case finalDistUnit of
-          -- See NOTE: [Chart Units]
-          Meter -> toPaceRaw (DistU.convertDistance Meter r)
-          Kilometer -> toPaceRaw (DistU.convertToKilometers r)
-          Mile -> toPaceRaw (DistU.convertDistance Mile r)
+        withSingI s
+          $ case toSing finalDistUnit of -- See NOTE: [Chart Units]
+            SomeSing @_ @e s2 ->
+              withSingI s2
+                $ toPaceRaw
+                $ DistU.convertDistance e r
 
     toPaceRaw :: (SingI d) => Activity d -> Double
     toPaceRaw =

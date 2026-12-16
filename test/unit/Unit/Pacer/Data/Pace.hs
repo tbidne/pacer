@@ -223,7 +223,7 @@ genSomePace = do
   u <- Units.genDistanceUnit
   seconds <- Duration.genDuration
 
-  case u of
-    Meter -> pure $ MkSomePace SMeter (Pace.fromDuration seconds)
-    Kilometer -> pure $ MkSomePace SKilometer (Pace.fromDuration seconds)
-    Mile -> pure $ MkSomePace SMile (Pace.fromDuration seconds)
+  pure $ case toSing u of
+    SomeSing s ->
+      withSingI s
+        $ MkSomePace s (Pace.fromDuration seconds)

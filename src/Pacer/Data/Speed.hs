@@ -55,7 +55,6 @@ import Pacer.Data.Distance
 import Pacer.Data.Distance qualified as Dist
 import Pacer.Data.Distance.Units
   ( ConvertDistance (ConvertedDistance, convertDistance_),
-    SDistanceUnit (SKilometer, SMeter, SMile),
   )
 import Pacer.Data.Distance.Units qualified as DistU
 import Pacer.Data.Duration
@@ -373,12 +372,8 @@ instance Parser SomeSpeed where
         pure $ mkSomeSpeed dur someDistance
 
       mkSomeSpeed :: Duration -> SomeDistance -> SomeSpeed
-      mkSomeSpeed duration someDistance =
-        case someDistance of
-          MkSomeDistance sz distance -> case sz of
-            SMeter -> MkSomeSpeed SMeter (MkSpeed $ MkRate {duration, distance})
-            SKilometer -> MkSomeSpeed SKilometer (MkSpeed $ MkRate {duration, distance})
-            SMile -> MkSomeSpeed SMile (MkSpeed $ MkRate {duration, distance})
+      mkSomeSpeed duration (MkSomeDistance sz distance) =
+        MkSomeSpeed sz (MkSpeed $ MkRate {duration, distance})
 
 -------------------------------------------------------------------------------
 --                                    Misc                                   --

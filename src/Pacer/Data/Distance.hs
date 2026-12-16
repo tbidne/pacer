@@ -402,10 +402,8 @@ instance Parser SomeDistance where
         _ <- MPC.space
         unit <- parser
 
-        pure $ case unit of
-          Meter -> MkSomeDistance SMeter (MkDistance x)
-          Kilometer -> MkSomeDistance SKilometer (MkDistance x)
-          Mile -> MkSomeDistance SMile (MkDistance x)
+        pure $ case toSing unit of
+          SomeSing s -> withSingI s $ MkSomeDistance s (MkDistance x)
 
 data DistParse
   = DistParseMarathon

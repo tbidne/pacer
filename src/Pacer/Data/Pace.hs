@@ -30,7 +30,7 @@ import Pacer.Class.Units (singFactor)
 import Pacer.Data.Distance
   ( DisplayCustom (MkDisplayCustom, dropOne, dropZeroes, roundMeters, spaceUnit),
     Distance (MkDistance),
-    DistanceUnit (Kilometer, Meter, Mile),
+    DistanceUnit,
     HasDistance
       ( DistanceVal,
         HideDistance,
@@ -44,7 +44,6 @@ import Pacer.Data.Distance
 import Pacer.Data.Distance qualified as Dist
 import Pacer.Data.Distance.Units
   ( ConvertDistance (ConvertedDistance, convertDistance_),
-    SDistanceUnit (SKilometer, SMeter, SMile),
   )
 import Pacer.Data.Distance.Units qualified as DistU
 import Pacer.Data.Duration (Duration (MkDuration))
@@ -337,10 +336,10 @@ instance Parser SomePace where
         pure $ mkSomePace dur dunit d
 
       mkSomePace duration dunit d =
-        case dunit of
-          Meter -> MkSomePace SMeter (MkPace $ MkRate {duration, distance = MkDistance d})
-          Kilometer -> MkSomePace SKilometer (MkPace $ MkRate {duration, distance = MkDistance d})
-          Mile -> MkSomePace SMile (MkPace $ MkRate {duration, distance = MkDistance d})
+        case toSing dunit of
+          SomeSing s ->
+            withSingI s
+              $ MkSomePace s (MkPace $ MkRate {duration, distance = MkDistance d})
 
 -------------------------------------------------------------------------------
 --                                    Misc                                   --
