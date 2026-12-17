@@ -49,7 +49,8 @@ basicTests getTestDir =
       testChartSmooth getTestDir,
       testChartThemes getTestDir,
       testChartMultipleUnits getTestDir,
-      testUnmatchedActivityLabelWarning getTestDir
+      testUnmatchedActivityLabelWarning getTestDir,
+      testDuplicateActivityLabelWarning getTestDir
     ]
 
 testExampleChart :: IO OsPath -> TestTree
@@ -388,12 +389,10 @@ testUnmatchedActivityLabelWarning getTestDir = testCase desc $ do
 
     expected =
       [ "The following timestamps were not found in activities files:",
-        "- 2024-10-15 12:35:20: [unused_1] [",
-        "  - 2024-10-20: [unused_3, unused_4] [",
-        "  - 2024-10-20 14:30:00 -0800: [unused_2] [",
-        -- Second part of above logs, includes non-deterministic full path, hence
-        -- separating deterministic part here.
-        expectedPath <> "]"
+        "  - 2024-10-15 12:35:20: [unused_1]",
+        "  - 2024-10-20: [unused_3, unused_4]",
+        "  - 2024-10-20 14:30:00 -0800: [unused_2]",
+        expectedPath
       ]
 
     expectedPath =
@@ -413,6 +412,65 @@ testUnmatchedActivityLabelWarning getTestDir = testCase desc $ do
     dataDir =
       unsafeDecode
         [ospPathSep|test/functional/data/testUnmatchedActivityLabelWarning|]
+
+testDuplicateActivityLabelWarning :: IO OsPath -> TestTree
+testDuplicateActivityLabelWarning getTestDir = testCase desc $ do
+  testDir <- getTestDir
+
+  let args = mkArgs testDir
+
+  funcEnv <- runAppArgs args
+
+  logs <- Ref.readIORef (funcEnv ^. #logsRef)
+
+  let mkErr e =
+        unpackText
+          $ mconcat
+            [ "Did not find expected '",
+              e,
+              "' in logs: ",
+              logs
+            ]
+
+  for_ expected $ \e -> do
+    assertBool (mkErr e) (e `T.isInfixOf` logs)
+  where
+    desc = "Logs warnings for duplicate activity-labels"
+
+    expected =
+      [ "Using activities-labels:",
+        packText labels1Path,
+        packText labels2Path,
+        "Duplicate timestamp '2024-10-15' found in paths:",
+        "Duplicate timestamp '2024-10-15 12:35:20' found in paths:",
+        "The following timestamps were not found in activities files:",
+        "  - 2024-10-15 12:35:20: [second_unused_1, unused_1] "
+      ]
+
+    labels1Path =
+      unsafeDecode
+        [ospPathSep|test/functional/data/testDuplicateActivityLabelWarning/activity-labels.json|]
+
+    labels2Path =
+      unsafeDecode
+        [ospPathSep|test/functional/data/testDuplicateActivityLabelWarning/activity-labels2.json|]
+
+    mkArgs p =
+      [ "chart",
+        "--json",
+        "--data",
+        dataDir,
+        "--activity-labels",
+        labels1Path,
+        "--activity-labels",
+        labels2Path,
+        "--build-dir",
+        buildDir p
+      ]
+    buildDir p = unsafeDecode $ p </> [osp|build|]
+    dataDir =
+      unsafeDecode
+        [ospPathSep|test/functional/data/testDuplicateActivityLabelWarning|]
 
 pathTests :: IO OsPath -> TestTree
 pathTests getTestDir =

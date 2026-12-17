@@ -186,7 +186,7 @@ readChartInputs @env @_ @es chartPaths = addNamespace @env "readChartInputs" $ d
           ": ",
           Utils.Show.showMapListInline (view #unLabel) (nesetToList labels),
           " ",
-          Utils.Show.showMapListInline Utils.Show.showtPath (nesetToList paths)
+          Utils.Show.showMapListNewlinesIndent 4 Utils.Show.showtPath (nesetToList paths)
         ]
 
     nesetToList = toList . NESet.toList

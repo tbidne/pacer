@@ -11,6 +11,7 @@ module Pacer.Utils.Show
     -- * List-like
     showMapListInline,
     showMapListNewlines,
+    showMapListNewlinesIndent,
     showListLike,
     ShowListStyle (..),
     ShowListTarget (..),
@@ -89,7 +90,7 @@ data ShowListStyle f r
   = -- | Inline style.
     ShowListInline (ShowListTarget f r) ShowListInlineConfig
   | -- | Newline style.
-    ShowListNewlines (ShowListTarget f r)
+    ShowListNewlines (ShowListTarget f r) Int
 
 showMapListInline :: (Foldable f, IsString c, Semigroup c) => (a -> c) -> f a -> c
 showMapListInline f xs =
@@ -98,19 +99,30 @@ showMapListInline f xs =
     $ mempty
 
 showMapListNewlines :: (Foldable f, IsString c, Semigroup c) => (a -> c) -> f a -> c
-showMapListNewlines f =
+showMapListNewlines = showMapListNewlinesIndent 2
+
+showMapListNewlinesIndent :: (Foldable f, IsString c, Semigroup c) => Int -> (a -> c) -> f a -> c
+showMapListNewlinesIndent indent f =
   showListLike
-    . ShowListNewlines
+    . (\t -> ShowListNewlines t indent)
     . ShowListMap f
 
 -- | Shows a list-like value.
 showListLike :: (Foldable f, IsString r, Semigroup r) => ShowListStyle f r -> r
 showListLike = \case
-  ShowListNewlines sl -> go ys
+  ShowListNewlines sl numSpaces -> go ys
     where
       go :: forall x. (IsString x, Semigroup x) => List x -> x
       go [] = ""
-      go (z : zs) = "\n  - " <> z <> go zs
+      go (z : zs) = "\n" <> space <> "- " <> z <> go zs
+
+      space :: forall x. (IsString x, Semigroup x) => x
+      space = mkSpace numSpaces
+
+      -- DIY replicate, because our string type is unknown.
+      mkSpace n
+        | n > 0 = " " <> mkSpace (n - 1)
+        | otherwise = ""
 
       ys = case sl of
         ShowListActual xs -> toList xs

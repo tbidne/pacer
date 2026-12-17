@@ -1,0 +1,22 @@
+{
+  "activity-labels": [
+    {
+      "datetime": "2024-10-15",
+      "labels": [
+        "second_label"
+      ]
+    },
+    {
+      "datetime": "2024-10-15 12:35:20",
+      "labels": [
+        "second_unused_1"
+      ]
+    },
+    {
+      "datetime": "2026-10-25",
+      "labels": [
+        "a_run"
+      ]
+    }
+  ]
+}
