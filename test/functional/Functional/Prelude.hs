@@ -72,10 +72,9 @@ import System.FilePath (FilePath)
 import System.IO as X (IO)
 import System.OsPath qualified as OsPath
 import Test.Tasty as X
-  ( DependencyType (AllFinish),
-    TestName,
+  ( TestName,
     TestTree,
-    dependentTestGroup,
+    inOrderTestGroup,
     testGroup,
   )
 import Test.Tasty.Golden as X (goldenVsFileDiff)
@@ -499,5 +498,9 @@ takeParentAndName path = parentDir </> fileName
     parentDir = takeParentDir path
     fileName = OsPath.takeFileName path
 
+-- Previously this used 'dependentTestGroup t AllFinish', but that modifies
+-- filtering such that if any test matches a filter, all are run. This is
+-- not what we want (merely for tests to not be run concurrently), so
+-- inOrderTestGroup seems to be the way to do.
 seqTestGroup :: TestName -> List TestTree -> TestTree
-seqTestGroup t = dependentTestGroup t AllFinish
+seqTestGroup = inOrderTestGroup

@@ -15,10 +15,9 @@ import System.Environment.Guard
   )
 import System.IO qualified as IO
 import Test.Tasty
-  ( DependencyType (AllFinish),
-    TestTree,
+  ( TestTree,
     defaultMain,
-    dependentTestGroup,
+    inOrderTestGroup,
   )
 import Test.Tasty.HUnit (assertFailure, testCase, (@=?))
 
@@ -28,9 +27,8 @@ main =
   where
     runTests =
       defaultMain
-        $ dependentTestGroup
+        $ inOrderTestGroup
           "End-to-end"
-          AllFinish
           [ testChartHealth,
             testChart
           ]
