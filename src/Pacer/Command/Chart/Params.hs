@@ -154,7 +154,6 @@ deriving stock instance
     Eq (ActivityPathsF p),
     Eq (BuildDirF p),
     Eq (ConfigPhaseF p Word16),
-    Eq (MPathF p File),
     Eq (PathF p Dir),
     Eq (PathF p File)
   ) =>
@@ -165,7 +164,6 @@ deriving stock instance
     Show (ActivityPathsF p),
     Show (BuildDirF p),
     Show (ConfigPhaseF p Word16),
-    Show (MPathF p File),
     Show (PathF p Dir),
     Show (PathF p File)
   ) =>

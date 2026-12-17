@@ -1,4 +1,3 @@
-{-# LANGUAGE CPP #-}
 {-# LANGUAGE OverloadedLists #-}
 {-# LANGUAGE QuasiQuotes #-}
 {-# LANGUAGE TemplateHaskell #-}
@@ -72,8 +71,8 @@ testNoXdgIsFine = testCase desc $ do
 
     expectedCachedPaths =
       MkCachedPaths
-        { currentDirectory = Just (root <</>> [reldir|cwd|]),
-          xdgConfigPath = Just (root <</>> xdgConfig <</>> [reldir|pacer|])
+        { currentDirectory = Just (rootPath <</>> [reldir|cwd|]),
+          xdgConfigPath = Just (rootPath <</>> xdgConfig <</>> [reldir|pacer|])
         }
 
 testFindsConfigCurrDir :: TestTree
@@ -92,7 +91,7 @@ testFindsConfigCurrDir = testCase desc $ do
 
     expectedConfig =
       MkConfigWithPath
-        { dirPath = root <</>> [reldir|cwd_config/|],
+        { dirPath = rootPath <</>> [reldir|cwd_config/|],
           config =
             MkConfig
               { chartConfig = Nothing,
@@ -102,7 +101,7 @@ testFindsConfigCurrDir = testCase desc $ do
 
     expectedCachedPaths =
       MkCachedPaths
-        { currentDirectory = Just (root <</>> [reldir|cwd_config|]),
+        { currentDirectory = Just (rootPath <</>> [reldir|cwd_config|]),
           xdgConfigPath = Nothing
         }
 
@@ -196,18 +195,3 @@ xdgConfigOsPath = toOsPath xdgConfig
 
 xdgConfig :: Path Rel Dir
 xdgConfig = [reldirPathSep|xdg/config|]
-
-rootOsPath :: OsPath
-rootOsPath = toOsPath root
-
-{- ORMOLU_DISABLE -}
-
-root :: Path Abs Dir
-root =
-#if POSIX
-  [absdir|/some_root|]
-#else
-  [absdir|C:\some_root|]
-#endif
-
-{- ORMOLU_ENABLE -}

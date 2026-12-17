@@ -68,7 +68,7 @@ testNameActivities = testCase "name with 'activities' default" $ do
     mkExpected name =
       [ mconcat
           [ "Unknown file type: '",
-            Utils.Show.showtPath root,
+            Utils.Show.showtPath rootPath,
             name,
             "'. Guessing custom json format."
           ]
@@ -76,7 +76,7 @@ testNameActivities = testCase "name with 'activities' default" $ do
 
 runGetActivitiesType :: Path Rel File -> IO (Tuple2 (List Text) ActivitiesType)
 runGetActivitiesType activitiesFile = do
-  let activitiesPath = root <</>> activitiesFile
+  let activitiesPath = rootPath <</>> activitiesFile
   logsRef <- Ref.newIORef []
   result <- runner logsRef $ Garmin.getActivitiesType activitiesPath
   logs <- Ref.readIORef logsRef
@@ -99,15 +99,3 @@ runLoggerCapture ref = interpret_ $ \case
     pure ()
     where
       toText = decodeUtf8Lenient . fromLogStr . toLogStr
-
-{- ORMOLU_DISABLE -}
-
-root :: Path Abs Dir
-root =
-#if POSIX
-  [absdir|/|]
-#else
-  [absdir|C:\|]
-#endif
-
-{- ORMOLU_ENABLE -}

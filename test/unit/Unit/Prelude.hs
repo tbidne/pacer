@@ -1,4 +1,5 @@
 {-# LANGUAGE AllowAmbiguousTypes #-}
+{-# LANGUAGE CPP #-}
 {-# LANGUAGE QuasiQuotes #-}
 {-# LANGUAGE TemplateHaskell #-}
 {-# LANGUAGE UndecidableInstances #-}
@@ -43,6 +44,8 @@ module Unit.Prelude
 
     -- * Misc
     pShowBS,
+    rootOsPath,
+    rootPath,
   )
 where
 
@@ -294,3 +297,18 @@ goldenDiff x = goldenVsFileDiff x diffArgs
         ref,
         new
       ]
+
+rootOsPath :: OsPath
+rootOsPath = toOsPath rootPath
+
+{- ORMOLU_DISABLE -}
+
+rootPath :: Path Abs Dir
+rootPath =
+#if POSIX
+  [absdir|/|]
+#else
+  [absdir|C:\|]
+#endif
+
+{- ORMOLU_ENABLE -}

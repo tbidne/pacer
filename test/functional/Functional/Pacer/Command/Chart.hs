@@ -393,8 +393,13 @@ testUnmatchedActivityLabelWarning getTestDir = testCase desc $ do
         "  - 2024-10-20 14:30:00 -0800: [unused_2] [",
         -- Second part of above logs, includes non-deterministic full path, hence
         -- separating deterministic part here.
-        "test/functional/data/testUnmatchedActivityLabelWarning/activity-labels.json]"
+        expectedPath <> "]"
       ]
+
+    expectedPath =
+      packText
+        $ unsafeDecode
+          [ospPathSep|test/functional/data/testUnmatchedActivityLabelWarning/activity-labels.json|]
 
     mkArgs p =
       [ "chart",

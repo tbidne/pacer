@@ -621,8 +621,14 @@ testUpdateLabels = testCase "Updates labels from map" $ do
     activitiesExpected = [y1, y2, y3, y4]
 
     unmatchedTsExpected =
-      [ (unsafeTs "2024-08-10", (["bad_label1", "bad_label2"], ["/bad"]))
+      [ (unsafeTs "2024-08-10", (["bad_label1", "bad_label2"], [badPathTxt]))
       ]
+
+    -- Note that this path isn't 'bad', in the sense that it's non-existence
+    -- causes an expected failure. It is merely the name chosen for the test
+    -- case that is 'bad' for other reasons.
+    badPath = rootPath <</>> [relfilePathSep|bad|]
+    badPathTxt = Utils.Show.showtPath badPath
 
     x1 = mkSrk "Unions labels" (unsafeTs "2024-08-10T12:20:30") ["l1", "l2"]
     x2 = mkSrk "Map labels 1" (unsafeTs "2024-08-10T14:20:30") []
@@ -637,14 +643,14 @@ testUpdateLabels = testCase "Updates labels from map" $ do
     labelMap :: Map Timestamp (Tuple2 (NESet Label) (NESet (Path Abs File)))
     labelMap =
       Map.fromList
-        [ (unsafeTs "2024-08-10T12:20:30", (unsafeNESet ["l2", "l3"], unsafeNESet [[absfilePathSep|/al1|]])),
-          (unsafeTs "2024-08-10T14:20:30", (unsafeNESet ["l5", "l6"], unsafeNESet [[absfilePathSep|/al2|]])),
+        [ (unsafeTs "2024-08-10T12:20:30", (unsafeNESet ["l2", "l3"], unsafeNESet [rootPath <</>> [relfilePathSep|al1|]])),
+          (unsafeTs "2024-08-10T14:20:30", (unsafeNESet ["l5", "l6"], unsafeNESet [rootPath <</>> [relfilePathSep|al2|]])),
           -- This example overlaps with the top 2, but we want exact equality
           -- hence it should _not_ be chosen.
-          (unsafeTs "2024-08-10", (unsafeNESet ["bad_label1", "bad_label2"], unsafeNESet [[absfilePathSep|/bad|]])),
+          (unsafeTs "2024-08-10", (unsafeNESet ["bad_label1", "bad_label2"], unsafeNESet [badPath])),
           -- This does not _exactly_ match the intended x4, but once we
           -- account for the timezone it will.
-          (unsafeTs "2024-08-15T14:00:00-0900", (unsafeNESet ["tz_label"], unsafeNESet [[absfilePathSep|/al1|]]))
+          (unsafeTs "2024-08-15T14:00:00-0900", (unsafeNESet ["tz_label"], unsafeNESet [rootPath <</>> [relfilePathSep|al1|]]))
         ]
 
     mkSrk title datetime = MkSomeActivityKey . mkSr title datetime

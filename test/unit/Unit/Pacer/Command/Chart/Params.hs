@@ -887,9 +887,6 @@ baseConfigWithPath =
       config = baseConfig
     }
 
-rootOsPath :: OsPath
-rootOsPath = toOsPath rootPath
-
 baseConfig :: Config
 baseConfig = set' #chartConfig (Just mempty) mempty
 
@@ -908,15 +905,3 @@ xdgConfig = rootPath <</>> [reldirPathSep|xdg/config|]
 
 cwdPath :: Path Abs Dir
 cwdPath = rootPath <</>> [reldir|cwd|]
-
-{- ORMOLU_DISABLE -}
-
-rootPath :: Path Abs Dir
-rootPath =
-#if POSIX
-  [absdir|/|]
-#else
-  [absdir|C:\|]
-#endif
-
-{- ORMOLU_ENABLE -}
