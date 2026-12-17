@@ -12,6 +12,7 @@ import Data.List qualified as L
 import Data.List.NonEmpty qualified as NE
 import Data.Map.Strict (Map)
 import Data.Map.Strict qualified as Map
+import Data.Sequence qualified as Seq
 import Data.Set qualified as Set
 import Data.Set.NonEmpty qualified as NESet
 import Data.Text qualified as T
@@ -156,7 +157,7 @@ testDefault = testCase "Default" $ do
           dataDir = Nothing,
           json = False,
           chartRequestsPath = Nothing,
-          activityLabelsPath = Nothing,
+          activityLabelsPath = [],
           activityPaths = [],
           port = Nothing
         }
@@ -177,7 +178,7 @@ testJson = testCase "With --json" $ do
           dataDir = Nothing,
           json = True,
           chartRequestsPath = Nothing,
-          activityLabelsPath = Nothing,
+          activityLabelsPath = [],
           activityPaths = [],
           port = Nothing
         }
@@ -198,7 +199,7 @@ testClean = testCase "With --clean" $ do
           dataDir = Nothing,
           json = False,
           chartRequestsPath = Nothing,
-          activityLabelsPath = Nothing,
+          activityLabelsPath = [],
           activityPaths = [],
           port = Nothing
         }
@@ -551,8 +552,8 @@ testCreateChartSeqHelper testDesc testSuffix = testGoldenParams params
       labelsExists <- PR.doesFileExist labelsPath
       labels <-
         if labelsExists
-          then Just <$> Path.parseRelFile labelsPath
-          else pure Nothing
+          then Seq.singleton <$> Path.parseRelFile labelsPath
+          else pure Seq.empty
 
       activities <- Path.parseRelFile $ dataDir </> [ospPathSep|Activities.csv|]
       pure
@@ -604,10 +605,13 @@ testUpdateLabels = testCase "Updates labels from map" $ do
     e @=? r
 
   let unmatchedTsResultList =
-        second (NE.toList . NESet.toList) <$> Map.toList unmatchedTsResults
+        second (\(ls, ps) -> (toL ls, Utils.Show.showtPath <$> toL ps))
+          <$> Map.toList unmatchedTsResults
 
   unmatchedTsExpected @=? unmatchedTsResultList
   where
+    toL = NE.toList . NESet.toList
+
     -- 1. Activities is a union
     -- 2. Activities do _not_ use overlap logic
     -- 3. timezone utc change?
@@ -617,7 +621,7 @@ testUpdateLabels = testCase "Updates labels from map" $ do
     activitiesExpected = [y1, y2, y3, y4]
 
     unmatchedTsExpected =
-      [ (unsafeTs "2024-08-10", ["bad_label1", "bad_label2"])
+      [ (unsafeTs "2024-08-10", (["bad_label1", "bad_label2"], ["/bad"]))
       ]
 
     x1 = mkSrk "Unions labels" (unsafeTs "2024-08-10T12:20:30") ["l1", "l2"]
@@ -630,17 +634,17 @@ testUpdateLabels = testCase "Updates labels from map" $ do
     y3 = mkSr "No labels" (unsafeTs "2024-08-12") []
     y4 = mkSr "TZ match" (unsafeTs "2024-08-15T15:00:00-0800") ["tz_label"]
 
-    labelMap :: Map Timestamp (NESet Label)
+    labelMap :: Map Timestamp (Tuple2 (NESet Label) (NESet (Path Abs File)))
     labelMap =
       Map.fromList
-        [ (unsafeTs "2024-08-10T12:20:30", unsafeNESet ["l2", "l3"]),
-          (unsafeTs "2024-08-10T14:20:30", unsafeNESet ["l5", "l6"]),
+        [ (unsafeTs "2024-08-10T12:20:30", (unsafeNESet ["l2", "l3"], unsafeNESet [[absfilePathSep|/al1|]])),
+          (unsafeTs "2024-08-10T14:20:30", (unsafeNESet ["l5", "l6"], unsafeNESet [[absfilePathSep|/al2|]])),
           -- This example overlaps with the top 2, but we want exact equality
           -- hence it should _not_ be chosen.
-          (unsafeTs "2024-08-10", unsafeNESet ["bad_label1", "bad_label2"]),
+          (unsafeTs "2024-08-10", (unsafeNESet ["bad_label1", "bad_label2"], unsafeNESet [[absfilePathSep|/bad|]])),
           -- This does not _exactly_ match the intended x4, but once we
           -- account for the timezone it will.
-          (unsafeTs "2024-08-15T14:00:00-0900", unsafeNESet ["tz_label"])
+          (unsafeTs "2024-08-15T14:00:00-0900", (unsafeNESet ["tz_label"], unsafeNESet [[absfilePathSep|/al1|]]))
         ]
 
     mkSrk title datetime = MkSomeActivityKey . mkSr title datetime

@@ -1,5 +1,5 @@
 MkChartParams
-  { activityLabelsPath = Just "C:\cwd\activity-labels.json"
+  { activityLabelsPath = fromList [ "C:\cwd\activity-labels.json" ]
   , activityPaths = fromList
     ( "C:\cwd\Activities.csv" :| [ "C:\cwd\activities.json" ] )
   , buildDir = "C:\cwd\build\"

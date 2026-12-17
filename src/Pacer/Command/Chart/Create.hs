@@ -59,13 +59,25 @@ createCharts @env mChartConfig params = addNamespace @env "createCharts" $ do
   $(Logger.logInfo)
     $ "Using chart-requests: "
     <> Utils.Show.showtPath (params ^. #chartRequestsPath)
-  for_ (params ^. #activityPaths) $ \r ->
-    $(Logger.logInfo) $ "Using activities: " <> Utils.Show.showtPath r
+
+  $(Logger.logInfo)
+    $ mconcat
+      [ "Using activities:",
+        Utils.Show.showMapListNewlines
+          Utils.Show.showtPath
+          (params ^. #activityPaths)
+      ]
 
   case params ^. #activityLabelsPath of
-    Nothing -> $(Logger.logDebug) "No activity-labels given"
-    Just p ->
-      $(Logger.logInfo) $ "Using activity-labels: " <> Utils.Show.showtPath p
+    Empty -> pure ()
+    labels ->
+      $(Logger.logInfo)
+        $ mconcat
+          [ "Using activities-labels:",
+            Utils.Show.showMapListNewlines
+              Utils.Show.showtPath
+              labels
+          ]
 
   createChartSeq @env mChartConfig chartPaths
   where
@@ -122,10 +134,31 @@ readChartInputs @env @_ @es chartPaths = addNamespace @env "readChartInputs" $ d
 
   -- If a labels file exists, use it to update the activities.
   activitiesWithLabels <-
-    case mActivityLabelsPath of
-      Nothing -> pure allActivities
-      Just activityLabelsPath -> do
-        MkActivityLabels activityLabels <- Json.readDecodeJson activityLabelsPath
+    case activityLabelsPaths of
+      Empty -> pure allActivities
+      labelPaths -> do
+        activityLabelMaps <- for labelPaths $ \labelPath -> do
+          MkActivityLabels activityLabels <- Json.readDecodeJson labelPath
+          pure ((,NESet.singleton labelPath) <$> activityLabels)
+
+        -- Union all maps, warning on duplicate timestamps
+        activityLabels <- foldlFlip' (pure MP.empty) activityLabelMaps $ \mAcc mp -> do
+          acc <- mAcc
+          let mkDupe ts (_, p1) (_, p2) =
+                mconcat
+                  [ "Duplicate timestamp '",
+                    display ts,
+                    "' found in paths:",
+                    Utils.Show.showMapListNewlines
+                      Utils.Show.showtPath
+                      (p1 <> p2)
+                  ]
+              dupes = MP.intersectionWithKey mkDupe acc mp
+
+          for_ dupes $(Logger.logWarn)
+
+          pure (MP.unionWith (\(l1, p1) (l2, p2) -> (NESet.union l1 l2, p1 <> p2)) acc mp)
+
         let (newActivities, unusedTimestamps) =
               updateLabels activityLabels allActivities
 
@@ -133,9 +166,8 @@ readChartInputs @env @_ @es chartPaths = addNamespace @env "readChartInputs" $ d
         unless (MP.null unusedTimestamps) $ do
           let msg =
                 mconcat
-                  [ "The following timestamps with labels from '",
-                    Utils.Show.showtPath activityLabelsPath,
-                    "' were not found in activities files:",
+                  [ "The following timestamps were not found in activities ",
+                    "files: ",
                     Utils.Show.showMapListNewlines
                       displayUnused
                       (MP.toList unusedTimestamps)
@@ -146,14 +178,18 @@ readChartInputs @env @_ @es chartPaths = addNamespace @env "readChartInputs" $ d
 
   pure (chartRequests, activitiesWithLabels)
   where
-    (chartRequestsPath, mActivityLabelsPath, activitiesPaths) = chartPaths
+    (chartRequestsPath, activityLabelsPaths, activitiesPaths) = chartPaths
 
-    displayUnused (ts, labels) =
+    displayUnused (ts, (labels, paths)) =
       mconcat
         [ display ts,
           ": ",
-          Utils.Show.showMapListInline (view #unLabel) (toList $ NESet.toList labels)
+          Utils.Show.showMapListInline (view #unLabel) (nesetToList labels),
+          " ",
+          Utils.Show.showMapListInline Utils.Show.showtPath (nesetToList paths)
         ]
+
+    nesetToList = toList . NESet.toList
 
     -- DistanceUnit should be set if this is a garmin (csv) file.
     -- If it is a custom activities (json) file, it is ignored.
@@ -175,19 +211,21 @@ readChartInputs @env @_ @es chartPaths = addNamespace @env "readChartInputs" $ d
 type ChartPaths =
   Tuple3
     (Path Abs File) -- chart-requests
-    (Maybe (Path Abs File)) -- activity-labels
+    (Seq (Path Abs File)) -- activity-labels
     (NESeq (Path Abs File)) -- activities
+
+type LabelMap = Map Timestamp (Tuple2 (NESet Label) (NESet (Path Abs File)))
 
 -- | Updates all activities with labels from the given map @m@. Returns a (possibly
 -- empty) subset of @m@ that was 'unmatched' i.e. had no corresponding
 -- activity in SomeActivities.
 updateLabels ::
   -- | Timestamp -> labels map.
-  Map Timestamp (NESet Label) ->
+  LabelMap ->
   -- | All activities.
   SomeActivities ->
   -- | (New activities, unmatching timestamps).
-  Tuple2 SomeActivities (Map Timestamp (NESet Label))
+  Tuple2 SomeActivities LabelMap
 updateLabels activityLabels rs = (newActivities, unmatched)
   where
     (newActivities, matched) =
@@ -201,7 +239,7 @@ updateLabels activityLabels rs = (newActivities, unmatched)
       Tuple2 (Activity d) (Set Timestamp)
     updateActivityLabels r = case MP.lookup (r ^. #datetime) activityLabels of
       Nothing -> (r, Set.empty)
-      Just labels ->
+      Just (labels, _) ->
         ( over' #labels (Set.union $ NESet.toSet labels) r,
           Set.singleton (r ^. #datetime)
         )

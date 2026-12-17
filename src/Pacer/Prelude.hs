@@ -97,6 +97,7 @@ module Pacer.Prelude
 
     -- * Foldable
     listToNESeq,
+    foldlFlip',
 
     -- * File IO
     getCurrentDirectory,
@@ -234,7 +235,7 @@ import Data.Ord as X
 import Data.Proxy as X (Proxy (Proxy))
 import Data.Ratio as X (Ratio, Rational, denominator, numerator)
 import Data.Semigroup as X (Semigroup ((<>)))
-import Data.Sequence as X (Seq ((:<|), (:|>)))
+import Data.Sequence as X (Seq (Empty, (:<|), (:|>)))
 import Data.Sequence.NonEmpty as X (NESeq ((:<||), (:||>)))
 import Data.Sequence.NonEmpty qualified as NESeq
 import Data.Set.NonEmpty as X (NESet)
@@ -756,3 +757,6 @@ data Either3 e1 e2 e3
   | E32 e2
   | E33 e3
   deriving stock (Eq, Show)
+
+foldlFlip' :: (Foldable t) => b -> t a -> (b -> a -> b) -> b
+foldlFlip' acc xs f = foldl' f acc xs

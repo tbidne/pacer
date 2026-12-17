@@ -16,7 +16,6 @@ module Pacer.Configuration.Config
   )
 where
 
-import Data.Sequence (Seq (Empty))
 import Data.Set (Set)
 import FileSystem.OsPath qualified as OsPath
 import Pacer.Configuration.Logging (LogLevelParam, LogVerbosity)
@@ -145,9 +144,7 @@ instance FromJSON ChartThemeConfig where
         }
 
 data ChartConfig = MkChartConfig
-  { -- | Optional path to activity-labels.json.
-    activityLabelsPath :: Maybe OsPath,
-    -- | Optional path to activities file.
+  { -- | Optional path to activities file.
     activityPaths :: Seq OsPath,
     -- | Build dir.
     buildDir :: Maybe OsPath,
@@ -164,21 +161,19 @@ data ChartConfig = MkChartConfig
 makeFieldLabelsNoPrefix ''ChartConfig
 
 instance Semigroup ChartConfig where
-  MkChartConfig x1 x2 x3 x4 x5 x6 <> MkChartConfig y1 y2 y3 y4 y5 y6 =
+  MkChartConfig x1 x2 x3 x4 x5 <> MkChartConfig y1 y2 y3 y4 y5 =
     MkChartConfig
       (x1 <|> y1)
       (x2 <> y2)
       (x3 <|> y3)
       (x4 <|> y4)
       (x5 <|> y5)
-      (x6 <|> y6)
 
 instance Monoid ChartConfig where
-  mempty = MkChartConfig Nothing Empty Nothing Nothing Nothing Nothing
+  mempty = MkChartConfig Empty Nothing Nothing Nothing Nothing
 
 instance FromJSON ChartConfig where
   parseJSON = Json.withObject "ChartConfig" $ \v -> do
-    activityLabelsPath <- parseOsPath $ v .:? "activity-labels"
     activityPaths <- parseOsPath $ v .:?: "activities"
     buildDir <- parseOsPath $ v .:? "build-dir"
     dataDir <- parseOsPath $ v .:? "data"
@@ -197,8 +192,7 @@ instance FromJSON ChartConfig where
       v
     pure
       $ MkChartConfig
-        { activityLabelsPath,
-          activityPaths,
+        { activityPaths,
           buildDir,
           chartRequestsPath,
           dataDir,

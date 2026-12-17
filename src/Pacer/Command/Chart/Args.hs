@@ -85,10 +85,11 @@ mChartRequestsParser =
   where
     helpTxt = "Optional path to chart-requests file. Overrides --data."
 
-mActivityLabelsParser :: Parser (Maybe OsPath)
-mActivityLabelsParser = mOsPathParser Nothing "activity-labels" "PATH" helpTxt
+mActivityLabelsParser :: Parser (Seq OsPath)
+mActivityLabelsParser =
+  Seq.fromList <$> OA.many (osPathParser Nothing "activity-labels" "PATHs..." helpTxt)
   where
-    helpTxt = "Optional path to activity-labels file. Overrides --data."
+    helpTxt = "Optional path to activity-labels file(s)."
 
 mActivitiesParser :: Parser (Seq OsPath)
 mActivitiesParser =

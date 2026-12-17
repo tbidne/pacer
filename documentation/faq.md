@@ -188,13 +188,9 @@ Discovery works out to be:
 
 #### activity-labels
 
-- If `--data <dir>` was given:
-  - `<dir>/activity-labels.json`.
-- `<current_directory>/activity-labels.json`
-- If json config exists:
-  - `<config.activity-labels>`.
-  - `<config.data>/activity-labels.json`.
-- `<xdg_config>/activity-labels.json`
+Activity labels are tied to activities, so it does not make sense to run the search independently. Hence we search for activity labels files in any directory where we also found activities files.
+
+The one way to override this is the `--activity-labels` arg, which disables the automatic lookup.
 
 > [!TIP]
 >

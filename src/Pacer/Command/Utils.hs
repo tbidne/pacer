@@ -5,7 +5,6 @@ module Pacer.Command.Utils
   ( convert,
     displayConvert,
     putDisplayLn,
-    foldlFlip',
 
     -- * Table formatting
     formatTable2,
@@ -81,9 +80,6 @@ putDisplayLn ::
   a ->
   Eff es Unit
 putDisplayLn = putTextLn . display
-
-foldlFlip' :: (Foldable t) => b -> t a -> (b -> a -> b) -> b
-foldlFlip' acc xs f = foldl' f acc xs
 
 formatTable2 :: ColorFn -> NonEmpty (Tuple2 Text Text) -> Text
 formatTable2 colorFn@(MkColorFn cfn) allRows@(h :| ds) =

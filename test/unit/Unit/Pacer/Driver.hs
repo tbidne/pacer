@@ -173,7 +173,7 @@ baseChart = Chart baseChartParams
 baseChartParams :: ChartParams ConfigPhaseArgs
 baseChartParams =
   MkChartParams
-    { activityLabelsPath = Nothing,
+    { activityLabelsPath = [],
       activityPaths = [],
       buildDir = Nothing,
       cleanInstall = False,

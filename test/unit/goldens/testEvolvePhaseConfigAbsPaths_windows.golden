@@ -1,5 +1,5 @@
 MkChartParams
-  { activityLabelsPath = Nothing
+  { activityLabelsPath = fromList []
   , activityPaths = fromList
     ( "C:\config-activities.json" :| [] )
   , buildDir = "C:\cwd\build\"

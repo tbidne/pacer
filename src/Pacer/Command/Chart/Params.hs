@@ -16,6 +16,7 @@ module Pacer.Command.Chart.Params
     evolvePhase,
 
     -- * Type families
+    ActivityLabelsPathsF,
     ActivityPathsF,
     BuildDirF,
     MPathF,
@@ -24,6 +25,8 @@ module Pacer.Command.Chart.Params
 where
 
 import Data.Functor.Identity (Identity (Identity))
+import Data.Sequence qualified as Seq
+import Data.Sequence.NonEmpty qualified as NESeq
 import Data.Set qualified as Set
 import Effectful.FileSystem.PathReader.Dynamic qualified as PR
 import FileSystem.Path qualified as Path
@@ -61,6 +64,7 @@ import Pacer.Utils.FileSearch
     FileSearchStrategy (MkFileSearchStrategy),
   )
 import Pacer.Utils.FileSearch qualified as Utils.FileSearch
+import System.OsPath qualified as OsP
 import System.OsPath qualified as OsPath
 
 -- | The type of activities file.
@@ -107,6 +111,11 @@ type family MPathF p t where
           :<>: TE.Text "' invalid for MPathF."
       )
 
+type ActivityLabelsPathsF :: ConfigPhase -> Type
+type family ActivityLabelsPathsF p where
+  ActivityLabelsPathsF ConfigPhaseArgs = Seq OsPath
+  ActivityLabelsPathsF ConfigPhaseFinal = Seq (Path Abs File)
+
 type ActivityPathsF :: ConfigPhase -> Type
 type family ActivityPathsF p where
   ActivityPathsF ConfigPhaseArgs = Seq OsPath
@@ -116,7 +125,7 @@ type family ActivityPathsF p where
 type ChartParams :: ConfigPhase -> Type
 data ChartParams p = MkChartParams
   { -- | Optional path to activity labels file.
-    activityLabelsPath :: MPathF p File,
+    activityLabelsPath :: ActivityLabelsPathsF p,
     -- | Optional path to activities file.
     activityPaths :: ActivityPathsF p,
     -- | Build directory.
@@ -141,7 +150,8 @@ type ChartParamsFinal = ChartParams ConfigPhaseFinal
 makeFieldLabelsNoPrefix ''ChartParams
 
 deriving stock instance
-  ( Eq (ActivityPathsF p),
+  ( Eq (ActivityLabelsPathsF p),
+    Eq (ActivityPathsF p),
     Eq (BuildDirF p),
     Eq (ConfigPhaseF p Word16),
     Eq (MPathF p File),
@@ -151,7 +161,8 @@ deriving stock instance
   Eq (ChartParams p)
 
 deriving stock instance
-  ( Show (ActivityPathsF p),
+  ( Show (ActivityLabelsPathsF p),
+    Show (ActivityPathsF p),
     Show (BuildDirF p),
     Show (ConfigPhaseF p Word16),
     Show (MPathF p File),
@@ -232,7 +243,7 @@ type ChartInputs =
     -- chart-requests
     (Path Abs File)
     -- activity-labels
-    (Maybe (Path Abs File))
+    (Seq (Path Abs File))
     -- activity-paths
     (NESeq (Path Abs File))
 
@@ -270,16 +281,9 @@ getChartInputs @env params mConfigWithPath = do
       (params ^. #activityPaths)
       (#chartConfig %? #activityPaths)
 
-  activityLabelsPath <-
-    resolveChartInput
-      @Maybe
-      @env
-      params
-      mConfigWithPath
-      "activity-labels"
-      activityLabelsSearch
-      (params ^. #activityLabelsPath)
-      (#chartConfig %? #activityLabelsPath)
+  -- Activity-labels search is tied to activityPaths search, hence this is
+  -- different.
+  activityLabelsPath <- resolveActivityLabels @env params activityPaths
 
   pure (chartRequestsPath, activityLabelsPath, activityPaths)
 
@@ -369,6 +373,58 @@ resolveChartInput @_ @env params mConfigWithPath desc fileNames mInputOsPath con
       findConfigPath @_ @env configSel mConfigWithPath,
       Utils.FileSearch.findXdgPath @_ @env
     ]
+
+-- | Searches for activity-labels files.
+resolveActivityLabels ::
+  forall env k es.
+  ( HasCallStack,
+    LoggerNS env k es,
+    PathReader :> es,
+    Reader LogEnv :> es
+  ) =>
+  ChartParamsArgs ->
+  -- | Activity paths.
+  NESeq (Path Abs File) ->
+  Eff es (Seq (Path Abs File))
+resolveActivityLabels @env @_ @es params activityPaths = do
+  -- Activity labels has a different search. Because these are always tied to
+  -- activities files, it does not make sense to search for these
+  -- independently. Hence our usual strategy is to find the activities files,
+  -- then for each directory d w/ an activities files, conduct the activity
+  -- labels search there.
+  --
+  -- The one exception is to allow a CLI arg to override the search.
+  Utils.FileSearch.resolveFilePath
+    @_
+    @env
+    "activity-labels"
+    activityLabelsSearch
+    [ Utils.FileSearch.findFilePath (params ^. #activityLabelsPath),
+      searchActivityDirs
+    ]
+  where
+    searchActivityDirs :: FileSearchStrategy Seq es
+    searchActivityDirs = MkFileSearchStrategy $ \fileNames -> do
+      results <- for dirSearches $ \search -> do
+        (search ^. #unFileSearchStrategy) fileNames
+
+      pure $ join results
+
+    dirSearches :: Seq (FileSearchStrategy Seq es)
+    dirSearches =
+      activityDirs <&> \dir -> do
+        Utils.FileSearch.findDirectoryPath @Seq @env @_ @es (Just dir)
+
+    -- Eliminate duplicates so we do not run duplicate searches.
+    activityDirs :: Seq OsPath
+    activityDirs =
+      Seq.fromList
+        . Set.toList
+        . Set.fromList
+        . toList
+        . NESeq.toSeq
+        . fmap (OsP.takeDirectory . toOsPath)
+        $ activityPaths
 
 findConfigPath ::
   forall f env k es.

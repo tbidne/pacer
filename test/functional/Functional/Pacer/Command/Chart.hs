@@ -381,19 +381,20 @@ testUnmatchedActivityLabelWarning getTestDir = testCase desc $ do
               logs
             ]
 
-  assertBool (mkErr expected1) (expected1 `T.isInfixOf` logs)
-  assertBool (mkErr expected2) (expected2 `T.isInfixOf` logs)
+  for_ expected $ \e -> do
+    assertBool (mkErr e) (e `T.isInfixOf` logs)
   where
     desc = "Logs warnings for unused activity-labels"
 
-    expected1 = "The following timestamps with labels from"
-    expected2 =
-      (T.strip . T.unlines)
-        [ "were not found in activities files:",
-          "  - 2024-10-15 12:35:20: [unused_1]",
-          "  - 2024-10-20: [unused_3, unused_4]",
-          "  - 2024-10-20 14:30:00 -0800: [unused_2]"
-        ]
+    expected =
+      [ "The following timestamps were not found in activities files:",
+        "- 2024-10-15 12:35:20: [unused_1] [",
+        "  - 2024-10-20: [unused_3, unused_4] [",
+        "  - 2024-10-20 14:30:00 -0800: [unused_2] [",
+        -- Second part of above logs, includes non-deterministic full path, hence
+        -- separating deterministic part here.
+        "test/functional/data/testUnmatchedActivityLabelWarning/activity-labels.json]"
+      ]
 
     mkArgs p =
       [ "chart",

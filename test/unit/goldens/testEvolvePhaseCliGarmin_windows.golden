@@ -1,5 +1,5 @@
 MkChartParams
-  { activityLabelsPath = Nothing
+  { activityLabelsPath = fromList []
   , activityPaths = fromList
     ( "C:\cli-garmin\activities.csv" :| [] )
   , buildDir = "C:\cwd\build\"

@@ -1,5 +1,5 @@
 MkChartParams
-  { activityLabelsPath = Nothing
+  { activityLabelsPath = fromList []
   , activityPaths = fromList
     ( "C:\xdg\config\pacer\activities.json" :| [] )
   , buildDir = "C:\cwd\build\"

@@ -53,11 +53,7 @@ data MockEnv = MkMockEnv
     -- path to _not_ exist) vs. "unknown failures" i.e. test test is
     -- called with an expected path, due to a bug. The latter should cause
     -- the test to fail.
-    knownDirectoriesFalse :: Set OsPath,
-    -- | Files that should exist. We need this because we do not always
-    -- test files via the directory contents e.g. if we receive a direct path
-    -- --chart-requests /path/to/foo.json, we test foo.json directly.
-    knownFiles :: Set OsPath
+    knownDirectoriesFalse :: Set OsPath
   }
   deriving stock (Eq, Show)
 
@@ -67,8 +63,7 @@ baseMockEnv :: MockEnv
 baseMockEnv =
   MkMockEnv
     { knownDirectories = Map.empty,
-      knownDirectoriesFalse = Set.empty,
-      knownFiles = Set.empty
+      knownDirectoriesFalse = Set.empty
     }
 
 tests :: TestTree
@@ -283,22 +278,21 @@ testEvolvePhaseCliPaths =
 
     knownDirectories =
       Map.fromList
-        [ (toOsPath cwdPath, Set.empty),
+        [ ( toOsPath rootPath,
+            Set.fromList
+              [ toOsPath [relfile|cli-activities.json|],
+                toOsPath [relfile|cli-cr.json|]
+              ]
+          ),
+          (toOsPath cwdPath, Set.empty),
           (toOsPath xdgConfigPacer, Set.empty),
           (toOsPath $ rootPath <</>> [reldirPathSep|config-data|], Set.empty),
           (toOsPath $ rootPath <</>> [reldir|cli-data|], Set.empty)
         ]
 
-    knownFiles =
-      Set.fromList
-        [ toOsPath $ rootPath <</>> [relfile|cli-cr.json|],
-          toOsPath $ rootPath <</>> [relfile|cli-activities.json|]
-        ]
-
     mockEnv =
       baseMockEnv
-        { knownDirectories,
-          knownFiles
+        { knownDirectories
         }
 
 testEvolvePhaseCliData :: TestTree
@@ -371,23 +365,22 @@ testEvolvePhaseConfigAbsPaths =
 
     knownDirectories =
       Map.fromList
-        [ (toOsPath cwdPath, Set.empty),
+        [ ( toOsPath rootPath,
+            Set.fromList
+              [ toOsPath [relfile|config-activities.json|],
+                toOsPath [relfile|config-cr.json|]
+              ]
+          ),
+          (toOsPath cwdPath, Set.empty),
           (toOsPath xdgConfigPacer, Set.empty),
           (toOsPath $ rootPath <</>> [reldirPathSep|config-data|], Set.empty),
           -- see NOTE: [Unnecessary test values]
           (toOsPath $ rootPath <</>> [reldir|no-data|], Set.empty)
         ]
 
-    knownFiles =
-      Set.fromList
-        [ toOsPath $ rootPath <</>> [relfile|config-cr.json|],
-          toOsPath $ rootPath <</>> [relfile|config-activities.json|]
-        ]
-
     mockEnv =
       baseMockEnv
-        { knownDirectories,
-          knownFiles
+        { knownDirectories
         }
 
 testEvolvePhaseConfigRelPaths :: TestTree
@@ -613,24 +606,26 @@ testEvolvePhaseNoXdgSucceeds =
           chartRequestsPath = Just [osp|cli-cr.json|]
         }
 
-    knownDirectories = Map.fromList [(toOsPath cwdPath, Set.empty)]
+    knownDirectories =
+      Map.fromList
+        [ ( toOsPath rootPath,
+            Set.fromList
+              [ toOsPath [relfile|cli-activities.json|],
+                toOsPath [relfile|cli-cr.json|]
+              ]
+          ),
+          (toOsPath cwdPath, Set.empty)
+        ]
 
     knownDirectoriesFalse =
       Set.fromList
         [ toOsPath $ rootPath <</>> [reldirPathSep|xdg/config/pacer|]
         ]
 
-    knownFiles =
-      Set.fromList
-        [ toOsPath $ rootPath <</>> [relfile|cli-cr.json|],
-          toOsPath $ rootPath <</>> [relfile|cli-activities.json|]
-        ]
-
     mockEnv =
       baseMockEnv
         { knownDirectories,
-          knownDirectoriesFalse,
-          knownFiles
+          knownDirectoriesFalse
         }
 
 testEvolvePhaseGarmin :: TestTree
@@ -822,13 +817,17 @@ runPathReaderMock = interpret_ $ \case
       -- Check to see if this is path is part of a directory known to the
       -- test, in which case existence should be based on the directory's
       -- contents.
+      --
+      -- Note that in the real source, the path to be checked could be the
+      -- result of listDirectory or a directly given path (e.g. --activity-path).
+      --
+      -- Hence every file/dir that should "exist" in the test needs to be
+      -- part of knownDirectories.
       Just contents -> pure $ fn `Set.member` contents
       -- The path does not belong to a known directory i.e. it is was
       -- explicitly given (e.g. --chart-requests). Check if it is a known
       -- explicit path.
-      Nothing -> do
-        knownFiles <- asks @MockEnv (view #knownFiles)
-        pure $ p `Set.member` knownFiles
+      Nothing -> pure False
   GetCurrentDirectory -> pure $ toOsPath cwdPath
   GetXdgDirectory d p ->
     case d of
@@ -875,7 +874,7 @@ baseChartParams =
       chartRequestsPath = Nothing,
       dataDir = Nothing,
       json = False,
-      activityLabelsPath = Nothing,
+      activityLabelsPath = [],
       activityPaths = [],
       port = Nothing
     }

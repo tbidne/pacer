@@ -64,6 +64,7 @@ type CommandPhaseFinal = Command ConfigPhaseFinal
 deriving stock instance
   ( Eq (Convert.ConvertParamsF p),
     Eq (Derive.DeriveQuantityF p),
+    Eq (Chart.ActivityLabelsPathsF p),
     Eq (Chart.ActivityPathsF p),
     Eq (Chart.BuildDirF p),
     Eq (ConfigPhaseF p Cs.CsMode),
@@ -82,6 +83,7 @@ deriving stock instance
 deriving stock instance
   ( Show (Convert.ConvertParamsF p),
     Show (Derive.DeriveQuantityF p),
+    Show (Chart.ActivityLabelsPathsF p),
     Show (Chart.ActivityPathsF p),
     Show (Chart.BuildDirF p),
     Show (ConfigPhaseF p Cs.CsMode),
