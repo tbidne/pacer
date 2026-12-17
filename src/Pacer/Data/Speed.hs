@@ -354,6 +354,7 @@ instance Parser SomeSpeed where
     someDistance <- parser
     MPC.space
     MPC.char '/'
+    MPC.space
 
     parseDurationUnit someDistance <|> parseDuration someDistance
     where

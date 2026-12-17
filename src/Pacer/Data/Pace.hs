@@ -319,6 +319,7 @@ instance Parser SomePace where
     dur <- parser @Duration
     MPC.space
     MPC.char '/'
+    MPC.space
 
     -- Parser either a distance ('4 km') or unit ('km')
     parseDistance dur <|> parseDistanceUnit dur

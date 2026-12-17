@@ -78,6 +78,11 @@ testParsePaceCases = testCase "Parses text to expected SomePace" $ do
         assertErr "PDouble zero" $ Parser.parse @(Pace d) t
         assertErr "PDouble zero" $ Parser.parse @SomePace (t <> short)
         assertErr "PDouble zero" $ Parser.parse @SomePace (t <> long)
+
+  Ok "3:00 /km" @=? fmap display (Parser.parse @SomePace "3m / km")
+  Ok "3:00 /km" @=? fmap display (Parser.parse @SomePace "3m/ km")
+  Ok "3:00 /km" @=? fmap display (Parser.parse @SomePace "3m /km")
+  Ok "3:00 /km" @=? fmap display (Parser.parse @SomePace "3m/km")
   where
     vals =
       [ (3_600, "1h"),

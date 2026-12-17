@@ -60,6 +60,13 @@ testParseSpeedCases = testCase "Parses text to expected SomeSpeed" $ do
 
   for_ zVals $ \t -> do
     assertErr "PDouble zero" $ Parser.parse @SomeSpeed t
+
+  Ok "3 m/s" @=? fmap display (Parser.parse @SomeSpeed "3 m / s")
+  Ok "3 m/s" @=? fmap display (Parser.parse @SomeSpeed "3m / s")
+  Ok "3 m/s" @=? fmap display (Parser.parse @SomeSpeed "3m/ s")
+  Ok "3 m/s" @=? fmap display (Parser.parse @SomeSpeed "3m /s")
+  Ok "3 m/s" @=? fmap display (Parser.parse @SomeSpeed "3 m/s")
+  Ok "3 m/s" @=? fmap display (Parser.parse @SomeSpeed "3m/s")
   where
     vals =
       [ (5, 1, Meter, "5m/s"),
