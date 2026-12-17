@@ -30,7 +30,7 @@ jobs:
         ghc:
           - vers: "9.10"
             proj_file: ""
-          - vers: "9.12"
+          - vers: "9.12.4"
             proj_file: "--project-file cabal.ghc9124.project"
           - vers: "9.14"
             proj_file: ""
