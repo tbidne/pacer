@@ -57,8 +57,8 @@
       "y-axis": "distance",
       "y1-axis": "pace",
       // Units can be specified separately.
-      "distance_unit": "mi",
-      "pace_unit": "m"
+      "distance-unit": "mi",
+      "pace-unit": "m"
     },
     {
       // Only takes activities with label 'marathon'

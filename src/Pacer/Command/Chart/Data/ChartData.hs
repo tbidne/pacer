@@ -19,7 +19,6 @@ where
 import Data.Foldable1 (foldl1')
 import Data.List (all)
 import Data.List qualified as L
-import Data.Sequence (Seq (Empty))
 import Data.Sequence qualified as Seq
 import Data.Sequence.NonEmpty qualified as NESeq
 import Effectful.Logger.Dynamic (LogLevel (LevelDebug))
@@ -381,8 +380,8 @@ chooseDistUnit distUnit paceUnit = \case
 --
 -- The pace must be normalized, hence it is /400m, /km, or /mi.
 --
--- It would be nice to allow for multiple units e.g. distance_unit and
--- pace_unit. But that is a low priority.
+-- It would be nice to allow for multiple units e.g. distance-unit and
+-- pace-unit. But that is a low priority.
 
 -- | A moving window has the group representative be the median element.
 smoothWindow ::

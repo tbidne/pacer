@@ -186,9 +186,9 @@ instance FromJSON ChartRequest where
   parseJSON = Json.withObject "ChartRequest" $ \v -> do
     chartType <- v .:? "type"
     description <- v .:? "description"
-    distanceUnit <- v .:? "distance_unit"
+    distanceUnit <- v .:? "distance-unit"
     filters <- v .:?: "filters"
-    paceUnit <- v .:? "pace_unit"
+    paceUnit <- v .:? "pace-unit"
     unit <- v .:? "unit"
     title <- v .: "title"
     yAxis <- v .: "y-axis"
@@ -197,9 +197,9 @@ instance FromJSON ChartRequest where
     Json.failUnknownFields
       "ChartRequest"
       [ "description",
-        "distance_unit",
+        "distance-unit",
         "filters",
-        "pace_unit",
+        "pace-unit",
         "title",
         "type",
         "unit",
