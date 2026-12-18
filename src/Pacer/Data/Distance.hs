@@ -81,10 +81,20 @@ makeFieldLabelsNoPrefix ''Distance
 -------------------------------------------------------------------------------
 
 instance (SingI d) => Eq (Distance d) where
-  (==) :: forall e. (SingI e) => Distance e -> Distance e -> Bool
-  (==) @e = ɛEq ɛ
+  d1 == d2 = ɛEq ɛ d1m d2m
     where
-      ɛ = 1 / singFactor @_ @e
+      d1m = convertDistance Meter d1
+      d2m = convertDistance Meter d2
+
+      -- Previously, tried to implement equality in a way that mapped units
+      -- to precision i.e. miles and kilometers would consider fractions, but
+      -- meters only considered integers.
+      --
+      -- This causes some arguably needless complexity (e.g. Speed needs to
+      -- be careful to ensure that 2.5 m/s /= 2.1 m/s). It is simpler to
+      -- convert to meters (so DistanceUnit does not affect equality) and
+      -- compare up to 2 decimal places.
+      ɛ = 0.009
 
 instance (SingI d) => Ord (Distance d) where
   dx@(MkDistance x) <= dy@(MkDistance y) = dx == dy || x < y
@@ -113,10 +123,7 @@ instance (SingI d) => Display (Distance d) where
     where
       d = fromSingI @_ @e
 
-      x' = case d of
-        Meter -> displayBuilder $ round @Double @Int xDouble
-        Kilometer -> displayBuilder @String $ printf "%.2f" xDouble
-        Mile -> displayBuilder @String $ printf "%.2f" xDouble
+      x' = roundDec2DropZ xDouble
 
 -------------------------------------------------------------------------------
 --                                   Algebra                                 --

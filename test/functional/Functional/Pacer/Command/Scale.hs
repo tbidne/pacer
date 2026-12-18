@@ -35,10 +35,10 @@ testScaleDistance = testCase "Scales distance" $ do
         [1 ..]
         [ (("10 m", "2"), "20 m"),
           (("10 meters", "0.5"), "5 m"),
-          (("10 km", "2"), "20.00 km"),
-          (("10 kilometers", "0.5"), "5.00 km"),
-          (("10 mi", "2"), "20.00 mi"),
-          (("10 miles", "0.5"), "5.00 mi")
+          (("10 km", "2"), "20 km"),
+          (("10 kilometers", "0.5"), "5 km"),
+          (("10 mi", "2"), "20 mi"),
+          (("10 miles", "0.5"), "5 mi")
         ]
 
 testScaleDistanceUnit :: TestTree
@@ -53,11 +53,11 @@ testScaleDistanceUnit = testCase "Scales distance with unit" $ do
           (("10 m", "2", "km"), "0.02 km"),
           (("10 m", "2", "mi"), "0.01 mi"),
           (("10 km", "2", "m"), "20000 m"),
-          (("10 km", "2", "km"), "20.00 km"),
+          (("10 km", "2", "km"), "20 km"),
           (("10 km", "2", "mi"), "12.43 mi"),
           (("10 mi", "0.5", "meters"), "8045 m"),
           (("10 mi", "0.5", "kilometers"), "8.04 km"),
-          (("10 mi", "0.5", "miles"), "5.00 mi")
+          (("10 mi", "0.5", "miles"), "5 mi")
         ]
 
 testScaleDistanceRatePaceError :: TestTree

@@ -29,14 +29,14 @@ testConvertDistance = testCase "Converts distance" $ do
       zip
         [1 ..]
         [ (("1000 m", "meters"), "1000 m"),
-          (("1000 m", "kilometers"), "1.00 km"),
+          (("1000 m", "kilometers"), "1 km"),
           (("1000 meters", "miles"), "0.62 mi"),
           (("10 km", "m"), "10000 m"),
-          (("10 km", "km"), "10.00 km"),
+          (("10 km", "km"), "10 km"),
           (("10 kilometers", "mi"), "6.22 mi"),
           (("10 mi", "m"), "16090 m"),
           (("10 mi", "kilometers"), "16.09 km"),
-          (("10 miles", "miles"), "10.00 mi")
+          (("10 miles", "miles"), "10 mi")
         ]
 
 convertPaceTests :: TestTree

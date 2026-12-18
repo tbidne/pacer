@@ -196,10 +196,10 @@ testEquivClass :: TestTree
 testEquivClass = testProp desc "testEquivClass" $ do
   t <- forAll (genSomeDistanceGtN 1.1)
 
-  let tgt = t .+. mkSomeDistanceD SMeter 1.1
-      tgte = t .+. mkSomeDistanceD SMeter 0.9
-      tlt = unsafeSub 1.1 t
-      tlte = unsafeSub 0.9 t
+  let tgt = t .+. mkSomeDistanceD SMeter 0.01
+      tgte = t .+. mkSomeDistanceD SMeter 0.008
+      tlt = unsafeSub 0.01 t
+      tlte = unsafeSub 0.008 t
 
   t === tlte
   t === tgte
@@ -214,10 +214,12 @@ testEquivClass = testProp desc "testEquivClass" $ do
 
 testEqualityCases :: TestTree
 testEqualityCases = testCase "Tests expected equality cases" $ do
-  mkDistanceD @Meter 10_000 @=? mkDistanceD 10_000.9
-  mkDistanceD @Meter 10_000 @/=? mkDistanceD 10_001.1
-  mkDistanceD @Meter 10_000 @=? mkDistanceD 9_999.1
-  mkDistanceD @Meter 10_000 @/=? mkDistanceD 9_998.9
+  mkDistanceD @Meter 10_000 @=? mkDistanceD 10_000.008
+  mkDistanceD @Meter 10_000 @/=? mkDistanceD 10_001.01
+  mkDistanceD @Meter 10_000 @=? mkDistanceD 9_999.998
+  mkDistanceD @Meter 10_000 @/=? mkDistanceD 9_999.99
+
+  mkDistanceD @Meter 2.1 @/=? mkDistanceD 2.11
 
   -- In contrast to the above, none of these should be equal since equality
   -- should be based on __meters__, not raw value.
@@ -226,10 +228,10 @@ testEqualityCases = testCase "Tests expected equality cases" $ do
   where
     notEq :: forall (d :: DistanceUnit). (SingI d) => Assertion
     notEq @d = do
-      mkDistanceD @d 10_000 @/=? mkDistanceD 10_000.9
-      mkDistanceD @d 10_000 @/=? mkDistanceD 10_001.1
-      mkDistanceD @d 10_000 @/=? mkDistanceD 9_999.1
-      mkDistanceD @d 10_000 @/=? mkDistanceD 9_998.9
+      mkDistanceD @d 10_000 @/=? mkDistanceD 10_000.008
+      mkDistanceD @d 10_000 @/=? mkDistanceD 10_001.01
+      mkDistanceD @d 10_000 @/=? mkDistanceD 9_999.998
+      mkDistanceD @d 10_000 @/=? mkDistanceD 9_999.99
 
 displayTests :: TestTree
 displayTests =
@@ -241,9 +243,13 @@ displayTests =
 
 testDisplayCases :: TestTree
 testDisplayCases = testCase "Displays expected" $ do
-  "10001 m" @=? display (mkDistanceD @Meter 10_000.9)
-  "10000.90 km" @=? display (mkDistanceD @Kilometer 10_000.9)
-  "10000.90 mi" @=? display (mkDistanceD @Mile 10_000.9)
+  "10000.9 m" @=? display (mkDistanceD @Meter 10_000.9)
+  "10000.9 m" @=? display (mkDistanceD @Meter 10_000.90)
+  "10000.92 m" @=? display (mkDistanceD @Meter 10_000.92)
+  "10000.03 m" @=? display (mkDistanceD @Meter 10_000.03)
+  "10000 m" @=? display (mkDistanceD @Meter 10_000.00)
+  "10000.9 km" @=? display (mkDistanceD @Kilometer 10_000.9)
+  "10000.9 mi" @=? display (mkDistanceD @Mile 10_000.9)
 
 testDisplayCustom :: TestTree
 testDisplayCustom = testCase "Test displayBuilderCustom" $ do

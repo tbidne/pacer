@@ -85,8 +85,6 @@ parserInfo =
             "the ability to generate graphic charts based on running data."
           ]
 
--- TODO: Update the description.
-
 argsParser :: Parser Args
 argsParser =
   MkArgs

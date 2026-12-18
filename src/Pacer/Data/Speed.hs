@@ -95,31 +95,22 @@ instance NFData (Speed d) where
 -- That said, it is safer and almost certainly the right thing to do.
 
 instance (SingI d) => Eq (Speed d) where
-  -- Do NOT reuse distance's equality. Why? Because distance declares e.g.
-  -- 7.5 m == 7 m.
-  --
-  -- This is reasonable when we do not want "fractions of a meter", but
-  -- for speeds it very much matters e.g. 3.4 m/s /= 3 m/s.
-  --
-  -- TODO: Potentially, we should rethink the Distance equality.
-  x == y = ɛEq ɛ xD yD
+  x == y = xD == yD
     where
       x' = normalize x ^. #unSpeed
       y' = normalize y ^. #unSpeed
 
-      xD = x' ^. #distance % #unDistance
-      yD = y' ^. #distance % #unDistance
-
-      ɛ = 0.01
+      xD = x' ^. #distance
+      yD = y' ^. #distance
 
 instance (SingI d) => Ord (Speed d) where
-  x <= y = x == y || xD < yD
+  x <= y = xD <= yD
     where
       x' = normalize x ^. #unSpeed
       y' = normalize y ^. #unSpeed
 
-      xD = x' ^. #distance % #unDistance
-      yD = y' ^. #distance % #unDistance
+      xD = x' ^. #distance
+      yD = y' ^. #distance
 
 instance (SingI d) => Display (Speed d) where
   displayBuilder :: forall e. (SingI e) => Speed e -> TextBuilderLinear

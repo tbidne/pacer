@@ -32,16 +32,16 @@ testDeriveToDistance = testCase "Derives distance" $ do
       zip
         [1 ..]
         [ (("2h", Left "80s /400m"), "36000 m"),
-          (("2h20s", Left "90s /500m"), "40111 m"),
+          (("2h20s", Left "90s /500m"), "40111.11 m"),
           (("20m", Left "1s /m"), "1200 m"),
-          (("3h", Left "4m30s /km"), "40.00 km"),
+          (("3h", Left "4m30s /km"), "40 km"),
           (("2h20s", Left "4m10s /km"), "28.88 km"),
-          (("20m", Left "4m /kilometers"), "5.00 km"),
-          (("2h30m", Left "5m /mi"), "30.00 mi"),
-          (("3h", Left "5m /miles"), "36.00 mi"),
+          (("20m", Left "4m /kilometers"), "5 km"),
+          (("2h30m", Left "5m /mi"), "30 mi"),
+          (("3h", Left "5m /miles"), "36 mi"),
           (("2h", Right "5m/s"), "36000 m"),
-          (("2h", Right "10km/h"), "20.00 km"),
-          (("2h", Right "8mi/h"), "16.00 mi")
+          (("2h", Right "10km/h"), "20 km"),
+          (("2h", Right "8mi/h"), "16 mi")
         ]
 
 testDeriveToDistanceUnit :: TestTree
@@ -54,15 +54,15 @@ testDeriveToDistanceUnit = testCase "Derives distance with unit" $ do
       zip
         [1 ..]
         [ (("3h", Left "100s /400m", "m"), "43200 m"),
-          (("3h", Left "100s /400m", "km"), "43.20 km"),
+          (("3h", Left "100s /400m", "km"), "43.2 km"),
           (("3h", Left "100s /400m", "mi"), "26.85 mi"),
           (("3h", Left "4m30s /km", "m"), "40000 m"),
-          (("3h", Left "4m30s /km", "km"), "40.00 km"),
+          (("3h", Left "4m30s /km", "km"), "40 km"),
           (("3h", Left "4m30s /km", "mi"), "24.86 mi"),
           (("3h", Left "4m30s /mi", "m"), "64360 m"),
           (("3h", Left "4m30s /mi", "km"), "64.36 km"),
-          (("3h", Left "4m30s /mi", "mi"), "40.00 mi"),
-          (("3h", Right "5m/s", "km"), "54.00 km"),
+          (("3h", Left "4m30s /mi", "mi"), "40 mi"),
+          (("3h", Right "5m/s", "km"), "54 km"),
           (("3h", Right "10km/h", "mi"), "18.65 mi"),
           (("3h", Right "8mi/h", "m"), "38616 m")
         ]
