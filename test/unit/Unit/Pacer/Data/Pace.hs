@@ -13,12 +13,10 @@ where
 import Hedgehog.Gen qualified as G
 import Pacer.Class.Parser qualified as Parser
 import Pacer.Data.Distance
-  ( Distance (MkDistance),
-    DistanceUnit (Kilometer, Meter, Mile),
+  ( DistanceUnit (Kilometer, Meter, Mile),
   )
 import Pacer.Data.Distance.Units (SDistanceUnit (SKilometer, SMeter, SMile))
-import Pacer.Data.Duration (Duration (MkDuration))
-import Pacer.Data.Pace (Pace (MkPace), SomePace (MkSomePace))
+import Pacer.Data.Pace (Pace (MkPace))
 import Pacer.Data.Pace qualified as Pace
 import Pacer.Data.Rate (Rate (MkRate, distance, duration))
 import Unit.Pacer.Data.Distance.Units qualified as Units
@@ -49,9 +47,9 @@ testParsePaceGenText :: TestTree
 testParsePaceGenText = testProp desc "testParsePaceGenText" $ do
   t <- forAll genPaceText
 
-  parseOrDieM_ @(Pace Meter) t
-  parseOrDieM_ @(Pace Kilometer) t
-  parseOrDieM_ @(Pace Mile) t
+  parseOrDieM_ @(PacePD Meter) t
+  parseOrDieM_ @(PacePD Kilometer) t
+  parseOrDieM_ @(PacePD Mile) t
   where
     desc = "Parses text to Pace"
 
@@ -59,7 +57,7 @@ testParseSomePaceGenText :: TestTree
 testParseSomePaceGenText = testProp desc "testParseSomePaceGenText" $ do
   t <- forAll genSomePaceText
 
-  parseOrDieM_ @SomePace t
+  parseOrDieM_ @SomePacePD t
   where
     desc = "Parses text to SomePace"
 
@@ -75,14 +73,14 @@ testParsePaceCases = testCase "Parses text to expected SomePace" $ do
   for_ [(v, u) | v <- zVals, u <- units] $ \(t, (dunit, short, long)) -> do
     case toSing dunit of
       SomeSing @DistanceUnit @d sdist -> withSingI sdist $ do
-        assertErr "PDouble zero" $ Parser.parse @(Pace d) t
-        assertErr "PDouble zero" $ Parser.parse @SomePace (t <> short)
-        assertErr "PDouble zero" $ Parser.parse @SomePace (t <> long)
+        assertErr "PDouble zero" $ Parser.parse @(PacePD d) t
+        assertErr "PDouble zero" $ Parser.parse @SomePacePD (t <> short)
+        assertErr "PDouble zero" $ Parser.parse @SomePacePD (t <> long)
 
-  Ok "3:00 /km" @=? fmap display (Parser.parse @SomePace "3m / km")
-  Ok "3:00 /km" @=? fmap display (Parser.parse @SomePace "3m/ km")
-  Ok "3:00 /km" @=? fmap display (Parser.parse @SomePace "3m /km")
-  Ok "3:00 /km" @=? fmap display (Parser.parse @SomePace "3m/km")
+  Ok "3:00 /km" @=? fmap display (Parser.parse @SomePacePD "3m / km")
+  Ok "3:00 /km" @=? fmap display (Parser.parse @SomePacePD "3m/ km")
+  Ok "3:00 /km" @=? fmap display (Parser.parse @SomePacePD "3m /km")
+  Ok "3:00 /km" @=? fmap display (Parser.parse @SomePacePD "3m/km")
   where
     vals =
       [ (3_600, "1h"),
@@ -118,17 +116,17 @@ testParsePaceFailureCases = testCase "Parse failures" $ do
   for_ [(v, u) | v <- bothVals, u <- units] $ \((d, t), dunit) -> do
     case toSing dunit of
       SomeSing @DistanceUnit @d sdist -> withSingI sdist $ do
-        assertErr d $ Parser.parseAll @(Pace d) t
+        assertErr d $ Parser.parseAll @(PacePD d) t
 
-    assertErr d $ Parser.parseAll @SomePace t
+    assertErr d $ Parser.parseAll @SomePacePD t
 
   for_ [(v, u) | v <- vals, u <- units] $ \((d, t), dunit) -> do
     case toSing dunit of
       SomeSing @DistanceUnit @d sdist -> withSingI sdist $ do
-        assertErr d $ Parser.parseAll @(Pace d) t
+        assertErr d $ Parser.parseAll @(PacePD d) t
 
   for_ someVals $ \(d, t) -> do
-    assertErr d $ Parser.parseAll @SomePace t
+    assertErr d $ Parser.parseAll @SomePacePD t
   where
     bothVals =
       [ ("Empty", ""),
@@ -152,9 +150,9 @@ displayTests =
 
 testDisplayCases :: TestTree
 testDisplayCases = testCase "Displays expected" $ do
-  "3:09 /km" @=? display (Pace.fromDuration @Kilometer (MkDuration $ fromℤ 189))
-  "5:20 /km" @=? display (Pace.fromDuration @Kilometer (MkDuration $ fromℤ 320))
-  "5:20 /mi" @=? display (Pace.fromDuration @Mile (MkDuration $ fromℤ 320))
+  "3:09 /km" @=? display (Pace.fromDuration @Kilometer @PDouble (MkDuration $ fromℤ 189))
+  "5:20 /km" @=? display (Pace.fromDuration @Kilometer @PDouble (MkDuration $ fromℤ 320))
+  "5:20 /mi" @=? display (Pace.fromDuration @Mile @PDouble (MkDuration $ fromℤ 320))
   "5:20 /km" @=? display (mkSp SKilometer 320 1)
   "5:20 /mi" @=? display (mkSp SMile 320 1)
   "1:02 /400m" @=? display (mkSp SMeter 62 400)
@@ -195,10 +193,10 @@ testNormalizeCases = testCase "Normalizes expected" $ do
   "5:00 /km" @=? display (normalizeSp $ mkSp SKilometer 600 2)
   "5:00 /mi" @=? display (normalizeSp $ mkSp SMile 600 2)
 
-normalizeSp :: SomePace -> SomePace
+normalizeSp :: SomePacePD -> SomePacePD
 normalizeSp = Pace.liftSomePace Pace.normalize
 
-mkSp :: SDistanceUnit d -> Double -> Double -> SomePace
+mkSp :: SDistanceUnit d -> Double -> Double -> SomePacePD
 mkSp sz dur dist =
   MkSomePace sz
     $ MkPace
@@ -223,7 +221,7 @@ genSomePaceText = do
         u
       ]
 
-genSomePace :: Gen SomePace
+genSomePace :: Gen SomePacePD
 genSomePace = do
   u <- Units.genDistanceUnit
   seconds <- Duration.genDuration

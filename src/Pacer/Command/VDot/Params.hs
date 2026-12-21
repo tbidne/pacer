@@ -33,6 +33,7 @@ import Pacer.Configuration.Utils (DistanceDurationPaceSpeedArgs)
 import Pacer.Data.Distance
   ( Distance (MkDistance),
     SomeDistance (MkSomeDistance),
+    SomeDistancePD,
   )
 import Pacer.Data.Distance.Units (DistanceUnit, SDistanceUnit (SKilometer))
 import Pacer.Exception
@@ -58,7 +59,7 @@ type family VDotQuantitiesF p where
   VDotQuantitiesF ConfigPhaseFinal = DeriveQuantity
 
 data VDotOutput
-  = VDotOutputDist SomeDistance
+  = VDotOutputDist SomeDistancePD
   | VDotOutputFull
   | VDotOutputSimple
   deriving stock (Eq, Show)
@@ -150,5 +151,5 @@ evolvePhase args =
           unit = args ^. #unit
         }
 
-km5 :: SomeDistance
+km5 :: SomeDistancePD
 km5 = MkSomeDistance SKilometer $ MkDistance $$(mkPositiveTH @Double 5)

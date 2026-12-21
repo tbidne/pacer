@@ -9,15 +9,10 @@ where
 
 import Hedgehog.Gen qualified as G
 import Pacer.Class.Parser qualified as Parser
-import Pacer.Data.Distance
-  ( Distance (MkDistance),
-    DistanceUnit (Kilometer, Meter, Mile),
-    SomeDistance (MkSomeDistance),
-  )
+import Pacer.Data.Distance (DistanceUnit (Kilometer, Meter, Mile))
 import Pacer.Data.Distance.Units (SDistanceUnit (SKilometer, SMeter, SMile))
-import Pacer.Data.Duration (Duration (MkDuration))
 import Pacer.Data.Rate (Rate (MkRate, distance, duration))
-import Pacer.Data.Speed (SomeSpeed (MkSomeSpeed), Speed (MkSpeed), mkSpeed)
+import Pacer.Data.Speed (mkSpeed)
 import Pacer.Data.Speed qualified as Speed
 import Unit.Pacer.Data.Distance qualified as Dist
 import Unit.Pacer.Data.Duration qualified as Duration
@@ -47,7 +42,7 @@ testParseSomeSpeedGenText :: TestTree
 testParseSomeSpeedGenText = testProp desc "testParseSomeSpeedGenText" $ do
   t <- forAll genSomeSpeedText
 
-  parseOrDieM_ @SomeSpeed t
+  parseOrDieM_ @SomeSpeedPD t
   where
     desc = "Parses text to SomeSpeed"
 
@@ -59,14 +54,14 @@ testParseSpeedCases = testCase "Parses text to expected SomeSpeed" $ do
         Ok (mkSomeSpeedD sdist eDist eDur) @=? Parser.parse t
 
   for_ zVals $ \t -> do
-    assertErr "PDouble zero" $ Parser.parse @SomeSpeed t
+    assertErr "PDouble zero" $ Parser.parse @SomeSpeedPD t
 
-  Ok "3 m/s" @=? fmap display (Parser.parse @SomeSpeed "3 m / s")
-  Ok "3 m/s" @=? fmap display (Parser.parse @SomeSpeed "3m / s")
-  Ok "3 m/s" @=? fmap display (Parser.parse @SomeSpeed "3m/ s")
-  Ok "3 m/s" @=? fmap display (Parser.parse @SomeSpeed "3m /s")
-  Ok "3 m/s" @=? fmap display (Parser.parse @SomeSpeed "3 m/s")
-  Ok "3 m/s" @=? fmap display (Parser.parse @SomeSpeed "3m/s")
+  Ok "3 m/s" @=? fmap display (Parser.parse @SomeSpeedPD "3 m / s")
+  Ok "3 m/s" @=? fmap display (Parser.parse @SomeSpeedPD "3m / s")
+  Ok "3 m/s" @=? fmap display (Parser.parse @SomeSpeedPD "3m/ s")
+  Ok "3 m/s" @=? fmap display (Parser.parse @SomeSpeedPD "3m /s")
+  Ok "3 m/s" @=? fmap display (Parser.parse @SomeSpeedPD "3 m/s")
+  Ok "3 m/s" @=? fmap display (Parser.parse @SomeSpeedPD "3m/s")
   where
     vals =
       [ (5, 1, Meter, "5m/s"),
@@ -93,7 +88,7 @@ testParseSpeedCases = testCase "Parses text to expected SomeSpeed" $ do
 testParseSpeedFailureCases :: TestTree
 testParseSpeedFailureCases = testCase "Parse failures" $ do
   for_ vals $ \(d, t) -> do
-    assertErr d $ Parser.parseAll @SomeSpeed t
+    assertErr d $ Parser.parseAll @SomeSpeedPD t
   where
     vals =
       [ ("Empty", ""),
@@ -200,10 +195,10 @@ testFromPaceCases = testCase "fromPace cases" $ do
   "20 km/h" @=? display (Speed.fromSomePace $ Pace.mkSp SKilometer 180 1)
   "10 mi/h" @=? display (Speed.fromSomePace $ Pace.mkSp SMile 360 1)
 
-normalizeSp :: SomeSpeed -> SomeSpeed
+normalizeSp :: SomeSpeedPD -> SomeSpeedPD
 normalizeSp = Speed.liftSomeSpeed Speed.normalize
 
-mkSs :: SDistanceUnit d -> Double -> Double -> SomeSpeed
+mkSs :: SDistanceUnit d -> Double -> Double -> SomeSpeedPD
 mkSs sz dist dur =
   MkSomeSpeed sz
     $ MkSpeed
@@ -229,7 +224,7 @@ genSomeSpeedText = do
         u
       ]
 
-genSomeSpeed :: Gen SomeSpeed
+genSomeSpeed :: Gen SomeSpeedPD
 genSomeSpeed = do
   dist <- Dist.genSomeDistance
   seconds <- Duration.genDuration

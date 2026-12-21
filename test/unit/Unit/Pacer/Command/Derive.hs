@@ -5,9 +5,6 @@ module Unit.Pacer.Command.Derive
 where
 
 import Pacer.Command.Derive qualified as Derive
-import Pacer.Data.Distance (SomeDistance)
-import Pacer.Data.Duration (Duration)
-import Pacer.Data.Pace (SomePace)
 import Unit.Pacer.Data.Distance qualified as Unit.Distance
 import Unit.Pacer.Data.Duration qualified as Unit.Duration
 import Unit.Pacer.Data.Pace qualified as Unit.Pace
@@ -32,14 +29,14 @@ testDeriveDistance =
     (go <$> quantities)
   where
     go (paceTxt, distTxt, durationTxt) = testCase desc $ do
-      let pace :: SomePace
+      let pace :: SomePacePD
           pace = parseOrDie paceTxt
 
-          distOut = parseOrDie @SomeDistance distTxt
+          distOut = parseOrDie @SomeDistancePD distTxt
 
           distDispTxt = display distOut
 
-          tSec = parseOrDie @Duration durationTxt
+          tSec = parseOrDie @DurationPD durationTxt
 
       let rSec = displaySomeDistance tSec pace
 
@@ -63,10 +60,10 @@ testDeriveDuration =
     (go <$> quantities)
   where
     go (paceTxt, distTxt, durationTxt) = testCase desc $ do
-      let pace = parseOrDie @SomePace paceTxt
-          dist = parseOrDie @SomeDistance distTxt
+      let pace = parseOrDie @SomePacePD paceTxt
+          dist = parseOrDie @SomeDistancePD distTxt
 
-          durationDispTxt = display $ parseOrDie @Duration durationTxt
+          durationDispTxt = display $ parseOrDie @DurationPD durationTxt
 
       let r = displaySomeDuration dist pace
 
@@ -90,12 +87,12 @@ testDerivePace =
     (go <$> quantities)
   where
     go (paceTxt, distTxt, durationTxt) = testCase desc $ do
-      let dist :: SomeDistance
+      let dist :: SomeDistancePD
           dist = parseOrDie distTxt
 
-          paceDispTxt = display $ parseOrDie @SomePace paceTxt
+          paceDispTxt = display $ parseOrDie @SomePacePD paceTxt
 
-          tSec = parseOrDie @Duration durationTxt
+          tSec = parseOrDie @DurationPD durationTxt
 
       let rSec = displaySomePace dist tSec
 
@@ -112,13 +109,13 @@ testDerivePace =
                 paceTxt
               ]
 
-displaySomeDistance :: Duration -> SomePace -> Text
+displaySomeDistance :: DurationPD -> SomePacePD -> Text
 displaySomeDistance duration = display . Derive.deriveSomeDistance duration
 
-displaySomeDuration :: SomeDistance -> SomePace -> Text
+displaySomeDuration :: SomeDistancePD -> SomePacePD -> Text
 displaySomeDuration dist = display . Derive.deriveSomeDuration dist
 
-displaySomePace :: SomeDistance -> Duration -> Text
+displaySomePace :: SomeDistancePD -> DurationPD -> Text
 displaySomePace dist = display . Derive.deriveSomePace dist
 
 -- Pace, Distance, Time for testing calculations. In general, these values

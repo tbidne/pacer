@@ -61,7 +61,7 @@ import Pacer.Command.Chart.Data.Time.Timestamp (Timestamp)
 import Pacer.Command.Chart.Data.Time.Timestamp qualified as TS
 import Pacer.Command.Derive qualified as Derive
 import Pacer.Data.Distance
-  ( Distance,
+  ( DistancePD,
     DistanceUnit,
     HasDistance
       ( DistanceVal,
@@ -71,13 +71,14 @@ import Pacer.Data.Distance
         hideDistance
       ),
     SomeDistance (MkSomeDistance),
+    SomeDistancePD,
   )
 import Pacer.Data.Distance.Units
   ( ConvertDistance (ConvertedDistance, convertDistance_),
   )
 import Pacer.Data.Distance.Units qualified as DistU
-import Pacer.Data.Duration (Duration)
-import Pacer.Data.Pace (Pace, SomePace)
+import Pacer.Data.Duration (DurationPD)
+import Pacer.Data.Pace (PacePD, SomePacePD)
 import Pacer.Prelude
 import Pacer.Utils qualified as Utils
 import Pacer.Utils.Json
@@ -109,9 +110,9 @@ data Activity dist = MkActivity
     -- | The start time of the activity.
     datetime :: Timestamp,
     -- | The activity's total distance.
-    distance :: Distance dist,
+    distance :: DistancePD dist,
     -- | The activity's total duration.
-    duration :: Duration,
+    duration :: DurationPD,
     -- | Optional labels.
     labels :: Set Label,
     -- | Optional title.
@@ -141,7 +142,7 @@ instance (SingI dist) => ConvertDistance (Activity dist) where
       }
 
 instance (SingI dist) => HasDistance (Activity dist) where
-  type DistanceVal (Activity dist) = Distance dist
+  type DistanceVal (Activity dist) = DistancePD dist
   type HideDistance (Activity dist) = SomeActivity
 
   distanceUnitOf :: forall e. (SingI e) => Activity e -> DistanceUnit
@@ -157,7 +158,7 @@ instance (SingI dist) => HasDistance (Activity dist) where
 -------------------------------------------------------------------------------
 
 -- | Derives the pace from a activity.
-derivePace :: (SingI d) => Activity d -> Pace d
+derivePace :: (SingI d) => Activity d -> PacePD d
 derivePace r =
   Derive.derivePace
     (r ^. #distance)
@@ -218,8 +219,8 @@ instance
 
 instance
   ( k ~ A_Lens,
-    x ~ Duration,
-    y ~ Duration
+    x ~ DurationPD,
+    y ~ DurationPD
   ) =>
   LabelOptic "duration" k SomeActivity SomeActivity x y
   where
@@ -338,7 +339,7 @@ instance ConvertDistance SomeActivity where
   convertDistance_ (MkSomeActivity s x) = withSingI s convertDistance_ x
 
 instance HasDistance SomeActivity where
-  type DistanceVal SomeActivity = SomeDistance
+  type DistanceVal SomeActivity = SomeDistancePD
   type HideDistance SomeActivity = SomeActivity
 
   distanceUnitOf (MkSomeActivity s _) = fromSing s
@@ -395,13 +396,13 @@ instance Ord SomeActivityKey where
 -------------------------------------------------------------------------------
 
 instance HasDistance SomeActivityKey where
-  type DistanceVal SomeActivityKey = SomeDistance
+  type DistanceVal SomeActivityKey = SomeDistancePD
   type HideDistance SomeActivityKey = SomeActivityKey
 
   distanceUnitOf :: SomeActivityKey -> DistanceUnit
   distanceUnitOf (MkSomeActivityKey sr) = distanceUnitOf sr
 
-  distanceOf :: SomeActivityKey -> SomeDistance
+  distanceOf :: SomeActivityKey -> SomeDistancePD
   distanceOf (MkSomeActivityKey sr) = distanceOf sr
 
   hideDistance = id
@@ -421,14 +422,14 @@ newtype SomeActivities
 -------------------------------------------------------------------------------
 
 instance HasDistance SomeActivities where
-  type DistanceVal SomeActivities = SomeDistance
+  type DistanceVal SomeActivities = SomeDistancePD
   type HideDistance SomeActivities = SomeActivities
 
   distanceUnitOf :: SomeActivities -> DistanceUnit
   distanceUnitOf (MkSomeActivities (SetToSeqNE (srk :<|| _))) =
     distanceUnitOf srk
 
-  distanceOf :: SomeActivities -> SomeDistance
+  distanceOf :: SomeActivities -> SomeDistancePD
   distanceOf (MkSomeActivities (SetToSeqNE (srk :<|| _))) = distanceOf srk
 
   hideDistance = id
@@ -795,7 +796,7 @@ type SomeActivitiesAcc =
 -------------------------------------------------------------------------------
 
 -- | Derives a pace from some activity.
-deriveSomePace :: SomeActivity -> SomePace
+deriveSomePace :: SomeActivity -> SomePacePD
 deriveSomePace (MkSomeActivity sr r) = withSingI sr $ hideDistance $ derivePace r
 
 applySomeActivity2 ::

@@ -8,14 +8,8 @@ import Pacer.Class.Parser qualified as P
 import Pacer.Command.Derive qualified as Derive
 import Pacer.Command.VDot.Calc (VDot (MkVDot))
 import Pacer.Command.VDot.Calc qualified as Calc
-import Pacer.Data.Distance
-  ( Distance (MkDistance),
-    SomeDistance (MkSomeDistance),
-  )
 import Pacer.Data.Distance.Units (SDistanceUnit (SMeter))
 import Pacer.Data.Distance.Units qualified as DistU
-import Pacer.Data.Duration (Duration)
-import Pacer.Data.Speed (SomeSpeed)
 import Unit.Prelude
 import Unit.TestUtils qualified as TUtils
 
@@ -74,7 +68,7 @@ testVDotDistCases = testCase desc $ do
   where
     desc = "calcVDotDist cases"
 
-    vals :: List (Tuple2 VDot SomeDistance)
+    vals :: List (Tuple2 VDot SomeDistancePD)
     vals =
       [ (MkVDot 78.6, mkSd SMeter 870),
         (MkVDot 86.7, mkSd SMeter 1032),
@@ -101,8 +95,8 @@ vdotEq = ɛEq 0.11
 
 deriveVDot ::
   VDot ->
-  SomeDistance ->
-  Tuple4 Duration SomeSpeed VDot VDot
+  SomeDistancePD ->
+  Tuple4 DurationPD SomeSpeedPD VDot VDot
 deriveVDot vdot dist = (dur, speed, vdotDerived, vdotFinal)
   where
     dur = Calc.calcVDotDist vdot dist
@@ -116,7 +110,7 @@ deriveVDot vdot dist = (dur, speed, vdotDerived, vdotFinal)
         . display
         $ vdotDerived
 
-mkSd :: SDistanceUnit d -> Double -> SomeDistance
+mkSd :: SDistanceUnit d -> Double -> SomeDistancePD
 mkSd sz d = MkSomeDistance sz (MkDistance (unsafePositive d))
 
 genVDot :: Gen VDot
@@ -129,7 +123,7 @@ genVDot = MkVDot <$> TUtils.genDoubleRange 20 90
 -- VDot is intended for aerobic events, so it makes sense that is breaks
 -- down at lesser distances. Moreover, we only use bisect in the
 -- [1500, marathon] range, so we do not need to worry about other values.
-genSomeDistance :: Gen SomeDistance
+genSomeDistance :: Gen SomeDistancePD
 genSomeDistance = do
   d <- TUtils.genDoubleRange 800 (42_195 * 2)
 

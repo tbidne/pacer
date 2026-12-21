@@ -21,7 +21,7 @@ import Pacer.Configuration.Phase
     ConfigPhaseF,
   )
 import Pacer.Data.Distance (DistanceUnit)
-import Pacer.Data.Duration (Duration)
+import Pacer.Data.Duration (DurationPD)
 import Pacer.Prelude
 
 data CsMode
@@ -39,7 +39,7 @@ data CsPercentile
 type CsParams :: ConfigPhase -> Type
 data CsParams p = MkCsParams
   { color :: ColorF p,
-    duration :: Duration,
+    duration :: DurationPD,
     mode :: ConfigPhaseF p CsMode,
     percentile :: ConfigPhaseF p CsPercentile,
     unit :: Maybe DistanceUnit

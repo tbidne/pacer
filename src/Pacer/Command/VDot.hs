@@ -16,9 +16,9 @@ import Pacer.Command.VDot.Params
   )
 import Pacer.Data.Distance (DistanceUnit)
 import Pacer.Data.Distance qualified as Dist
-import Pacer.Data.Duration (Duration)
+import Pacer.Data.Duration (DurationPD)
 import Pacer.Data.Pace qualified as Pace
-import Pacer.Data.Speed (SomeSpeed)
+import Pacer.Data.Speed (SomeSpeedPD)
 import Pacer.Data.Speed qualified as Speed
 import Pacer.Prelude
 
@@ -38,7 +38,7 @@ handle params = case params ^. #output of
     (speed, duration, dunit) = mkVDotParams params
     vdot = Calc.calcVdot speed duration
 
-mkVDotParams :: VDotParamsFinal -> Tuple3 SomeSpeed Duration DistanceUnit
+mkVDotParams :: VDotParamsFinal -> Tuple3 SomeSpeedPD DurationPD DistanceUnit
 mkVDotParams params = case params ^. #quantity of
   DeriveDistance dur rate -> case rate of
     Left pace ->

@@ -19,10 +19,10 @@ where
 
 import Pacer.Configuration.Phase (ConfigPhase (ConfigPhaseArgs, ConfigPhaseFinal))
 import Pacer.Configuration.Utils (DistanceDurationPaceSpeedArgs, PaceOptUnits)
-import Pacer.Data.Distance (DistanceUnit, SomeDistance)
-import Pacer.Data.Duration (Duration)
+import Pacer.Data.Distance (DistanceUnit, SomeDistancePD)
+import Pacer.Data.Duration (DurationPD)
 import Pacer.Data.Rate (RateType)
-import Pacer.Data.Speed (SomeSpeed)
+import Pacer.Data.Speed (SomeSpeedPD)
 import Pacer.Exception
   ( CommandScaleE
       ( CommandScaleArgs0,
@@ -35,10 +35,10 @@ import Pacer.Prelude
 
 -- | Quantity to scale.
 data ScaleQuantity
-  = ScaleDistance SomeDistance
-  | ScaleDuration Duration
+  = ScaleDistance SomeDistancePD
+  | ScaleDuration DurationPD
   | ScalePace PaceOptUnits
-  | ScaleSpeed SomeSpeed
+  | ScaleSpeed SomeSpeedPD
 
 type family ScaleQuantityF p where
   ScaleQuantityF ConfigPhaseArgs = DistanceDurationPaceSpeedArgs

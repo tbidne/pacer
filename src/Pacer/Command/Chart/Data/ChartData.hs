@@ -61,14 +61,14 @@ import Pacer.Command.Chart.Data.Time.Timestamp (Timestamp)
 import Pacer.Command.Chart.Data.Time.Timestamp qualified as TS
 import Pacer.Configuration.Env.Types (LogEnv)
 import Pacer.Configuration.Logging (LogVerbosity (LogV1))
-import Pacer.Data.Distance (Distance, SomeDistance)
+import Pacer.Data.Distance (DistancePD, SomeDistancePD)
 import Pacer.Data.Distance qualified as Dist
 import Pacer.Data.Distance.Units
   ( DistanceUnit (Kilometer, Meter, Mile),
   )
 import Pacer.Data.Distance.Units qualified as DistU
-import Pacer.Data.Duration (Duration)
-import Pacer.Data.Pace (SomePace (MkSomePace))
+import Pacer.Data.Duration (DurationPD)
+import Pacer.Data.Pace (SomePace (MkSomePace), SomePacePD)
 import Pacer.Data.Pace qualified as Pace
 import Pacer.Exception (CreateChartE (CreateChartFilterEmpty))
 import Pacer.Prelude
@@ -570,17 +570,17 @@ filterActivities rs filters =
       where
         activityMoment = MomentTimestamp $ r ^. #datetime
 
-    applyDist :: SomeActivity -> FilterOpOrd -> SomeDistance -> Bool
+    applyDist :: SomeActivity -> FilterOpOrd -> SomeDistancePD -> Bool
     applyDist (MkSomeActivity @activityDist sr r) op fDist =
       withSingI sr $ Ord.toFun op (r ^. #distance) fDist'
       where
-        fDist' :: Distance activityDist
+        fDist' :: DistancePD activityDist
         fDist' = withSingI sr $ DistU.convertDistance activityDist fDist
 
-    applyDur :: SomeActivity -> FilterOpOrd -> Duration -> Bool
+    applyDur :: SomeActivity -> FilterOpOrd -> DurationPD -> Bool
     applyDur (MkSomeActivity _ r) op = Ord.toFun op (r ^. #duration)
 
-    applyPace :: SomeActivity -> FilterOpOrd -> SomePace -> Bool
+    applyPace :: SomeActivity -> FilterOpOrd -> SomePacePD -> Bool
     applyPace someActivity@(MkSomeActivity _ _) op (MkSomePace sfp fPace) =
       -- 1. convert someActivity to activityPace
       case Activity.deriveSomePace someActivity of

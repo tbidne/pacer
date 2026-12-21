@@ -55,12 +55,12 @@ import Options.Applicative.Help (Chunk (Chunk), Doc)
 import Options.Applicative.Help.Chunk qualified as Chunk
 import Options.Applicative.Help.Pretty qualified as Pretty
 import Pacer.Class.Parser qualified as P
-import Pacer.Data.Distance (DistanceUnit, SomeDistance)
-import Pacer.Data.Duration (Duration)
-import Pacer.Data.Pace (SomePace)
+import Pacer.Data.Distance (DistanceUnit, SomeDistancePD)
+import Pacer.Data.Duration (DurationPD)
+import Pacer.Data.Pace (SomePacePD)
 import Pacer.Data.Pace qualified as Pace
 import Pacer.Data.Rate (RateType)
-import Pacer.Data.Speed (SomeSpeed)
+import Pacer.Data.Speed (SomeSpeedPD)
 import Pacer.Data.Speed qualified as Speed
 import Pacer.Prelude
 
@@ -79,7 +79,7 @@ import Pacer.Prelude
 -- an entirely different meaning. Therefore it makes sense to have the units
 -- optional here, so we might as well make the units optional wherever
 -- sensible.
-type PaceOptUnits = Either SomePace Duration
+type PaceOptUnits = Either SomePacePD DurationPD
 
 paceOptUnitsParserHelp :: String -> Parser PaceOptUnits
 paceOptUnitsParserHelp helpTxt =
@@ -112,11 +112,11 @@ paceOptUnitsParserHelp helpTxt =
 
 data DistancePaceArgs = MkDistancePaceArgs
   { -- | Possible distance.
-    mSomeDistance :: Maybe SomeDistance,
+    mSomeDistance :: Maybe SomeDistancePD,
     -- | Possible pace.
-    mSomePace :: Maybe SomePace,
+    mSomePace :: Maybe SomePacePD,
     -- | Possible speed.
-    mSomeSpeed :: Maybe SomeSpeed
+    mSomeSpeed :: Maybe SomeSpeedPD
   }
   deriving stock (Eq, Show)
 
@@ -137,13 +137,13 @@ dpArgsParser = OA.parserOptionGroup "Quantities:" $ do
 -- exactly 2 and 1, respectively.
 data DistanceDurationPaceSpeedArgs = MkDistanceDurationPaceSpeedArgs
   { -- | Possible duration.
-    mDuration :: Maybe Duration,
+    mDuration :: Maybe DurationPD,
     -- | Possible pace.
     mPaceOptUnits :: Maybe PaceOptUnits,
     -- | Possible distance.
-    mSomeDistance :: Maybe SomeDistance,
+    mSomeDistance :: Maybe SomeDistancePD,
     -- | Possible speed.
-    mSomeSpeed :: Maybe SomeSpeed
+    mSomeSpeed :: Maybe SomeSpeedPD
   }
   deriving stock (Eq, Show)
 
@@ -195,10 +195,10 @@ rateParser =
     helpTxt =
       "Converts output rate values (pace or speed) to the given rate type."
 
-durationParser :: Parser Duration
+durationParser :: Parser DurationPD
 durationParser = durationParserMods (mkHelp "A length of time e.g. '1h2m3s', '4:30'.")
 
-durationParserMods :: Mod OptionFields Duration -> Parser Duration
+durationParserMods :: Mod OptionFields DurationPD -> Parser DurationPD
 durationParserMods mods =
   OA.option
     readParseable
@@ -209,7 +209,7 @@ durationParserMods mods =
         <> mods
     )
 
-someDistanceParser :: Parser SomeDistance
+someDistanceParser :: Parser SomeDistancePD
 someDistanceParser =
   OA.option
     readParseable
@@ -221,7 +221,7 @@ someDistanceParser =
         ]
     )
 
-somePaceParser :: Parser SomePace
+somePaceParser :: Parser SomePacePD
 somePaceParser =
   OA.option
     readSomePace
@@ -234,7 +234,7 @@ somePaceParser =
   where
     helpTxt = "A pace e.g. '4m30s/km', '1h5m /mi', '4:30/km'."
 
-someSpeedParser :: Parser SomeSpeed
+someSpeedParser :: Parser SomeSpeedPD
 someSpeedParser =
   OA.option
     readSomeSpeed
@@ -268,11 +268,11 @@ readPath pathParser = do
 -- NOTE: [Normalizing rate input]
 --
 -- All Pace inputs should be normalized.
-readSomePace :: ReadM SomePace
+readSomePace :: ReadM SomePacePD
 readSomePace = Pace.liftSomePace Pace.normalize <$> readParseable
 
 -- See NOTE: [Normalizing rate input]
-readSomeSpeed :: ReadM SomeSpeed
+readSomeSpeed :: ReadM SomeSpeedPD
 readSomeSpeed = Speed.liftSomeSpeed Speed.normalize <$> readParseable
 
 readParseable :: (P.Parser a) => ReadM a

@@ -73,16 +73,23 @@ import Hedgehog qualified as H
 import Pacer.Class.IOrd (IEq ((~~)), (/~))
 import Pacer.Class.Parser (Parser)
 import Pacer.Class.Parser qualified as Parser
-import Pacer.Data.Distance
+import Pacer.Data.Distance as X
   ( Distance (MkDistance),
+    DistancePD,
     SomeDistance (MkSomeDistance),
+    SomeDistancePD,
   )
 import Pacer.Data.Distance.Units (SDistanceUnit)
-import Pacer.Data.Duration (Duration (MkDuration))
-import Pacer.Data.Pace (Pace, SomePace (MkSomePace))
+import Pacer.Data.Duration as X (Duration (MkDuration), DurationPD)
+import Pacer.Data.Pace as X (Pace, PacePD, SomePace (MkSomePace), SomePacePD)
 import Pacer.Data.Pace qualified as Pace
 import Pacer.Data.Rate (Rate (MkRate, distance, duration))
-import Pacer.Data.Speed (SomeSpeed (MkSomeSpeed), Speed (MkSpeed))
+import Pacer.Data.Speed as X
+  ( SomeSpeed (MkSomeSpeed),
+    SomeSpeedPD,
+    Speed (MkSpeed),
+    SpeedPD,
+  )
 import Pacer.Prelude as X hiding (IO)
 import System.FilePath (FilePath)
 import System.IO as X (IO)
@@ -218,22 +225,22 @@ parseOrDieM_ @a = void . parseOrDieM @a
 hdiff :: (Show a, Show b) => a -> (a -> b -> Bool) -> b -> PropertyT IO Unit
 hdiff = H.diff
 
-mkDistanceD :: forall t. Double -> Distance t
+mkDistanceD :: forall t. Double -> DistancePD t
 mkDistanceD = MkDistance . unsafePositive
 
-mkSomeDistanceD :: SDistanceUnit d -> Double -> SomeDistance
+mkSomeDistanceD :: SDistanceUnit d -> Double -> SomeDistancePD
 mkSomeDistanceD s = MkSomeDistance s . mkDistanceD
 
-mkDurationD :: Double -> Duration
+mkDurationD :: Double -> DurationPD
 mkDurationD = MkDuration . unsafePositive
 
-mkPaceD :: forall d. Double -> Pace d
+mkPaceD :: forall d. Double -> PacePD d
 mkPaceD = Pace.fromDuration . MkDuration . unsafePositive
 
-mkSomePaceD :: forall d. SDistanceUnit d -> Double -> SomePace
+mkSomePaceD :: forall d. SDistanceUnit d -> Double -> SomePacePD
 mkSomePaceD s = MkSomePace s . mkPaceD
 
-mkSpeedD :: forall d. Double -> Double -> Speed d
+mkSpeedD :: forall d. Double -> Double -> SpeedPD d
 mkSpeedD dist dur =
   MkSpeed
     $ MkRate
@@ -241,7 +248,7 @@ mkSpeedD dist dur =
         duration = MkDuration $ unsafePositive dur
       }
 
-mkSomeSpeedD :: forall d. SDistanceUnit d -> Double -> Double -> SomeSpeed
+mkSomeSpeedD :: forall d. SDistanceUnit d -> Double -> Double -> SomeSpeedPD
 mkSomeSpeedD s dist = MkSomeSpeed s . mkSpeedD dist
 
 testGoldenParamsOs :: GoldenParams -> TestTree

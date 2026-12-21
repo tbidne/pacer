@@ -12,9 +12,9 @@ import Pacer.Command.Nsm.Params (NsmParamsFinal)
 import Pacer.Command.VDot.Calc qualified as Calc
 import Pacer.Data.Distance (DistanceUnit)
 import Pacer.Data.Distance qualified as Dist
-import Pacer.Data.Duration (Duration)
+import Pacer.Data.Duration (DurationPD)
 import Pacer.Data.Pace qualified as Pace
-import Pacer.Data.Speed (SomeSpeed)
+import Pacer.Data.Speed (SomeSpeedPD)
 import Pacer.Data.Speed qualified as Speed
 import Pacer.Prelude
 
@@ -31,7 +31,7 @@ handle params = putTextLn $ Output.displayNsm params dunit vdot
     (speed, duration, dunit) = mkNsmParams params
     vdot = Calc.calcVdot speed duration
 
-mkNsmParams :: NsmParamsFinal -> Tuple3 SomeSpeed Duration DistanceUnit
+mkNsmParams :: NsmParamsFinal -> Tuple3 SomeSpeedPD DurationPD DistanceUnit
 mkNsmParams params = case params ^. #quantity of
   DeriveDistance dur rate -> case rate of
     Left pace ->

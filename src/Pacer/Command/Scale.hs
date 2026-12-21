@@ -16,13 +16,13 @@ import Pacer.Command.Scale.Params
       ),
   )
 import Pacer.Command.Utils qualified as Utils
-import Pacer.Data.Distance (SomeDistance)
+import Pacer.Data.Distance (SomeDistancePD)
 import Pacer.Data.Distance.Units qualified as DistU
-import Pacer.Data.Duration (Duration)
+import Pacer.Data.Duration (DurationPD)
 import Pacer.Data.Duration qualified as Dur
-import Pacer.Data.Pace (SomePace)
+import Pacer.Data.Pace (SomePacePD)
 import Pacer.Data.Rate (RateType (RatePace, RateSpeed))
-import Pacer.Data.Speed (SomeSpeed)
+import Pacer.Data.Speed (SomeSpeedPD)
 import Pacer.Data.Speed qualified as Speed
 import Pacer.Exception qualified as PEx
 import Pacer.Prelude
@@ -41,7 +41,7 @@ handle @es params = case params ^. #quantity of
   ScalePace paceOptUnits -> handlePace paceOptUnits
   ScaleSpeed speed -> handleSpeed speed
   where
-    handleDist :: SomeDistance -> Eff es Unit
+    handleDist :: SomeDistancePD -> Eff es Unit
     handleDist dist = do
       when (is (#rate % _Just) params) $ throwM PEx.CommandScaleInvalidRate
 
@@ -54,7 +54,7 @@ handle @es params = case params ^. #quantity of
             let distScaled' = DistU.convertDistance e distScaled
             Utils.putDisplayLn distScaled'
 
-    handleDuration :: Duration -> Eff es Unit
+    handleDuration :: DurationPD -> Eff es Unit
     handleDuration duration = do
       when (is (#rate % _Just) params) $ throwM PEx.CommandScaleInvalidRate
       when (is (#unit % _Just) params) $ throwM PEx.CommandScaleDurationUnit
@@ -63,7 +63,7 @@ handle @es params = case params ^. #quantity of
 
       Utils.putDisplayLn $ duration .* factor
 
-    handlePace :: Either SomePace Duration -> Eff es Unit
+    handlePace :: Either SomePacePD DurationPD -> Eff es Unit
     handlePace paceOptUnits =
       case paceOptUnits of
         Left pace -> do
@@ -96,7 +96,7 @@ handle @es params = case params ^. #quantity of
             Left p -> Utils.putDisplayLn p
             Right ps -> handleDisplayPaces ps
 
-    handleSpeed :: SomeSpeed -> Eff es Unit
+    handleSpeed :: SomeSpeedPD -> Eff es Unit
     handleSpeed speed = do
       let convFunction sp = Utils.convert sp (params ^. #unit)
       case scaleFactor speed of
@@ -176,7 +176,7 @@ requireFactor = \case
 --
 -- This type uses a different builder which always prints out the full
 -- 2-decimal value, hence we have alignment.
-newtype AlignSpeed = MkAlignSpeed SomeSpeed
+newtype AlignSpeed = MkAlignSpeed SomeSpeedPD
 
 instance Display AlignSpeed where
   displayBuilder (MkAlignSpeed speed) = Speed.applySomeSpeed Speed.displayBuilderFull speed

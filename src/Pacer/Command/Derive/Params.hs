@@ -21,11 +21,11 @@ import Pacer.Configuration.Phase
   ( ConfigPhase (ConfigPhaseArgs, ConfigPhaseFinal),
   )
 import Pacer.Configuration.Utils (DistanceDurationPaceSpeedArgs)
-import Pacer.Data.Distance (DistanceUnit, SomeDistance)
-import Pacer.Data.Duration (Duration)
-import Pacer.Data.Pace (SomePace)
+import Pacer.Data.Distance (DistanceUnit, SomeDistancePD)
+import Pacer.Data.Duration (DurationPD)
+import Pacer.Data.Pace (SomePacePD)
 import Pacer.Data.Rate (RateType)
-import Pacer.Data.Speed (SomeSpeed)
+import Pacer.Data.Speed (SomeSpeedPD)
 import Pacer.Exception
   ( CommandDeriveE
       ( CommandDeriveArgs0,
@@ -41,11 +41,11 @@ import Pacer.Prelude
 -- | Quantity to derive.
 data DeriveQuantity
   = -- | Derives distance from duration and pace.
-    DeriveDistance Duration (Either SomePace SomeSpeed)
+    DeriveDistance DurationPD (Either SomePacePD SomeSpeedPD)
   | -- | Derives duration from pace and distance.
-    DeriveDuration (Either3 SomePace Duration SomeSpeed) SomeDistance
+    DeriveDuration (Either3 SomePacePD DurationPD SomeSpeedPD) SomeDistancePD
   | -- | Derives pace from duration and distance.
-    DerivePace Duration SomeDistance
+    DerivePace DurationPD SomeDistancePD
 
 type family DeriveQuantityF p where
   DeriveQuantityF ConfigPhaseArgs = DistanceDurationPaceSpeedArgs

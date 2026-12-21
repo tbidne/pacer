@@ -5,6 +5,8 @@
 module Pacer.Data.Duration
   ( -- * Duration
     Duration (..),
+    DurationD,
+    DurationPD,
 
     -- ** Elimination
     toHrMinSec,
@@ -37,24 +39,28 @@ import Text.Megaparsec qualified as MP
 -------------------------------------------------------------------------------
 
 -- | Represents time as seconds.
-type Duration :: Type
-newtype Duration = MkDuration {unDuration :: PDouble}
+type Duration :: Type -> Type
+newtype Duration a = MkDuration {unDuration :: a}
   deriving stock (Generic, Show)
   deriving anyclass (NFData)
 
 makeFieldLabelsNoPrefix ''Duration
 
+type DurationD = Duration Double
+
+type DurationPD = Duration PDouble
+
 -------------------------------------------------------------------------------
 --                                Base Classes                               --
 -------------------------------------------------------------------------------
 
-instance Eq Duration where
+instance (MetricSpace a) => Eq (Duration a) where
   MkDuration x == MkDuration y = ɛEq 1 x y
 
-instance Ord Duration where
+instance (MetricSpace a, Ord a) => Ord (Duration a) where
   dx@(MkDuration x) <= dy@(MkDuration y) = dx == dy || x < y
 
-instance Display Duration where
+instance (Toℝ a) => Display (Duration a) where
   displayBuilder x =
     mconcat
       [ hTxt,
@@ -83,13 +89,13 @@ instance Display Duration where
 --                                   Algebra                                 --
 -------------------------------------------------------------------------------
 
-instance ASemigroup Duration where
+instance (ASemigroup a) => ASemigroup (Duration a) where
   (.+.) = liftDuration2 (.+.)
 
-instance MSemiSpace Duration PDouble where
+instance (MSemigroup a) => MSemiSpace (Duration a) a where
   MkDuration x .* k = MkDuration (x .*. k)
 
-instance MSpace Duration PDouble where
+instance (MGroup a) => MSpace (Duration a) a where
   MkDuration x .% k = MkDuration (x .%. k)
 
 -------------------------------------------------------------------------------
@@ -104,42 +110,51 @@ instance MSpace Duration PDouble where
 --
 -- See NOTE: [SomeDuration Parsing]
 
-instance Parser Duration where
+instance (AMonoid a, Fromℤ a, Ord a, Show a) => Parser (Duration (Positive a)) where
   parser = do
-    txt <-
-      MP.takeWhile1P
-        (Just "time-string")
-        (\c -> Ch.isDigit c || c `T.elem` chars)
+    parseDuration
+      P.parseTimeStringPos
+      P.parseClockStringPos
 
-    MP.try (p1 txt) <|> p2 txt
-    where
-      p1 = fmap MkDuration . P.parsePosTimeString
-      p2 = fmap MkDuration . P.parseClockString
+instance (AMonoid a, Fromℤ a, Ord a, Show a) => Parser (Duration (NonNegative a)) where
+  parser = do
+    parseDuration
+      P.parseTimeString
+      P.parseClockString
 
-      chars = "hmds:"
+parseDuration :: (Text -> P.MParser a) -> (Text -> P.MParser a) -> P.MParser (Duration a)
+parseDuration pTimeStr pClockStr = do
+  txt <-
+    MP.takeWhile1P
+      (Just "time-string")
+      (\c -> Ch.isDigit c || c `T.elem` chars)
+
+  MkDuration <$> (MP.try (pTimeStr txt) <|> pClockStr txt)
+  where
+    chars = "hmds:"
 
 -------------------------------------------------------------------------------
 --                                    Misc                                   --
 -------------------------------------------------------------------------------
 
 liftDuration ::
-  (PDouble -> PDouble) ->
-  Duration ->
-  Duration
+  (a -> b) ->
+  Duration a ->
+  Duration b
 liftDuration f (MkDuration x) = MkDuration (f x)
 
 liftDuration2 ::
-  (PDouble -> PDouble -> PDouble) ->
-  Duration ->
-  Duration ->
-  Duration
+  (a -> b -> c) ->
+  Duration a ->
+  Duration b ->
+  Duration c
 liftDuration2 f (MkDuration x) (MkDuration y) = MkDuration (f x y)
 
 -- | Gives the default duration when creating speeds.
 speedDuration ::
-  forall (d :: DistanceUnit).
-  (SingI d) =>
-  Duration
+  forall (d :: DistanceUnit) a.
+  (Fromℤ a, SingI d) =>
+  (Duration a)
 speedDuration @d = MkDuration . fromℤ $ case dunit of
   Meter -> 1
   Kilometer -> 3_600
@@ -147,9 +162,11 @@ speedDuration @d = MkDuration . fromℤ $ case dunit of
   where
     dunit = fromSing (sing @d)
 
-toHrMinSec :: Duration -> Tuple3 Word32 Word32 Word32
-toHrMinSec (MkDuration (MkPositive d)) = normalizeTime (h_init, m_init, s_init)
+toHrMinSec :: (Toℝ a) => Duration a -> Tuple3 Word32 Word32 Word32
+toHrMinSec (MkDuration x) = normalizeTime (h_init, m_init, s_init)
   where
+    d = toℝ x
+
     -- total_seconds: duration in seconds, via a -> Rational -> Double
     total_seconds :: Double
     total_seconds = d
@@ -184,7 +201,7 @@ toHrMinSec (MkDuration (MkPositive d)) = normalizeTime (h_init, m_init, s_init)
     k_hr :: Double
     k_hr = 3_600
 
-toTimeString :: Duration -> Text
+toTimeString :: (Toℝ a) => Duration a -> Text
 toTimeString d =
   mconcat
     [ showu h "h",
@@ -221,7 +238,8 @@ normalizeTime (h, m, s) = (h_final, m_final, s_final)
 -- - 2h
 -- - 1h2m
 displayBuilderShort ::
-  Duration ->
+  (Toℝ a) =>
+  Duration a ->
   TextBuilderLinear
 displayBuilderShort dur = case toHrMinSec dur of
   (1, 0, 0) -> "h"

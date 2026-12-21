@@ -11,8 +11,8 @@ import Pacer.Command.VDot.Output qualified as VDot.Output
 import Pacer.Data.Distance (DistanceUnit (Meter))
 import Pacer.Data.Distance qualified as DistU
 import Pacer.Data.Distance.Units qualified as Dist
-import Pacer.Data.Pace (SomePace)
-import Pacer.Data.Speed (Speed)
+import Pacer.Data.Pace (SomePacePD)
+import Pacer.Data.Speed (SpeedPD)
 import Pacer.Data.Speed qualified as Speed
 import Pacer.Prelude
 
@@ -40,7 +40,7 @@ displayCs params dunit cs@(MkCriticalSpeed cs') =
     mode = params ^. #mode
     percentile = params ^. #percentile
 
-    toPace :: Speed Meter -> SomePace
+    toPace :: SpeedPD Meter -> SomePacePD
     toPace speed =
       case toSing dunit of
         SomeSing @_ @e s ->

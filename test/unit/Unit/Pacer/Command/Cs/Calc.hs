@@ -12,7 +12,6 @@ import Pacer.Command.Cs.Params
   ( CsMode (CsModeMedian, CsModeSafe),
     CsPercentile (CsPercentile80, CsPercentile90, CsPercentile95),
   )
-import Pacer.Data.Duration (Duration (MkDuration))
 import Unit.Prelude
 
 tests :: TestTree
@@ -91,7 +90,7 @@ testCsPercentile = testProp desc "testCsPercentile" $ do
   where
     desc = "Verifies --percentile properties"
 
-genTime :: Gen Duration
+genTime :: Gen DurationPD
 genTime = MkDuration . unsafePositive . fromIntegral <$> genSeconds
   where
     genSeconds = G.integral @_ @Int (R.exponentialFrom low low high)

@@ -46,11 +46,11 @@ import Pacer.Command.Chart.Data.Time.Timestamp qualified as TS
 import Pacer.Command.Chart.Params
   ( ActivitiesType (ActivitiesDefault, ActivitiesGarmin),
   )
-import Pacer.Data.Distance (Distance (MkDistance))
+import Pacer.Data.Distance (Distance (MkDistance), DistancePD)
 import Pacer.Data.Distance qualified as Distance
 import Pacer.Data.Distance.Units (DistanceUnit (Kilometer, Meter, Mile))
 import Pacer.Data.Distance.Units qualified as DistanceU
-import Pacer.Data.Duration (Duration)
+import Pacer.Data.Duration (DurationPD)
 import Pacer.Exception (GarminE (GarminDecode, GarminMeters, GarminOther))
 import Pacer.Prelude
 import Pacer.Utils qualified as Utils
@@ -62,8 +62,8 @@ import Text.Megaparsec.Char qualified as MPC
 data GarminAct d = MkGarminAct
   { atype :: ActivityType,
     datetime :: Timestamp,
-    distance :: Distance d,
-    duration :: Duration,
+    distance :: DistancePD d,
+    duration :: DurationPD,
     title :: Text
   }
   deriving stock (Eq, Show)
@@ -127,10 +127,10 @@ parseGarminRow globalFilters r = do
     parseDatetime :: String -> Parser LocalTime
     parseDatetime = Format.parseTimeM False Format.defaultTimeLocale timeFmt
 
-    parseDuration :: Text -> Parser Duration
+    parseDuration :: Text -> Parser DurationPD
     parseDuration = failErr . P.parseAllWith movingTimeParser
 
-    movingTimeParser :: P.MParser Duration
+    movingTimeParser :: P.MParser DurationPD
     movingTimeParser = do
       h <- MP.takeP (Just "digits") 2
       MPC.char ':'
@@ -305,7 +305,7 @@ parseDistance ::
   (SingI d) =>
   ActivityType ->
   NamedRecord ->
-  Parser (Distance d)
+  Parser (DistancePD d)
 parseDistance @d actTy r = do
   distance <- parseX @PDouble =<< r .: "Distance"
   pure $ case actTy of

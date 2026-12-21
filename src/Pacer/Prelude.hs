@@ -414,6 +414,7 @@ import Numeric.Algebra as X
     MSpace ((.%)),
     MetricSpace (diffR),
     Module,
+    PseudoSemifield,
     Ring,
     Semifield,
     Semimodule,
@@ -451,6 +452,12 @@ import Numeric.Convert.Real as X
     ℝ,
   )
 import Numeric.Data.Fraction as X (Fraction)
+import Numeric.Data.NonNegative as X
+  ( NonNegative (MkNonNegative),
+    mkNonNegative,
+    unsafeNonNegative,
+    (*!),
+  )
 import Numeric.Data.Positive as X (mkPositive, mkPositiveTH, unsafePositive, (+!))
 import Numeric.Data.Positive.Internal as X
   ( Positive

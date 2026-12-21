@@ -18,8 +18,10 @@ module Pacer.Class.Parser
     readDigits,
 
     -- ** TimeString
-    parsePosTimeString,
+    parseTimeString,
+    parseTimeStringPos,
     parseClockString,
+    parseClockStringPos,
 
     -- * Lexing,
     lexeme,
@@ -213,12 +215,12 @@ isComma :: Char -> Bool
 isComma = (==) ','
 
 -- | Read text like "1d2h3m4s", parse w/ relative time into positive seconds.
-parsePosTimeString ::
+parseTimeStringPos ::
   forall m a.
   (AMonoid a, Fromℤ a, MonadFail m, Ord a, Show a) =>
   Text ->
   m (Positive a)
-parsePosTimeString t = do
+parseTimeStringPos t = do
   case Rel.fromString (unpackText t) of
     Left err -> fail $ "Could not read time: " ++ err
     Right rt -> do
@@ -228,14 +230,57 @@ parsePosTimeString t = do
       -- See NOTE: [Positive fromℤ]
       fromℤFail secondsℤ
 
-parseClockString ::
+parseTimeString ::
+  forall m a.
+  (Fromℤ a, MonadFail m) =>
+  Text ->
+  m a
+parseTimeString t = do
+  case Rel.fromString (unpackText t) of
+    Left err -> fail $ "Could not read time: " ++ err
+    Right rt -> do
+      let secondsℕ = Rel.toSeconds rt
+          secondsℤ = toℤ secondsℕ
+
+      pure $ fromℤ secondsℤ
+
+parseClockStringPos ::
   forall m a.
   (AMonoid a, Fromℤ a, MonadFail m, Ord a, Show a) =>
   Text ->
   m (Positive a)
-parseClockString txt = case p of
+parseClockStringPos txt = case p of
   -- See NOTE: [Positive fromℤ]
   Ok secondsℤ -> fromℤFail secondsℤ
+  Err err -> fail $ "Unrecognized time: " ++ err
+  where
+    p :: ResultDefault Integer
+    p = do
+      cs <- for (T.split (== ':') txt) $ \c ->
+        let cStr = unpackText c
+            msg = "Could not read time: " ++ cStr
+         in Result.fromMaybe msg
+              . TR.readMaybe @Integer
+              $ cStr
+
+      case cs of
+        [h, m, s] -> pure $ h * 3_600 + m * 60 + s
+        [m, s] -> pure $ m * 60 + s
+        [s] -> pure s
+        other ->
+          Err
+            $ "Failed parsing time '"
+            ++ unpackText txt
+            ++ "':"
+            ++ show other
+
+parseClockString ::
+  forall m a.
+  (Fromℤ a, MonadFail m) =>
+  Text ->
+  m a
+parseClockString txt = case p of
+  Ok secondsℤ -> pure $ fromℤ secondsℤ
   Err err -> fail $ "Unrecognized time: " ++ err
   where
     p :: ResultDefault Integer

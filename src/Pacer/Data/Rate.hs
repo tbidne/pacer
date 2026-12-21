@@ -7,9 +7,12 @@ module Pacer.Data.Rate
     Rate (..),
     RateType (..),
     SRateType (..),
+    RateD,
+    RatePD,
 
     -- ** Functions
     applyNumerator,
+    liftRate,
     retag,
     retag_,
   )
@@ -82,22 +85,26 @@ instance SingKind RateType where
 -------------------------------------------------------------------------------
 
 -- | Relates distance and time.
-type Rate :: RateType -> DistanceUnit -> Type
-data Rate r d = MkRate
-  { distance :: Distance d,
-    duration :: Duration
+type Rate :: RateType -> DistanceUnit -> Type -> Type
+data Rate r d a = MkRate
+  { distance :: Distance d a,
+    duration :: Duration a
   }
   deriving stock (Eq, Generic)
   deriving anyclass (NFData)
 
 makeFieldLabelsNoPrefix ''Rate
 
+type RateD r d = Rate r d Double
+
+type RatePD r d = Rate r d PDouble
+
 -------------------------------------------------------------------------------
 --                                Base Classes                               --
 -------------------------------------------------------------------------------
 
-instance (SingI d, SingI r) => Show (Rate r d) where
-  showsPrec :: forall r2 e. (SingI r2, SingI e) => Int -> Rate r2 e -> String -> String
+instance (Show a, SingI d, SingI r) => Show (Rate r d a) where
+  showsPrec :: forall r2 e. (SingI r2, SingI e) => Int -> Rate r2 e a -> String -> String
   showsPrec @r2 i (MkRate d t) =
     showParen
       (i >= 11)
@@ -117,11 +124,11 @@ instance (SingI d, SingI r) => Show (Rate r d) where
 -------------------------------------------------------------------------------
 
 applyNumerator ::
-  forall r d.
+  forall r d a.
   (SingI r) =>
-  (PDouble -> PDouble) ->
-  Rate r d ->
-  Rate r d
+  (a -> a) ->
+  Rate r d a ->
+  Rate r d a
 applyNumerator @r f rate =
   MkRate
     { distance,
@@ -135,10 +142,17 @@ applyNumerator @r f rate =
     rateDist = rate ^. #distance
     rateDur = rate ^. #duration
 
-retag :: forall r1 d. forall r2 -> Rate r1 d -> Rate r2 d
+liftRate :: (a -> b) -> Rate r d a -> Rate r d b
+liftRate k rate =
+  MkRate
+    { distance = Dist.liftDist k (rate ^. #distance),
+      duration = Dur.liftDuration k (rate ^. #duration)
+    }
+
+retag :: forall r1 d a. forall r2 -> Rate r1 d a -> Rate r2 d a
 retag _ = retag_
 
-retag_ :: forall r1 r2 d. Rate r1 d -> Rate r2 d
+retag_ :: forall r1 r2 d a. Rate r1 d a -> Rate r2 d a
 retag_ rate = MkRate {distance, duration}
   where
     distance = rate ^. #distance

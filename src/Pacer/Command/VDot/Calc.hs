@@ -13,13 +13,13 @@ where
 import GHC.Float (Floating (sqrt), exp)
 import GHC.Real ((^))
 import Pacer.Command.Derive qualified as Derive
-import Pacer.Data.Distance (SomeDistance)
+import Pacer.Data.Distance (SomeDistancePD)
 import Pacer.Data.Distance qualified as Dist
 import Pacer.Data.Distance.Units (DistanceUnit (Meter))
 import Pacer.Data.Distance.Units qualified as DistU
-import Pacer.Data.Duration (Duration (MkDuration))
-import Pacer.Data.Pace (Pace)
-import Pacer.Data.Speed (SomeSpeed, Speed)
+import Pacer.Data.Duration (Duration (MkDuration), DurationPD)
+import Pacer.Data.Pace (PacePD)
+import Pacer.Data.Speed (SomeSpeedPD, SpeedPD)
 import Pacer.Data.Speed qualified as Speed
 import Pacer.Prelude
 
@@ -41,7 +41,7 @@ newtype Vo2 = MkVo2 Double
 newtype Share = MkShare Double
 
 -- | Calculates V.O2 from a speed and time.
-calcVdot :: SomeSpeed -> Duration -> VDot
+calcVdot :: SomeSpeedPD -> DurationPD -> VDot
 calcVdot speed duration = MkVDot $ vo2 / share
   where
     -- vdot := vo2 / share
@@ -50,14 +50,14 @@ calcVdot speed duration = MkVDot $ vo2 / share
 
 -- | Given a vdot v and some distance d, returns a time t that corresponds
 -- to the same vdot for d.
-calcVDotDist :: VDot -> SomeDistance -> Duration
+calcVDotDist :: VDot -> SomeDistancePD -> DurationPD
 calcVDotDist vdot dist =
   -- Starting our bisect at very wide (unrealistic) ranges i.e. 30 seconds
   -- and 1 day. Runs for at most 50 steps, though in practice it converges
   -- much more quickly.
   bisect 30 86_400 50
   where
-    bisect :: Double -> Double -> Int -> Duration
+    bisect :: Double -> Double -> Int -> DurationPD
     bisect !low !high !fuel =
       let speed = Derive.deriveSomeSpeed dist med
           medD = (low + high) / 2
@@ -84,7 +84,7 @@ calcVDotDist vdot dist =
 -- to that percent.
 --
 -- E.g. calcVDotPace vdot 1.0 is generally around 3k - 5k pace.
-calcVDotPace :: VDot -> Double -> Pace Meter
+calcVDotPace :: VDot -> Double -> PacePD Meter
 calcVDotPace (MkVDot vdot) vdotTarget = Speed.toPace metersPerMin
   where
     metersPerMin =
@@ -116,10 +116,10 @@ calcVDotPace (MkVDot vdot) vdotTarget = Speed.toPace metersPerMin
 
 -- vo2 := -4.6 + 0.182258 * v + 0.000104 * v^2
 -- v is in meters/minute
-calcVo2 :: SomeSpeed -> Vo2
+calcVo2 :: SomeSpeedPD -> Vo2
 calcVo2 speed = MkVo2 $ vdot_C + vdot_B * v + vdot_A * (v ^ (2 :: Int))
   where
-    speedFinal :: Speed Meter
+    speedFinal :: SpeedPD Meter
     speedFinal =
       (.* fromℤ 60)
         . Speed.normalize
@@ -133,7 +133,7 @@ calcVo2 speed = MkVo2 $ vdot_C + vdot_B * v + vdot_A * (v ^ (2 :: Int))
 
 -- | share := 0.8 + 0.1894393 * e^(-0.012778 * t) + 0.2989558 * e^(-0.1932605 * t)
 -- t is time in minutes
-calcShare :: Duration -> Share
+calcShare :: DurationPD -> Share
 calcShare duration = MkShare $ 0.8 + 0.1894393 * exp (-0.012778 * t) + 0.2989558 * exp (-0.1932605 * t)
   where
     t =

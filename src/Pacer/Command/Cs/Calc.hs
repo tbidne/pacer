@@ -21,27 +21,27 @@ import Pacer.Command.Cs.Params
 import Pacer.Data.Distance (Distance (MkDistance))
 import Pacer.Data.Distance.Units (DistanceUnit (Kilometer, Meter))
 import Pacer.Data.Distance.Units qualified as DistU
-import Pacer.Data.Duration (Duration)
+import Pacer.Data.Duration (DurationPD)
 import Pacer.Data.Pace qualified as Pace
-import Pacer.Data.Speed (Speed)
+import Pacer.Data.Speed (SpeedPD)
 import Pacer.Data.Speed qualified as Speed
 import Pacer.Prelude
 
 -- | Calculates critical speed from a 5km time.
-calcCs :: Duration -> CriticalSpeed
+calcCs :: DurationPD -> CriticalSpeed
 calcCs =
   MkCriticalSpeed
     . Speed.liftDistance (Pos.unsafeLiftPositive (.+. beta_0_ms))
     . (.* beta_1)
     . DistU.convertToMeters
     . Speed.fromPace
-    . (\t -> Pace.mkPace @Kilometer t (MkDistance $$(mkPositiveTH 5)))
+    . (\t -> Pace.mkPace @Kilometer t (MkDistance $$(mkPositiveTH @Double 5)))
   where
     beta_0_ms = -0.089005809699
     beta_1 = $$(mkPositiveTH 0.97724125411) :: PDouble
 
 -- | Calculates CS- -- aka threshold or LT2 -- from critical speed.
-calcCsMinus :: CsMode -> CriticalSpeed -> Speed Meter
+calcCsMinus :: CsMode -> CriticalSpeed -> SpeedPD Meter
 calcCsMinus = \case
   -- cs- = cs * 0.97
   CsModeMedian -> (.* $$(mkPositiveTH @Double 0.97)) . unCriticalSpeed
@@ -54,7 +54,7 @@ calcCsMinus = \case
       . unCriticalSpeed
 
 -- | Calculates CS+ -- aka vo2max -- from critical speed.
-calcCsPlus :: CsMode -> CriticalSpeed -> Speed Meter
+calcCsPlus :: CsMode -> CriticalSpeed -> SpeedPD Meter
 calcCsPlus = \case
   -- cs+ = cs * 1.03
   CsModeMedian -> (.* $$(mkPositiveTH @Double 1.03)) . unCriticalSpeed
@@ -94,7 +94,7 @@ calcCsPlus = \case
       . unCriticalSpeed
 
 -- | Calculates LT1 from critical speed.
-calcLt1 :: CriticalSpeed -> Speed Meter
+calcLt1 :: CriticalSpeed -> SpeedPD Meter
 calcLt1 =
   Speed.liftDistance (Pos.unsafeLiftPositive (.+. normal_a_ms))
     . (.* normal_b)
@@ -107,7 +107,7 @@ calcLt1 =
     normal_b = $$(mkPositiveTH 0.90135927585)
 
 -- | Calculates "easy" pace from critical speed and LT1.
-calcEasy :: CsPercentile -> CriticalSpeed -> Speed Meter -> Speed Meter
+calcEasy :: CsPercentile -> CriticalSpeed -> SpeedPD Meter -> SpeedPD Meter
 calcEasy percentile (MkCriticalSpeed s) lt1 =
   Speed.fromDistance
     . MkDistance
@@ -140,7 +140,7 @@ calcEasy percentile (MkCriticalSpeed s) lt1 =
     normal_se_q2 :: Double
     normal_se_q2 = 0.0054618238225
 
-newtype CriticalSpeed = MkCriticalSpeed (Speed Meter)
+newtype CriticalSpeed = MkCriticalSpeed (SpeedPD Meter)
 
-unCriticalSpeed :: CriticalSpeed -> Speed Meter
+unCriticalSpeed :: CriticalSpeed -> SpeedPD Meter
 unCriticalSpeed (MkCriticalSpeed s) = s

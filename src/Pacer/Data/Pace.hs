@@ -5,6 +5,8 @@
 module Pacer.Data.Pace
   ( -- * Pace
     Pace (..),
+    PaceD,
+    PacePD,
 
     -- ** Creation
     mkPace,
@@ -18,6 +20,8 @@ module Pacer.Data.Pace
 
     -- * SomePace
     SomePace (..),
+    SomePaceD,
+    SomePacePD,
     applySomePace,
     applySomePace2,
     liftSomePace,
@@ -60,37 +64,41 @@ import Text.Megaparsec.Char qualified as MPC
 -------------------------------------------------------------------------------
 
 -- | Represents a duration per distance e.g. 4:30 per kilometer.
-type Pace :: DistanceUnit -> Type
-newtype Pace d = MkPace {unPace :: Rate RatePace d}
+type Pace :: DistanceUnit -> Type -> Type
+newtype Pace d a = MkPace {unPace :: Rate RatePace d a}
   deriving stock (Show)
 
 makeFieldLabelsNoPrefix ''Pace
+
+type PaceD d = Pace d Double
+
+type PacePD d = Pace d PDouble
 
 -------------------------------------------------------------------------------
 --                                Base Classes                               --
 -------------------------------------------------------------------------------
 
-instance NFData (Pace d) where
+instance (NFData a) => NFData (Pace d a) where
   rnf (MkPace r) = r `deepseq` ()
 
 -- NOTE: Eq normalizes. This is not technically necessary, as we do not seem
 -- to rely on equality anywhere (or at least there are no tests, that do).
 -- That said, it is safer and almost certainly the right thing to do.
 
-instance (SingI d) => Eq (Pace d) where
+instance (Fromℤ a, MetricSpace a, MGroup a, SingI d) => Eq (Pace d a) where
   x == y = x' ^. #duration == y' ^. #duration
     where
       x' = normalize x ^. #unPace
       y' = normalize y ^. #unPace
 
-instance (SingI d) => Ord (Pace d) where
+instance (Fromℤ a, MetricSpace a, MGroup a, Ord a, SingI d) => Ord (Pace d a) where
   x <= y = x' ^. #duration <= y' ^. #duration
     where
       x' = normalize x ^. #unPace
       y' = normalize y ^. #unPace
 
-instance (SingI d) => Display (Pace d) where
-  displayBuilder :: forall e. (SingI e) => Pace e -> TextBuilderLinear
+instance (Fromℤ a, MetricSpace a, MGroup a, SingI d, Toℝ a) => Display (Pace d a) where
+  displayBuilder :: forall e. (SingI e) => Pace e a -> TextBuilderLinear
   displayBuilder (MkPace r) =
     mconcat
       [ displayBuilder dur,
@@ -113,19 +121,19 @@ instance (SingI d) => Display (Pace d) where
 --                                   Algebra                                 --
 -------------------------------------------------------------------------------
 
-instance MSemiSpace (Pace d) PDouble where
+instance (MSemigroup a) => MSemiSpace (Pace d a) a where
   MkPace r .* k = MkPace $ Rate.applyNumerator (.*. k) r
 
-instance MSpace (Pace d) PDouble where
+instance (MGroup a) => MSpace (Pace d a) a where
   MkPace r .% k = MkPace $ Rate.applyNumerator (.%. k) r
 
 -------------------------------------------------------------------------------
 --                                    Units                                  --
 -------------------------------------------------------------------------------
 
-instance (SingI d) => ConvertDistance (Pace d) where
-  type ConvertedDistance (Pace d) e = Pace e
-  type ToConstraints (Pace d) _ = CUnit
+instance (Fromℤ a, MGroup a, SingI d) => ConvertDistance (Pace d a) where
+  type ConvertedDistance (Pace d a) e = Pace e a
+  type ToConstraints (Pace d a) _ = CUnit
 
   -- Say we have p1 := 10min/2mi, and we want meters. Then our base conversion
   -- factor is
@@ -146,7 +154,7 @@ instance (SingI d) => ConvertDistance (Pace d) where
   --
   -- Note that since the user only chooses the output /unit/, not the quantity,
   -- our only sensible choice is to normalize the output.
-  convertDistance_ :: forall d1 d2. (SingI d1, SingI d2) => Pace d1 -> Pace d2
+  convertDistance_ :: forall d1 d2. (SingI d1, SingI d2) => Pace d1 a -> Pace d2 a
   convertDistance_ @d1 @d2 (MkPace r) =
     MkPace
       $ MkRate
@@ -166,16 +174,16 @@ instance (SingI d) => ConvertDistance (Pace d) where
       fromBase = singFactor @_ @d1
       toBase = singFactor @_ @d2
 
-instance (SingI d) => HasDistance (Pace d) where
-  type DistanceVal (Pace d) = Distance d
-  type HideDistance (Pace d) = SomePace
+instance (MMonoid a, SingI d) => HasDistance (Pace d a) where
+  type DistanceVal (Pace d a) = Distance d a
+  type HideDistance (Pace d a) = SomePace a
 
-  distanceUnitOf :: (SingI e) => Pace e -> DistanceUnit
+  distanceUnitOf :: (SingI e) => Pace e a -> DistanceUnit
   distanceUnitOf @e _ = fromSingI @_ @e
 
   distanceOf _ = MkDistance one
 
-  hideDistance :: forall e. (SingI e) => Pace e -> SomePace
+  hideDistance :: forall e. (SingI e) => Pace e a -> SomePace a
   hideDistance @e = MkSomePace (sing @e)
 
 -------------------------------------------------------------------------------
@@ -191,7 +199,7 @@ instance (SingI d) => HasDistance (Pace d) where
 --
 -- See NOTE: [SomePace Parsing]
 
-instance Parser (Pace d) where
+instance (Fromℤ a, Parser (Duration a)) => Parser (Pace d a) where
   parser = do
     duration <- parser
     pure
@@ -205,7 +213,7 @@ instance Parser (Pace d) where
 --                                    Misc                                   --
 -------------------------------------------------------------------------------
 
-normalize :: forall d. (SingI d) => Pace d -> Pace d
+normalize :: forall d a. (Fromℤ a, MGroup a, SingI d) => Pace d a -> Pace d a
 normalize @d (MkPace r) =
   MkPace
     $ Rate.MkRate
@@ -221,7 +229,7 @@ normalize @d (MkPace r) =
     k = dNorm .%. d ^. #unDistance
 
 -- | Creates a pace from a duration and distance.
-mkPace :: Duration -> Distance d -> Pace d
+mkPace :: forall d a. Duration a -> Distance d a -> Pace d a
 mkPace duration distance =
   MkPace
     $ Rate.MkRate
@@ -230,11 +238,11 @@ mkPace duration distance =
       }
 
 -- | Creates a pace from a duration.
-fromDuration :: forall d. Duration -> Pace d
+fromDuration :: forall d a. (Fromℤ a) => Duration a -> Pace d a
 fromDuration dur = mkPace dur (MkDistance $ fromℤ 1)
 
 -- | Eliminates a pace to the underlying duration.
-unPace :: Pace d -> Tuple2 Duration (Distance d)
+unPace :: Pace d a -> Tuple2 (Duration a) (Distance d a)
 unPace (MkPace r) = (r ^. #duration, r ^. #distance)
 
 -------------------------------------------------------------------------------
@@ -242,24 +250,28 @@ unPace (MkPace r) = (r ^. #duration, r ^. #distance)
 -------------------------------------------------------------------------------
 
 -- | Pace, existentially quantifying the distance unit.
-type SomePace :: Type
-data SomePace where
-  MkSomePace :: Sing d -> Pace d -> SomePace
+type SomePace :: Type -> Type
+data SomePace a where
+  MkSomePace :: Sing d -> Pace d a -> SomePace a
+
+type SomePaceD = SomePace Double
+
+type SomePacePD = SomePace PDouble
 
 -------------------------------------------------------------------------------
 --                                Base Classes                               --
 -------------------------------------------------------------------------------
 
-instance NFData SomePace where
+instance (NFData a) => NFData (SomePace a) where
   rnf (MkSomePace s p) = s `deepseq` p `deepseq` ()
 
-instance Eq SomePace where
+instance (Fromℤ a, MetricSpace a, MGroup a) => Eq (SomePace a) where
   (==) = applySomePace2 (==)
 
-instance Ord SomePace where
+instance (Fromℤ a, MetricSpace a, MGroup a, Ord a) => Ord (SomePace a) where
   (<=) = applySomePace2 (<=)
 
-instance Show SomePace where
+instance (Show a) => Show (SomePace a) where
   showsPrec i (MkSomePace s x) =
     showParen
       (i >= 11)
@@ -269,33 +281,33 @@ instance Show SomePace where
           . withSingI s showsPrec 11 x
       )
 
-instance Display SomePace where
+instance (Fromℤ a, MetricSpace a, MGroup a, Toℝ a) => Display (SomePace a) where
   displayBuilder (MkSomePace s x) = withSingI s displayBuilder x
 
 -------------------------------------------------------------------------------
 --                                   Algebra                                 --
 -------------------------------------------------------------------------------
 
-instance MSemiSpace SomePace PDouble where
+instance (MSemigroup a) => MSemiSpace (SomePace a) a where
   MkSomePace s x .* k = MkSomePace s (x .* k)
 
-instance MSpace SomePace PDouble where
+instance (MGroup a) => MSpace (SomePace a) a where
   MkSomePace s x .% k = MkSomePace s (x .% k)
 
 -------------------------------------------------------------------------------
 --                                    Units                                  --
 -------------------------------------------------------------------------------
 
-instance ConvertDistance SomePace where
-  type ConvertedDistance SomePace e = Pace e
-  type ToConstraints SomePace _ = CUnit
+instance (Fromℤ a, MGroup a) => ConvertDistance (SomePace a) where
+  type ConvertedDistance (SomePace a) e = Pace e a
+  type ToConstraints (SomePace a) _ = CUnit
 
-  convertDistance_ :: (SingI e) => SomePace -> Pace e
+  convertDistance_ :: (SingI e) => SomePace a -> Pace e a
   convertDistance_ (MkSomePace s p) = withSingI s $ convertDistance_ p
 
-instance HasDistance SomePace where
-  type DistanceVal SomePace = SomeDistance
-  type HideDistance SomePace = SomePace
+instance (MMonoid a) => HasDistance (SomePace a) where
+  type DistanceVal (SomePace a) = SomeDistance a
+  type HideDistance (SomePace a) = SomePace a
 
   distanceUnitOf (MkSomePace s _) = fromSing s
 
@@ -313,10 +325,10 @@ instance HasDistance SomePace where
 --
 -- See NOTE: [Pace Parsing]
 
-instance Parser SomePace where
-  parser :: P.MParser SomePace
+instance (Fromℚ a, Parser a, Parser (Duration a)) => Parser (SomePace a) where
+  parser :: P.MParser (SomePace a)
   parser = do
-    dur <- parser @Duration
+    dur <- parser
     MPC.space
     MPC.char '/'
     MPC.space
@@ -325,7 +337,7 @@ instance Parser SomePace where
     parseDistance dur <|> parseDistanceUnit dur
     where
       parseDistance dur = do
-        sd@(MkSomeDistance _ (MkDistance d)) <- parser @SomeDistance
+        sd@(MkSomeDistance _ (MkDistance d)) <- parser
         let dunit = distanceUnitOf sd
 
         pure $ mkSomePace dur dunit d
@@ -347,21 +359,22 @@ instance Parser SomePace where
 -------------------------------------------------------------------------------
 
 applySomePace ::
-  (forall d. (SingI d) => Pace d -> r) ->
-  SomePace ->
+  (forall d. (SingI d) => Pace d a -> r) ->
+  SomePace a ->
   r
 applySomePace f (MkSomePace u p) = withSingI u f p
 
 applySomePace2 ::
-  (forall d. (SingI d) => Pace d -> Pace d -> r) ->
-  SomePace ->
-  SomePace ->
+  (Fromℤ a, MGroup a) =>
+  (forall d. (SingI d) => Pace d a -> Pace d a -> r) ->
+  SomePace a ->
+  SomePace a ->
   r
 applySomePace2 f p1 p2 =
   DistU.convertToKilometers p1 `f` DistU.convertToKilometers p2
 
 liftSomePace ::
-  (forall d. (SingI d) => Pace d -> Pace d) ->
-  SomePace ->
-  SomePace
+  (forall d. (SingI d) => Pace d a -> Pace d a) ->
+  SomePace a ->
+  SomePace a
 liftSomePace f (MkSomePace u p) = withSingI u $ MkSomePace u $ f p

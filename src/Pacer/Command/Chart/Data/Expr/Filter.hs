@@ -1,3 +1,5 @@
+{-# LANGUAGE UndecidableInstances #-}
+
 -- | Provides filter.
 module Pacer.Command.Chart.Data.Expr.Filter
   ( -- * Types
@@ -16,9 +18,9 @@ import Pacer.Command.Chart.Data.Expr.Filter.Elem qualified as Elem
 import Pacer.Command.Chart.Data.Expr.Filter.Set qualified as Set
 import Pacer.Command.Chart.Data.Expr.Ord (FilterOpOrd)
 import Pacer.Command.Chart.Data.Time.Moment (Moment)
-import Pacer.Data.Distance (SomeDistance)
-import Pacer.Data.Duration (Duration)
-import Pacer.Data.Pace (SomePace)
+import Pacer.Data.Distance (SomeDistancePD)
+import Pacer.Data.Duration (DurationPD)
+import Pacer.Data.Pace (SomePacePD)
 import Pacer.Prelude
 import Text.Megaparsec ((<?>))
 import Text.Megaparsec.Char qualified as MPC
@@ -27,18 +29,22 @@ import Text.Megaparsec.Char qualified as MPC
 --                                 FilterType                                --
 -------------------------------------------------------------------------------
 
+-- Note that these types should follow our chart's data type i.e. if
+-- Activity's distance is fixed to PDouble (it is), then the filter
+-- should also be fixed to PDouble.
+
 -- | Ways in which we can filter activities.
 data FilterType
   = -- | Filter based on distance.
-    FilterDistance FilterOpOrd SomeDistance
+    FilterDistance FilterOpOrd SomeDistancePD
   | -- | Filter based on duration.
-    FilterDuration FilterOpOrd Duration
+    FilterDuration FilterOpOrd DurationPD
   | -- | Filter based on label set.
     FilterLabel (Set.FilterSet "label" Label)
   | -- | Filter based on date.
     FilterDate FilterOpOrd Moment
   | -- | Filter based on pace.
-    FilterPace FilterOpOrd SomePace
+    FilterPace FilterOpOrd SomePacePD
   | -- | Filter based on type.
     FilterType (Elem.FilterElem "type" ActivityType)
   deriving stock (Eq, Generic, Show)

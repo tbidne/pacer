@@ -17,6 +17,7 @@ import Pacer.Data.Distance
   ( Distance (MkDistance),
     DistanceUnit,
     SomeDistance (MkSomeDistance),
+    SomeDistancePD,
   )
 import Pacer.Data.Distance qualified as Dist
 import Pacer.Data.Distance.Units (SDistanceUnit (SKilometer))
@@ -105,7 +106,7 @@ mkIntervals colorFn dunit vdot = Utils.formatTable2 colorFn rows
 paceHighFactor :: PDouble
 paceHighFactor = $$(mkPositiveTH 1.03)
 
-intervalDists :: List (Tuple2 Text SomeDistance)
+intervalDists :: List (Tuple2 Text SomeDistancePD)
 intervalDists =
   [ ("Long", MkSomeDistance SKilometer (MkDistance $$(mkPositiveTH 30))),
     ("Medium", MkSomeDistance SKilometer Dist.halfMarathon),

@@ -19,10 +19,10 @@ import Pacer.Configuration.Phase
   ( ConfigPhase (ConfigPhaseArgs, ConfigPhaseFinal),
   )
 import Pacer.Configuration.Utils (DistancePaceArgs)
-import Pacer.Data.Distance (DistanceUnit, SomeDistance)
-import Pacer.Data.Pace (SomePace)
+import Pacer.Data.Distance (DistanceUnit, SomeDistancePD)
+import Pacer.Data.Pace (SomePacePD)
 import Pacer.Data.Rate (RateType)
-import Pacer.Data.Speed (SomeSpeed)
+import Pacer.Data.Speed (SomeSpeedPD)
 import Pacer.Exception
   ( CommandConvertE
       ( CommandConvertArgs0,
@@ -34,7 +34,7 @@ import Pacer.Prelude
 
 type family ConvertParamsF p where
   ConvertParamsF ConfigPhaseArgs = DistancePaceArgs
-  ConvertParamsF ConfigPhaseFinal = Either3 SomeDistance SomePace SomeSpeed
+  ConvertParamsF ConfigPhaseFinal = Either3 SomeDistancePD SomePacePD SomeSpeedPD
 
 -- | Convert params.
 type ConvertParams :: ConfigPhase -> Type

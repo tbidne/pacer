@@ -27,6 +27,7 @@ import Pacer.Data.Distance
     Distance (MkDistance),
     DistanceUnit (Kilometer, Meter, Mile),
     SomeDistance (MkSomeDistance),
+    SomeDistancePD,
   )
 import Pacer.Data.Distance qualified as Dist
 import Pacer.Data.Distance.Units (SDistanceUnit (SKilometer, SMeter, SMile))
@@ -126,7 +127,7 @@ displayVDotPaceTable params dunit vdot =
                           )
          in (display pace, displayRange lowU highU)
 
-dists :: List SomeDistance
+dists :: List SomeDistancePD
 dists =
   [ MkSomeDistance SKilometer Dist.marathon,
     MkSomeDistance SKilometer Dist.halfMarathon,
