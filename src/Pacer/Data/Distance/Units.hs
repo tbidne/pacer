@@ -34,13 +34,15 @@ import Pacer.Utils.Json qualified as Json
 
 -- | Distance unit.
 data DistanceUnit
-  = Meter
+  = Foot
+  | Meter
   | Kilometer
   | Mile
   deriving stock (Bounded, Enum, Eq, Generic, Show)
   deriving anyclass (NFData)
 
 instance Display DistanceUnit where
+  displayBuilder Foot = "ft"
   displayBuilder Meter = "m"
   displayBuilder Kilometer = "km"
   displayBuilder Mile = "mi"
@@ -62,21 +64,25 @@ instance Parser DistanceUnit where
         P.string "kilometers" $> Kilometer,
         P.string "miles" $> Mile,
         P.string "mi" $> Mile,
-        P.char 'm' $> Meter
+        P.char 'm' $> Meter,
+        P.string "feet" $> Foot,
+        P.string "ft" $> Foot
       ]
 
 instance FromJSON DistanceUnit where
   parseJSON = Json.withText "DistanceUnit" (failErr . P.parse)
 
 instance ToJSON DistanceUnit where
+  toJSON Foot = "ft"
   toJSON Meter = "m"
   toJSON Kilometer = "km"
   toJSON Mile = "mi"
 
 instance Units DistanceUnit where
+  baseFactor Foot = fromℚ 0.3048
   baseFactor Meter = fromℤ 1
   baseFactor Kilometer = fromℤ 1_000
-  baseFactor Mile = fromℤ 1_609
+  baseFactor Mile = fromℚ 1_609.34
 
 -------------------------------------------------------------------------------
 --                                 Singleton                                 --
@@ -84,6 +90,7 @@ instance Units DistanceUnit where
 
 -- | Singleton for 'DistanceUnit'.
 data SDistanceUnit (d :: DistanceUnit) where
+  SFoot :: SDistanceUnit Foot
   SMeter :: SDistanceUnit Meter
   SKilometer :: SDistanceUnit Kilometer
   SMile :: SDistanceUnit Mile
@@ -91,11 +98,15 @@ data SDistanceUnit (d :: DistanceUnit) where
 deriving stock instance Show (SDistanceUnit d)
 
 instance NFData (SDistanceUnit d) where
+  rnf SFoot = ()
   rnf SMeter = ()
   rnf SKilometer = ()
   rnf SMile = ()
 
 type instance Sing = SDistanceUnit
+
+instance SingI Foot where
+  sing = SFoot
 
 instance SingI Meter where
   sing = SMeter
@@ -109,10 +120,12 @@ instance SingI Mile where
 instance SingKind DistanceUnit where
   type Demote DistanceUnit = DistanceUnit
 
+  fromSing SFoot = Foot
   fromSing SMeter = Meter
   fromSing SKilometer = Kilometer
   fromSing SMile = Mile
 
+  toSing Foot = SomeSing SFoot
   toSing Meter = SomeSing SMeter
   toSing Kilometer = SomeSing SKilometer
   toSing Mile = SomeSing SMile

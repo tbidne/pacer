@@ -55,16 +55,16 @@ testDeriveToDistanceUnit = testCase "Derives distance with unit" $ do
         [1 ..]
         [ (("3h", Left "100s /400m", "m"), "43200 m"),
           (("3h", Left "100s /400m", "km"), "43.2 km"),
-          (("3h", Left "100s /400m", "mi"), "26.85 mi"),
+          (("3h", Left "100s /400m", "mi"), "26.84 mi"),
           (("3h", Left "4m30s /km", "m"), "40000 m"),
           (("3h", Left "4m30s /km", "km"), "40 km"),
-          (("3h", Left "4m30s /km", "mi"), "24.86 mi"),
-          (("3h", Left "4m30s /mi", "m"), "64360 m"),
-          (("3h", Left "4m30s /mi", "km"), "64.36 km"),
+          (("3h", Left "4m30s /km", "mi"), "24.85 mi"),
+          (("3h", Left "4m30s /mi", "m"), "64373.6 m"),
+          (("3h", Left "4m30s /mi", "km"), "64.37 km"),
           (("3h", Left "4m30s /mi", "mi"), "40 mi"),
           (("3h", Right "5m/s", "km"), "54 km"),
-          (("3h", Right "10km/h", "mi"), "18.65 mi"),
-          (("3h", Right "8mi/h", "m"), "38616 m")
+          (("3h", Right "10km/h", "mi"), "18.64 mi"),
+          (("3h", Right "8mi/h", "m"), "38624.16 m")
         ]
 
 testDeriveToDistanceRateError :: TestTree
@@ -95,26 +95,26 @@ testDeriveToDuration = testCase "Derives duration" $ do
         [ (("42000 m", Left "4m30s"), "3150:00:00"),
           (("42000 m", Left "1m48s /400m"), "3:09:00"),
           (("42000 meters", Left "4m30s /km"), "3:09:00"),
-          (("42000 m", Left "4m30s /mi"), "1:57:28"),
+          (("42000 m", Left "4m30s /mi"), "1:57:26"),
           (("42 km", Left "4m30s"), "3:09:00"),
           (("42 km", Left "1m48s /400m"), "3:09:00"),
           (("42 kilometers", Left "4m30s /km"), "3:09:00"),
-          (("42 km", Left "4m30s /mi"), "1:57:28"),
+          (("42 km", Left "4m30s /mi"), "1:57:26"),
           (("10 mi", Left "4m30s"), "45:00"),
-          (("10 mi", Left "1m48s /400m"), "1:12:24"),
-          (("10 miles", Left "4m30s /km"), "1:12:24"),
+          (("10 mi", Left "1m48s /400m"), "1:12:25"),
+          (("10 miles", Left "4m30s /km"), "1:12:25"),
           (("10 mi", Left "4m30s /mi"), "45:00"),
           (("marathon", Left "5m"), "3:30:58"),
           (("marathon", Left "2m /400m"), "3:30:58"),
           (("marathon", Left "5m /km"), "3:30:58"),
-          (("marathon", Left "5m /mi"), "2:11:07"),
+          (("marathon", Left "5m /mi"), "2:11:06"),
           (("half-marathon", Left "5m"), "1:45:29"),
           (("half", Left "2m /400m"), "1:45:29"),
           (("half-marathon", Left "5m /km"), "1:45:29"),
-          (("half-marathon", Left "5m /mi"), "1:05:34"),
+          (("half-marathon", Left "5m /mi"), "1:05:33"),
           (("10 km", Right "5m/s"), "33:20"),
           (("10 km", Right "10km/h"), "1:00:00"),
-          (("10 km", Right "8mi/h"), "46:37")
+          (("10 km", Right "8mi/h"), "46:36")
         ]
 
 testDeriveToDurationUnitError :: TestTree

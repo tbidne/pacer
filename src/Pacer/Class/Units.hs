@@ -23,11 +23,11 @@ class Units a where
   -- @
   --   x kilometers === x * 1_000 meters
   -- @
-  baseFactor :: (Fromℤ b) => a -> b
+  baseFactor :: (Fromℚ b) => a -> b
 
 -- | Retrieves the 'baseFactor' from the singleton witness.
 singFactor ::
   forall k (a :: k) b.
-  (Fromℤ b, Units (Demote k), SingI a, SingKind k) =>
+  (Fromℚ b, Units (Demote k), SingI a, SingKind k) =>
   b
 singFactor @_ @a = baseFactor $ fromSing (sing @a)

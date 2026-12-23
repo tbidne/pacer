@@ -33,8 +33,8 @@ testConvertDistance = testCase "Converts distance" $ do
           (("1000 meters", "miles"), "0.62 mi"),
           (("10 km", "m"), "10000 m"),
           (("10 km", "km"), "10 km"),
-          (("10 kilometers", "mi"), "6.22 mi"),
-          (("10 mi", "m"), "16090 m"),
+          (("10 kilometers", "mi"), "6.21 mi"),
+          (("10 mi", "m"), "16093.4 m"),
           (("10 mi", "kilometers"), "16.09 km"),
           (("10 miles", "miles"), "10 mi")
         ]
@@ -158,12 +158,12 @@ speedsExpected :: List Text
 speedsExpected =
   [ "5 m/s",
     "18 km/h",
-    "11.19 mi/h",
+    "11.18 mi/h",
     "4.17 m/s",
     "15 km/h",
     "9.32 mi/h",
     "8.94 m/s",
-    "32.18 km/h",
+    "32.19 km/h",
     "20 mi/h"
   ]
 

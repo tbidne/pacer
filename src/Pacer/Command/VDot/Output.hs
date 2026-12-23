@@ -25,7 +25,7 @@ import Pacer.Command.VDot.Params
 import Pacer.Data.Distance
   ( DisplayCustom (MkDisplayCustom, dropOne, dropZeroes, roundMeters, spaceUnit),
     Distance (MkDistance),
-    DistanceUnit (Kilometer, Meter, Mile),
+    DistanceUnit (Foot, Kilometer, Meter, Mile),
     SomeDistance (MkSomeDistance),
     SomeDistancePD,
   )
@@ -177,8 +177,12 @@ vdotPaceToRange VDotPaceT = (0.83, 0.88)
 vdotPaceToRange VDotPaceI = (0.97, 1.00)
 vdotPaceToRange VDotPaceR = (1.01, 1.05)
 
+-- This should match paceDistance.
+--
+-- TODO: Would be nice for Foot to be an error.
 mkUnitLabel :: DistanceUnit -> Text
 mkUnitLabel = \case
+  Foot -> "/ft"
   Meter -> "/400m"
   Kilometer -> "/km"
   Mile -> "/mi"

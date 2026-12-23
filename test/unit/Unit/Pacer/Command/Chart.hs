@@ -87,9 +87,8 @@ import Pacer.Configuration.Env.Types
         verbosity
       ),
   )
-import Pacer.Data.Distance (Distance (MkDistance), DistanceUnit (Kilometer))
+import Pacer.Data.Distance (DistanceUnit (Kilometer))
 import Pacer.Data.Distance qualified as D
-import Pacer.Data.Duration (Duration (MkDuration))
 import Pacer.Utils.Json qualified as Json
 import Pacer.Utils.Show qualified as Utils.Show
 import System.OsPath qualified as OsPath
@@ -658,8 +657,10 @@ testUpdateLabels = testCase "Updates labels from map" $ do
     mkSr title datetime labels =
       D.hideDistance
         $ MkActivity
-          { atype = Nothing,
+          { ascent = zero,
+            atype = Nothing,
             datetime,
+            descent = zero,
             distance = MkDistance @Kilometer (fromℤ 5),
             duration = MkDuration (fromℤ 1200),
             labels = Set.fromList labels,

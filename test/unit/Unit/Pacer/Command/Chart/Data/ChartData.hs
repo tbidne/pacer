@@ -13,8 +13,10 @@ import Hedgehog.Range qualified as R
 import Pacer.Command.Chart.Data.Activity
   ( Activity
       ( MkActivity,
+        ascent,
         atype,
         datetime,
+        descent,
         distance,
         duration,
         labels,
@@ -30,9 +32,7 @@ import Pacer.Command.Chart.Data.ChartRequest
     ChartType (ChartTypeSum),
   )
 import Pacer.Configuration.Env.Types (runLoggerMock, runReaderLogEnvMock)
-import Pacer.Data.Distance (Distance (MkDistance))
 import Pacer.Data.Distance.Units (SDistanceUnit (SKilometer))
-import Pacer.Data.Duration (Duration (MkDuration))
 import Unit.Prelude
 
 tests :: TestTree
@@ -244,8 +244,10 @@ mkAct ts dist duration =
   MkSomeActivity
     SKilometer
     $ MkActivity
-      { atype = Nothing,
+      { ascent = zero,
+        atype = Nothing,
         datetime = parseOrDie ts,
+        descent = zero,
         distance = MkDistance $ unsafePositive dist,
         duration = MkDuration $ unsafePositive duration,
         labels = mempty,

@@ -19,12 +19,10 @@ import Pacer.Command.Chart.Data.Activity.ActivityType
 import Pacer.Command.Chart.Data.Time.Timestamp (Timestamp)
 import Pacer.Configuration.Env.Types (LogEnv, runLoggerMock, runReaderLogEnvMock)
 import Pacer.Data.Distance
-  ( Distance (MkDistance),
-    DistanceUnit (Kilometer, Meter, Mile),
+  ( DistanceUnit (Foot, Kilometer, Meter, Mile),
   )
 import Pacer.Data.Distance qualified as D
-import Pacer.Data.Distance.Units (SDistanceUnit (SKilometer, SMeter, SMile))
-import Pacer.Data.Duration (Duration (MkDuration))
+import Pacer.Data.Distance.Units (SDistanceUnit (SFoot, SKilometer, SMeter, SMile))
 import Pacer.Data.Result qualified as Result
 import Pacer.Utils.Json qualified as Json
 import Unit.Pacer.Data.Distance.Units qualified as Dist
@@ -344,8 +342,10 @@ mkSr :: Text -> Text -> SomeActivity
 mkSr title ts =
   D.hideDistance
     $ MkActivity
-      { atype = Nothing,
+      { ascent = zero,
+        atype = Nothing,
         datetime = unsafeTs ts,
+        descent = zero,
         distance = MkDistance @Kilometer (fromℤ 5),
         duration = MkDuration (fromℤ 1200),
         labels = mempty,
@@ -359,13 +359,16 @@ genSomeActivity :: Gen SomeActivity
 genSomeActivity = do
   distUnit <- Dist.genDistanceUnit
   case distUnit of
+    Foot -> MkSomeActivity SFoot <$> genActivity
     Meter -> MkSomeActivity SMeter <$> genActivity
     Kilometer -> MkSomeActivity SKilometer <$> genActivity
     Mile -> MkSomeActivity SMile <$> genActivity
 
 genActivity :: Gen (Activity d)
 genActivity = do
+  ascent <- MkDistance <$> UT.genDoubleNN
   datetime <- UT.genTimestamp
+  descent <- MkDistance <$> UT.genDoubleNN
   distance <- MkDistance <$> UT.genDoublePos
   -- 120 seconds, so that rounding down to 0 (e.g. 1 second) doesn't break
   -- positive check.
@@ -380,8 +383,10 @@ genActivity = do
 
   pure
     $ MkActivity
-      { atype,
+      { ascent,
+        atype,
         datetime,
+        descent,
         distance,
         duration,
         labels,

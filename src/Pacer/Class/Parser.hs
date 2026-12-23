@@ -98,6 +98,13 @@ instance Parser Word16 where
 instance Parser Double where
   parser = parseDigits
 
+instance (AMonoid a, Ord a, Parser a, Show a) => Parser (NonNegative a) where
+  parser = do
+    d <- parser
+    case mkNonNegative d of
+      Left err -> fail err
+      Right x -> pure x
+
 instance (AMonoid a, Ord a, Parser a, Show a) => Parser (Positive a) where
   parser = do
     d <- parser

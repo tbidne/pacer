@@ -1,8 +1,12 @@
 fromList
   ( MkSomeActivity SKilometer
     ( MkActivity
-      { atype = Nothing
+      { ascent = MkDistance
+        ( UnsafeNonNegative 0.0 ) Kilometer
+      , atype = Nothing
       , datetime = TimestampDate 2024-07-25
+      , descent = MkDistance
+        ( UnsafeNonNegative 0.0 ) Kilometer
       , distance = MkDistance
         ( UnsafePositive 18.8 ) Kilometer
       , duration = MkDuration
@@ -13,8 +17,12 @@ fromList
     ) :|
     [ MkSomeActivity SKilometer
       ( MkActivity
-        { atype = Nothing
+        { ascent = MkDistance
+          ( UnsafeNonNegative 0.0 ) Kilometer
+        , atype = Nothing
         , datetime = TimestampDate 2024-07-29
+        , descent = MkDistance
+          ( UnsafeNonNegative 0.0 ) Kilometer
         , distance = MkDistance
           ( UnsafePositive 29.6 ) Kilometer
         , duration = MkDuration
@@ -25,8 +33,12 @@ fromList
       )
     , MkSomeActivity SKilometer
       ( MkActivity
-        { atype = Nothing
+        { ascent = MkDistance
+          ( UnsafeNonNegative 0.0 ) Kilometer
+        , atype = Nothing
         , datetime = TimestampDate 2024-08-02
+        , descent = MkDistance
+          ( UnsafeNonNegative 0.0 ) Kilometer
         , distance = MkDistance
           ( UnsafePositive 26.0 ) Kilometer
         , duration = MkDuration
@@ -37,8 +49,12 @@ fromList
       )
     , MkSomeActivity SKilometer
       ( MkActivity
-        { atype = Nothing
+        { ascent = MkDistance
+          ( UnsafeNonNegative 0.0 ) Kilometer
+        , atype = Nothing
         , datetime = TimestampDate 2024-08-06
+        , descent = MkDistance
+          ( UnsafeNonNegative 0.0 ) Kilometer
         , distance = MkDistance
           ( UnsafePositive 23.4 ) Kilometer
         , duration = MkDuration

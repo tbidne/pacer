@@ -15,7 +15,7 @@ import Pacer.Class.Parser qualified as Parser
 import Pacer.Data.Distance
   ( DistanceUnit (Kilometer, Meter, Mile),
   )
-import Pacer.Data.Distance.Units (SDistanceUnit (SKilometer, SMeter, SMile))
+import Pacer.Data.Distance.Units (SDistanceUnit (SFoot, SKilometer, SMeter, SMile))
 import Pacer.Data.Pace (Pace (MkPace))
 import Pacer.Data.Pace qualified as Pace
 import Pacer.Data.Rate (Rate (MkRate, distance, duration))
@@ -181,6 +181,7 @@ testNormalizeProps = testProp desc "testNormalizeProps" $ do
 
   case paceNormalized of
     MkSomePace sz (MkPace (MkRate {distance = dist})) -> case sz of
+      SFoot -> dist === MkDistance (fromℤ 1)
       SMeter -> dist === MkDistance (fromℤ 400)
       SKilometer -> dist === MkDistance (fromℤ 1)
       SMile -> dist === MkDistance (fromℤ 1)

@@ -22,6 +22,9 @@
       "labels": [
         "label1"
       ],
+      // Optional ascent and descent fields for total elevation gain/loss.
+      "ascent": "1000 m",
+      "descent": "500 ft",
       "type": "Running"
     },
     {

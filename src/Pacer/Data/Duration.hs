@@ -26,7 +26,8 @@ import Pacer.Class.Parser (Parser (parser))
 import Pacer.Class.Parser qualified as P
 import Pacer.Data.Distance.Units
   ( DistanceUnit
-      ( Kilometer,
+      ( Foot,
+        Kilometer,
         Meter,
         Mile
       ),
@@ -156,6 +157,7 @@ speedDuration ::
   (Fromℤ a, SingI d) =>
   (Duration a)
 speedDuration @d = MkDuration . fromℤ $ case dunit of
+  Foot -> 1
   Meter -> 1
   Kilometer -> 3_600
   Mile -> 3_600

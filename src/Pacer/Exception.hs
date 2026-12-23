@@ -266,6 +266,8 @@ instance Exception ChartFileMissingE where
 data GarminE
   = -- | Error decoding a garmin file.
     GarminDecode String
+  | -- | Error for specifying garmin unit as feet.
+    GarminFeet
   | -- | Error for specifying garmin unit as meters.
     GarminMeters
   | -- | Generic garmin error.
@@ -277,6 +279,7 @@ data GarminE
 instance Exception GarminE where
   displayException = \case
     GarminDecode s -> "Error decoding garmin file: " ++ s
+    GarminFeet -> "Feet are invalid for Garmin; use km or mi."
     GarminMeters -> "Meters are invalid for Garmin; use km or mi."
     GarminOther s -> "Garmin error: " ++ s
     GarminUnitRequired ->

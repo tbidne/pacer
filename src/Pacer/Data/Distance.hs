@@ -9,6 +9,8 @@ module Pacer.Data.Distance
     -- ** Aliases
     DistanceD,
     DistancePD,
+    DistanceNND,
+    Feet,
     Meters,
     Kilometers,
     Miles,
@@ -32,6 +34,7 @@ module Pacer.Data.Distance
     SomeDistance (..),
     SomeDistanceD,
     SomeDistancePD,
+    SomeDistanceNND,
 
     -- ** Functions
     applySomeDist,
@@ -57,8 +60,8 @@ import Pacer.Class.Parser (MParser, Parser (parser))
 import Pacer.Class.Units (singFactor)
 import Pacer.Data.Distance.Units
   ( ConvertDistance (ConvertedDistance, ToConstraints, convertDistance_),
-    DistanceUnit (Kilometer, Meter, Mile),
-    SDistanceUnit (SKilometer, SMeter, SMile),
+    DistanceUnit (Foot, Kilometer, Meter, Mile),
+    SDistanceUnit (SFoot, SKilometer, SMeter, SMile),
     convertDistance,
     convertToMeters,
   )
@@ -84,11 +87,13 @@ type DistanceD d = Distance d Double
 
 type DistancePD d = Distance d PDouble
 
+type DistanceNND d = Distance d NNDouble
+
 -------------------------------------------------------------------------------
 --                                Base Classes                               --
 -------------------------------------------------------------------------------
 
-instance (Fromℤ a, MetricSpace a, MGroup a, SingI d) => Eq (Distance d a) where
+instance (Fromℚ a, MetricSpace a, MGroup a, SingI d) => Eq (Distance d a) where
   d1 == d2 = ɛEq ɛ d1m d2m
     where
       d1m = convertDistance Meter d1
@@ -104,7 +109,7 @@ instance (Fromℤ a, MetricSpace a, MGroup a, SingI d) => Eq (Distance d a) wher
       -- compare up to 2 decimal places.
       ɛ = 0.009
 
-instance (Fromℤ a, MetricSpace a, MGroup a, Ord a, SingI d) => Ord (Distance d a) where
+instance (Fromℚ a, MetricSpace a, MGroup a, Ord a, SingI d) => Ord (Distance d a) where
   dx@(MkDistance x) <= dy@(MkDistance y) = dx == dy || x < y
 
 instance (Show a, SingI d) => Show (Distance d a) where
@@ -142,6 +147,9 @@ instance (SingI d, Toℝ a) => Display (Distance d a) where
 instance (ASemigroup a) => ASemigroup (Distance d a) where
   (.+.) = liftDist2 (.+.)
 
+instance (AMonoid a) => AMonoid (Distance d a) where
+  zero = MkDistance zero
+
 instance (MSemigroup a) => MSemiSpace (Distance d a) a where
   MkDistance x .* k = MkDistance (x .*. k)
 
@@ -152,7 +160,7 @@ instance (MGroup a) => MSpace (Distance d a) a where
 --                                    Units                                  --
 -------------------------------------------------------------------------------
 
-instance (Fromℤ a, MGroup a, SingI d) => ConvertDistance (Distance d a) where
+instance (Fromℚ a, MGroup a, SingI d) => ConvertDistance (Distance d a) where
   type ConvertedDistance (Distance d a) e = Distance e a
   type ToConstraints (Distance d a) _ = CUnit
 
@@ -214,7 +222,7 @@ liftDist2 f (MkDistance x) (MkDistance y) = MkDistance (f x y)
 
 liftDistLeft2 ::
   forall d1 d2 a.
-  (Fromℤ a, MGroup a, SingI d1, SingI d2) =>
+  (Fromℚ a, MGroup a, SingI d1, SingI d2) =>
   (forall d. Distance d a -> Distance d a -> Distance d a) ->
   Distance d1 a ->
   Distance d2 a ->
@@ -238,7 +246,7 @@ data DisplayCustom = MkDisplayCustom
 -- | Custom display builder.
 displayBuilderCustom ::
   forall d a.
-  (Fromℤ a, MetricSpace a, MGroup a, SingI d, Toℝ a) =>
+  (Fromℚ a, MetricSpace a, MGroup a, SingI d, Toℝ a) =>
   DisplayCustom ->
   Distance d a ->
   TextBuilderLinear
@@ -269,6 +277,8 @@ displayBuilderCustom @d settings dist@(MkDistance x) =
     xDouble = toℝ x
 
     xBuilder = case dunit of
+      -- Handle feet the same as meters
+      Foot -> handleMeters xDouble
       -- Handle meters specifically, potentially rounding to nearest int.
       Meter -> handleMeters xDouble
       -- Km and Mi will drop the quantity if it is the norm (1). Otherwise
@@ -326,6 +336,9 @@ dropTrailingZeroes t
 -- | Gives the default distance when creating Paces.
 paceDistance :: forall d a. (Fromℤ a, SingI d) => Distance d a
 paceDistance @d = MkDistance . fromℤ $ case dunit of
+  -- TODO: Would be nice for Foot to be an type error, though it makes other
+  -- code very awkward.
+  Foot -> 1
   Meter -> 400
   Kilometer -> 1
   Mile -> 1
@@ -345,6 +358,8 @@ type SomeDistanceD = SomeDistance Double
 
 type SomeDistancePD = SomeDistance PDouble
 
+type SomeDistanceNND = SomeDistance NNDouble
+
 -------------------------------------------------------------------------------
 --                                Base Classes                               --
 -------------------------------------------------------------------------------
@@ -352,10 +367,10 @@ type SomeDistancePD = SomeDistance PDouble
 instance (NFData a) => NFData (SomeDistance a) where
   rnf (MkSomeDistance s d) = s `deepseq` d `deepseq` ()
 
-instance (Fromℤ a, MetricSpace a, MGroup a) => Eq (SomeDistance a) where
+instance (Fromℚ a, MetricSpace a, MGroup a) => Eq (SomeDistance a) where
   t1 == t2 = convertToMeters t1 == convertToMeters t2
 
-instance (Fromℤ a, MetricSpace a, MGroup a, Ord a) => Ord (SomeDistance a) where
+instance (Fromℚ a, MetricSpace a, MGroup a, Ord a) => Ord (SomeDistance a) where
   t1 <= t2 = convertToMeters t1 <= convertToMeters t2
 
 instance HasField "unSomeDistance" (SomeDistance a) a where
@@ -378,7 +393,7 @@ instance (Toℝ a) => Display (SomeDistance a) where
 --                                   Algebra                                 --
 -------------------------------------------------------------------------------
 
-instance (Fromℤ a, PseudoSemifield a) => ASemigroup (SomeDistance a) where
+instance (Fromℚ a, PseudoSemifield a) => ASemigroup (SomeDistance a) where
   (.+.) = liftSomeDist2 (.+.)
 
 instance (MSemigroup a) => MSemiSpace (SomeDistance a) a where
@@ -391,7 +406,7 @@ instance (MGroup a) => MSpace (SomeDistance a) a where
 --                                    Units                                  --
 -------------------------------------------------------------------------------
 
-instance (Fromℤ a, MGroup a) => ConvertDistance (SomeDistance a) where
+instance (Fromℚ a, MGroup a) => ConvertDistance (SomeDistance a) where
   type ConvertedDistance (SomeDistance a) e = Distance e a
   type ToConstraints (SomeDistance a) _ = CUnit
 
@@ -454,7 +469,7 @@ applySomeDist ::
 applySomeDist f (MkSomeDistance u dist) = withSingI u $ f dist
 
 liftSomeDist ::
-  (Fromℤ a, MGroup a) =>
+  (Fromℚ a, MGroup a) =>
   (forall d. Distance d a -> Distance d b) ->
   SomeDistance a ->
   SomeDistance b
@@ -463,7 +478,7 @@ liftSomeDist f x = hideDistance (f $ convertToMeters x)
 -- | Lifts a binary 'Distance' function to 'SomeDistance' by converting both
 -- arguments to meters.
 liftSomeDist2 ::
-  (Fromℤ a, MGroup a) =>
+  (Fromℚ a, MGroup a) =>
   (forall d. Distance d a -> Distance d a -> Distance d a) ->
   SomeDistance a ->
   SomeDistance a ->
@@ -473,13 +488,14 @@ liftSomeDist2 f x y =
 
 -- | Like 'liftSomeDist2', except we convert to the LHS units.
 liftSomeDistLeft2 ::
-  (Fromℤ a, MGroup a) =>
+  (Fromℚ a, MGroup a) =>
   (forall d. Distance d a -> Distance d a -> Distance d a) ->
   SomeDistance a ->
   SomeDistance a ->
   SomeDistance a
 liftSomeDistLeft2 f (MkSomeDistance sx x) (MkSomeDistance sy y) =
   withSingI sy $ case sx of
+    SFoot -> MkSomeDistance sx (x `f` convertDistance Foot y)
     SMeter -> MkSomeDistance sx (x `f` convertToMeters y)
     SKilometer -> MkSomeDistance sx (x `f` convertDistance Kilometer y)
     SMile -> MkSomeDistance sx (x `f` convertDistance Mile y)
@@ -487,6 +503,7 @@ liftSomeDistLeft2 f (MkSomeDistance sx x) (MkSomeDistance sy y) =
 -- | Marathon.
 marathon :: forall d a. (Fromℚ a, SingI d) => Distance d a
 marathon @d = case sing @d of
+  SFoot -> MkDistance $ fromℚ 138_435
   SMeter -> MkDistance $ fromℚ 42_195
   SKilometer -> MkDistance $ fromℚ 42.195
   SMile -> MkDistance $ fromℚ 26.2188
@@ -494,6 +511,7 @@ marathon @d = case sing @d of
 -- | Half marathon.
 halfMarathon :: forall d a. (Fromℚ a, SingI d) => Distance d a
 halfMarathon @d = case sing @d of
+  SFoot -> MkDistance $ fromℚ 69_217.5
   SMeter -> MkDistance $ fromℚ 21_097.5
   SKilometer -> MkDistance $ fromℚ 21.0975
   SMile -> MkDistance $ fromℚ 13.1094
@@ -501,6 +519,7 @@ halfMarathon @d = case sing @d of
 -- | 10 km.
 k_10 :: forall d a. (Fromℚ a, SingI d) => Distance d a
 k_10 @d = case sing @d of
+  SFoot -> MkDistance $ fromℚ 32_808.4
   SMeter -> MkDistance $ fromℚ 10_000
   SKilometer -> MkDistance $ fromℚ 10
   SMile -> MkDistance $ fromℚ 6.21371
@@ -508,9 +527,13 @@ k_10 @d = case sing @d of
 -- | 5 km.
 k_5 :: forall d a. (Fromℚ a, SingI d) => Distance d a
 k_5 @d = case sing @d of
+  SFoot -> MkDistance $ fromℚ 16_404.2
   SMeter -> MkDistance $ fromℚ 5_000
   SKilometer -> MkDistance $ fromℚ 5
   SMile -> MkDistance $ fromℚ 3.10686
+
+-- | Alias for 'Distance Foot'.
+type Feet = Distance Foot
 
 -- | Alias for 'Distance Meters'.
 type Meters = Distance Meter

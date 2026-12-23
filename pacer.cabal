@@ -196,6 +196,7 @@ library
     , unordered-containers  ^>=0.2.20
     , wai                   ^>=3.2.0
     , warp                  ^>=3.4.0
+    , witherable            ^>=0.5
 
   hs-source-dirs:  src
 

@@ -3,11 +3,15 @@ MkSomeActivities
     ( MkSomeActivityKey
       { unSomeActivityKey = MkSomeActivity SKilometer
         ( MkActivity
-          { atype = Just
+          { ascent = MkDistance
+            ( UnsafeNonNegative 0.0 ) Kilometer
+          , atype = Just
             ( MkActivityType
               { unActivityType = "Running" }
             )
           , datetime = TimestampZoned 2024-10-10 12:00:00 -0800
+          , descent = MkDistance
+            ( UnsafeNonNegative 0.0 ) Kilometer
           , distance = MkDistance
             ( UnsafePositive 21.0975 ) Kilometer
           , duration = MkDuration
@@ -25,11 +29,15 @@ MkSomeActivities
       [ MkSomeActivityKey
         { unSomeActivityKey = MkSomeActivity SKilometer
           ( MkActivity
-            { atype = Just
+            { ascent = MkDistance
+              ( UnsafeNonNegative 0.0 ) Kilometer
+            , atype = Just
               ( MkActivityType
                 { unActivityType = "Running" }
               )
             , datetime = TimestampDate 2024-10-15
+            , descent = MkDistance
+              ( UnsafeNonNegative 0.0 ) Kilometer
             , distance = MkDistance
               ( UnsafePositive 5.0 ) Kilometer
             , duration = MkDuration
@@ -42,11 +50,15 @@ MkSomeActivities
       , MkSomeActivityKey
         { unSomeActivityKey = MkSomeActivity SMile
           ( MkActivity
-            { atype = Just
+            { ascent = MkDistance
+              ( UnsafeNonNegative 0.6213727366498067 ) Mile
+            , atype = Just
               ( MkActivityType
                 { unActivityType = "Running" }
               )
             , datetime = TimestampTime 2024-10-20 14:30:00
+            , descent = MkDistance
+              ( UnsafeNonNegative 9.469720506543056e-2 ) Mile
             , distance = MkDistance
               ( UnsafePositive 20.0 ) Mile
             , duration = MkDuration
@@ -62,11 +74,15 @@ MkSomeActivities
       , MkSomeActivityKey
         { unSomeActivityKey = MkSomeActivity SKilometer
           ( MkActivity
-            { atype = Just
+            { ascent = MkDistance
+              ( UnsafeNonNegative 0.0 ) Kilometer
+            , atype = Just
               ( MkActivityType
                 { unActivityType = "Running" }
               )
             , datetime = TimestampZoned 2024-10-25 12:00:00 -0800
+            , descent = MkDistance
+              ( UnsafeNonNegative 0.0 ) Kilometer
             , distance = MkDistance
               ( UnsafePositive 42.195 ) Kilometer
             , duration = MkDuration
@@ -84,11 +100,15 @@ MkSomeActivities
       , MkSomeActivityKey
         { unSomeActivityKey = MkSomeActivity SKilometer
           ( MkActivity
-            { atype = Just
+            { ascent = MkDistance
+              ( UnsafeNonNegative 0.0 ) Kilometer
+            , atype = Just
               ( MkActivityType
                 { unActivityType = "Running" }
               )
             , datetime = TimestampZoned 2024-10-28 12:00:00 -0800
+            , descent = MkDistance
+              ( UnsafeNonNegative 0.0 ) Kilometer
             , distance = MkDistance
               ( UnsafePositive 42.195 ) Kilometer
             , duration = MkDuration
@@ -106,11 +126,15 @@ MkSomeActivities
       , MkSomeActivityKey
         { unSomeActivityKey = MkSomeActivity SKilometer
           ( MkActivity
-            { atype = Just
+            { ascent = MkDistance
+              ( UnsafeNonNegative 0.0 ) Kilometer
+            , atype = Just
               ( MkActivityType
                 { unActivityType = "Indoor Cycling" }
               )
             , datetime = TimestampDate 2025-01-03
+            , descent = MkDistance
+              ( UnsafeNonNegative 0.0 ) Kilometer
             , distance = MkDistance
               ( UnsafePositive 10.0 ) Kilometer
             , duration = MkDuration

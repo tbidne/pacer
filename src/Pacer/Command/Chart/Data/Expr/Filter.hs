@@ -18,7 +18,7 @@ import Pacer.Command.Chart.Data.Expr.Filter.Elem qualified as Elem
 import Pacer.Command.Chart.Data.Expr.Filter.Set qualified as Set
 import Pacer.Command.Chart.Data.Expr.Ord (FilterOpOrd)
 import Pacer.Command.Chart.Data.Time.Moment (Moment)
-import Pacer.Data.Distance (SomeDistancePD)
+import Pacer.Data.Distance (SomeDistanceNND, SomeDistancePD)
 import Pacer.Data.Duration (DurationPD)
 import Pacer.Data.Pace (SomePacePD)
 import Pacer.Prelude
@@ -35,7 +35,11 @@ import Text.Megaparsec.Char qualified as MPC
 
 -- | Ways in which we can filter activities.
 data FilterType
-  = -- | Filter based on distance.
+  = -- | Filter based on ascent.
+    FilterAscent FilterOpOrd SomeDistanceNND
+  | -- | Filter based on ascent.
+    FilterDescent FilterOpOrd SomeDistanceNND
+  | -- | Filter based on distance.
     FilterDistance FilterOpOrd SomeDistancePD
   | -- | Filter based on duration.
     FilterDuration FilterOpOrd DurationPD
@@ -52,6 +56,20 @@ data FilterType
 
 instance Display FilterType where
   displayBuilder = \case
+    FilterAscent op d ->
+      mconcat
+        [ "ascent ",
+          displayBuilder op,
+          " ",
+          displayBuilder d
+        ]
+    FilterDescent op d ->
+      mconcat
+        [ "descent ",
+          displayBuilder op,
+          " ",
+          displayBuilder d
+        ]
     FilterDistance op d ->
       mconcat
         [ "distance ",
@@ -87,14 +105,17 @@ instance Parser FilterType where
   parser =
     asum
       [ FilterLabel <$> parser,
+        parseAscent <?> "ascent",
+        parseDescent <?> "descent",
         parseDist <?> "distance",
         parseDuration <?> "time",
         parsePace <?> "pace",
         parseDate <?> "datetime",
-        parseDate <?> "datetime",
         FilterType <$> parser
       ]
     where
+      parseAscent = parsePred "ascent" FilterAscent
+      parseDescent = parsePred "descent" FilterDescent
       parseDate = parsePred "datetime" FilterDate
       parseDist = parsePred "distance" FilterDistance
       parseDuration = parsePred "time" FilterDuration

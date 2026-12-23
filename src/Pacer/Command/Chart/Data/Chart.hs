@@ -9,6 +9,7 @@ module Pacer.Command.Chart.Data.Chart
   )
 where
 
+import Data.Sequence.NonEmpty qualified as NESeq
 import Data.Set qualified as Set
 import Effectful.Logger.Dynamic qualified as Logger
 import Pacer.Command.Chart.Data.Activity (SomeActivities)
@@ -56,7 +57,7 @@ instance ToJSON Chart where
 -- | Holds multiple charts.
 data Charts = MkCharts
   { -- | Individual charts.
-    charts :: NESeq Chart,
+    charts :: Seq Chart,
     -- | Optional theme config.
     theme :: Maybe ChartThemeConfig
   }
@@ -79,18 +80,28 @@ mkCharts ::
   Maybe ChartConfig ->
   SomeActivities ->
   ChartRequests ->
-  Eff es (Result CreateChartE Charts)
-mkCharts @es mConfig activities requests =
-  ( toCharts
-      <=< ( traverse (mkChart (requests ^. #filters) activities)
-              . view #chartRequests
-          )
-  )
-    requests
+  Eff es Charts
+mkCharts @es mConfig activities requests = do
+  charts <- for (NESeq.toSeq $ requests ^. #chartRequests) $ \cr -> do
+    mkChart (requests ^. #filters) activities cr >>= \case
+      Ok c -> pure $ Just c
+      Err err -> do
+        let msg =
+              mconcat
+                [ "Error making chart: ",
+                  displayExceptiont err
+                ]
+        $(Logger.logWarn) msg
+        pure Nothing
+
+  let finalCharts = catMaybes charts
+
+  when (finalCharts == Empty) $ do
+    $(Logger.logWarn) "No charts to create!"
+
+  toCharts finalCharts
   where
-    toCharts ::
-      NESeq (Result CreateChartE Chart) ->
-      Eff es (Result CreateChartE Charts)
+    toCharts :: Seq Chart -> Eff es Charts
     toCharts xs = do
       themeConfig <- case (configChartThemeCfg, requestsChartThemeCfg) of
         (Nothing, Nothing) -> pure Nothing
@@ -115,7 +126,7 @@ mkCharts @es mConfig activities requests =
 
           pure $ Just $ MkChartThemeConfig defaultTheme themes
 
-      pure $ fmap (\ys -> MkCharts ys themeConfig) (sequenceA xs)
+      pure $ MkCharts xs themeConfig
 
     configChartThemeCfg = preview (_Just % #themeConfig % _Just) mConfig
 

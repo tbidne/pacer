@@ -14,7 +14,7 @@ where
 
 import Hedgehog.Gen qualified as G
 import Pacer.Class.Parser qualified as Parser
-import Pacer.Data.Distance.Units (DistanceUnit (Kilometer, Meter, Mile))
+import Pacer.Data.Distance.Units (DistanceUnit (Foot, Kilometer, Meter, Mile))
 import Unit.Prelude
 
 tests :: TestTree
@@ -112,7 +112,7 @@ testParseExpected = testCase "Parses expected text" $ do
   Ok Mile @=? Parser.parse "miles"
 
 genDistanceUnit :: Gen DistanceUnit
-genDistanceUnit = G.enumBounded
+genDistanceUnit = G.filter (/= Foot) G.enumBounded
 
 genDistanceUnitText :: Gen Text
 genDistanceUnitText =

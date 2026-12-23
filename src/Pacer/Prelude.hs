@@ -93,6 +93,7 @@ module Pacer.Prelude
 
     -- ** Floating
     PDouble,
+    NNDouble,
     ɛEq,
 
     -- * Foldable
@@ -220,7 +221,6 @@ import Data.List.NonEmpty as X (NonEmpty ((:|)))
 import Data.List.NonEmpty qualified as NE
 import Data.Maybe as X
   ( Maybe (Just, Nothing),
-    catMaybes,
     fromMaybe,
     isJust,
     maybe,
@@ -525,6 +525,7 @@ import System.IO as X (IO)
 import System.IO.Unsafe (unsafePerformIO)
 import Text.Read as X (readMaybe)
 import Text.Read qualified as TR
+import Witherable as X (catMaybes, mapMaybe)
 
 type CUnit :: Constraint
 type CUnit = ()
@@ -614,6 +615,9 @@ traceFileLineA p t = traceFileLine p t (pure ())
 
 -- | Positive Double.
 type PDouble = Positive Double
+
+-- | NonNegative Double.
+type NNDouble = NonNegative Double
 
 -- | Equality with epsilon check for floating points.
 ɛEq :: (MetricSpace a) => Double -> a -> a -> Bool

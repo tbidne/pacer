@@ -103,7 +103,7 @@ instance (NFData a) => NFData (Speed d a) where
 -- to rely on equality anywhere (or at least there are no tests, that do).
 -- That said, it is safer and almost certainly the right thing to do.
 
-instance (Fromℤ a, MetricSpace a, MGroup a, SingI d) => Eq (Speed d a) where
+instance (Fromℚ a, MetricSpace a, MGroup a, SingI d) => Eq (Speed d a) where
   x == y = xD == yD
     where
       x' = normalize x ^. #unSpeed
@@ -112,7 +112,7 @@ instance (Fromℤ a, MetricSpace a, MGroup a, SingI d) => Eq (Speed d a) where
       xD = x' ^. #distance
       yD = y' ^. #distance
 
-instance (Fromℤ a, MetricSpace a, MGroup a, Ord a, SingI d) => Ord (Speed d a) where
+instance (Fromℚ a, MetricSpace a, MGroup a, Ord a, SingI d) => Ord (Speed d a) where
   x <= y = xD <= yD
     where
       x' = normalize x ^. #unSpeed
@@ -121,7 +121,7 @@ instance (Fromℤ a, MetricSpace a, MGroup a, Ord a, SingI d) => Ord (Speed d a)
       xD = x' ^. #distance
       yD = y' ^. #distance
 
-instance (Fromℤ a, MetricSpace a, MGroup a, SingI d, Toℝ a) => Display (Speed d a) where
+instance (Fromℚ a, MetricSpace a, MGroup a, SingI d, Toℝ a) => Display (Speed d a) where
   displayBuilder :: forall e. (SingI e) => Speed e a -> TextBuilderLinear
   displayBuilder (MkSpeed r) =
     mconcat
@@ -144,7 +144,7 @@ instance (Fromℤ a, MetricSpace a, MGroup a, SingI d, Toℝ a) => Display (Spee
 -- | Display speed without "prettifying" distance i.e. no dropping zeroes
 -- and no rounding meters.
 displayBuilderFull ::
-  (Fromℤ a, MetricSpace a, MGroup a, SingI d, Toℝ a) =>
+  (Fromℚ a, MetricSpace a, MGroup a, SingI d, Toℝ a) =>
   Speed d a -> TextBuilderLinear
 displayBuilderFull (MkSpeed r) =
   mconcat
@@ -178,7 +178,7 @@ instance (MGroup a) => MSpace (Speed d a) a where
 --                                    Units                                  --
 -------------------------------------------------------------------------------
 
-instance (Fromℤ a, MGroup a, SingI d) => ConvertDistance (Speed d a) where
+instance (Fromℚ a, MGroup a, SingI d) => ConvertDistance (Speed d a) where
   type ConvertedDistance (Speed d a) e = Speed e a
   type ToConstraints (Speed d a) _ = CUnit
 
@@ -303,10 +303,10 @@ type SomeSpeedPD = SomeSpeed PDouble
 instance (NFData a) => NFData (SomeSpeed a) where
   rnf (MkSomeSpeed s p) = s `deepseq` p `deepseq` ()
 
-instance (Fromℤ a, MetricSpace a, MGroup a) => Eq (SomeSpeed a) where
+instance (Fromℚ a, MetricSpace a, MGroup a) => Eq (SomeSpeed a) where
   (==) = applySomeSpeed2 (==)
 
-instance (Fromℤ a, MetricSpace a, MGroup a, Ord a) => Ord (SomeSpeed a) where
+instance (Fromℚ a, MetricSpace a, MGroup a, Ord a) => Ord (SomeSpeed a) where
   (<=) = applySomeSpeed2 (<=)
 
 instance (Show a) => Show (SomeSpeed a) where
@@ -319,7 +319,7 @@ instance (Show a) => Show (SomeSpeed a) where
           . withSingI s showsPrec 11 x
       )
 
-instance (Fromℤ a, MetricSpace a, MGroup a, Toℝ a) => Display (SomeSpeed a) where
+instance (Fromℚ a, MetricSpace a, MGroup a, Toℝ a) => Display (SomeSpeed a) where
   displayBuilder (MkSomeSpeed s x) = withSingI s displayBuilder x
 
 -------------------------------------------------------------------------------
@@ -336,7 +336,7 @@ instance (MGroup a) => MSpace (SomeSpeed a) a where
 --                                    Units                                  --
 -------------------------------------------------------------------------------
 
-instance (Fromℤ a, MGroup a) => ConvertDistance (SomeSpeed a) where
+instance (Fromℚ a, MGroup a) => ConvertDistance (SomeSpeed a) where
   type ConvertedDistance (SomeSpeed a) e = Speed e a
   type ToConstraints (SomeSpeed a) _ = CUnit
 
@@ -396,7 +396,7 @@ applySomeSpeed ::
 applySomeSpeed f (MkSomeSpeed u p) = withSingI u f p
 
 applySomeSpeed2 ::
-  (Fromℤ a, MGroup a) =>
+  (Fromℚ a, MGroup a) =>
   (forall d. (SingI d) => Speed d a -> Speed d a -> r) ->
   SomeSpeed a ->
   SomeSpeed a ->

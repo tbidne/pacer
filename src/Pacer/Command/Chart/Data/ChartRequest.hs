@@ -40,7 +40,9 @@ import Text.Megaparsec.Char qualified as MPC
 
 -- | Possibly y-axes.
 data YAxisType
-  = YAxisDistance
+  = YAxisAscent
+  | YAxisDescent
+  | YAxisDistance
   | YAxisDuration
   | YAxisPace
   deriving stock (Eq, Generic, Show)
@@ -48,6 +50,8 @@ data YAxisType
 
 instance FromJSON YAxisType where
   parseJSON = Json.withText "YAxisType" $ \case
+    "ascent" -> pure YAxisAscent
+    "descent" -> pure YAxisDescent
     "distance" -> pure YAxisDistance
     "time" -> pure YAxisDuration
     "pace" -> pure YAxisPace
@@ -57,10 +61,12 @@ instance FromJSON YAxisType where
           mconcat
             [ "Unexpected y-axis, '",
               other,
-              "', expected one of (distance|time|pace)."
+              "', expected one of (ascent|descent|distance|time|pace)."
             ]
 
 instance ToJSON YAxisType where
+  toJSON YAxisAscent = "ascent"
+  toJSON YAxisDescent = "descent"
   toJSON YAxisDistance = "distance"
   toJSON YAxisDuration = "time"
   toJSON YAxisPace = "pace"

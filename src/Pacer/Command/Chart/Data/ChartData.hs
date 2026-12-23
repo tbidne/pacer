@@ -37,7 +37,9 @@ import Pacer.Command.Chart.Data.ChartRequest
     ChartSumPeriod (ChartSumDays, ChartSumMonth, ChartSumWeek, ChartSumYear),
     ChartType (ChartTypeDefault, ChartTypeSum),
     YAxisType
-      ( YAxisDistance,
+      ( YAxisAscent,
+        YAxisDescent,
+        YAxisDistance,
         YAxisDuration,
         YAxisPace
       ),
@@ -45,7 +47,9 @@ import Pacer.Command.Chart.Data.ChartRequest
 import Pacer.Command.Chart.Data.Expr (FilterExpr, eval)
 import Pacer.Command.Chart.Data.Expr.Filter
   ( FilterType
-      ( FilterDate,
+      ( FilterAscent,
+        FilterDate,
+        FilterDescent,
         FilterDistance,
         FilterDuration,
         FilterLabel,
@@ -61,10 +65,15 @@ import Pacer.Command.Chart.Data.Time.Timestamp (Timestamp)
 import Pacer.Command.Chart.Data.Time.Timestamp qualified as TS
 import Pacer.Configuration.Env.Types (LogEnv)
 import Pacer.Configuration.Logging (LogVerbosity (LogV1))
-import Pacer.Data.Distance (DistancePD, SomeDistancePD)
+import Pacer.Data.Distance
+  ( DistanceNND,
+    DistancePD,
+    SomeDistanceNND,
+    SomeDistancePD,
+  )
 import Pacer.Data.Distance qualified as Dist
 import Pacer.Data.Distance.Units
-  ( DistanceUnit (Kilometer, Meter, Mile),
+  ( DistanceUnit (Foot, Kilometer, Meter, Mile),
   )
 import Pacer.Data.Distance.Units qualified as DistU
 import Pacer.Data.Duration (DurationPD)
@@ -87,11 +96,15 @@ mkYJson dunit yVal yType yId =
   where
     mkYLabel :: YAxisType -> Text
     mkYLabel = \case
+      YAxisAscent -> display dunit
+      YAxisDescent -> display dunit
       YAxisDistance -> display dunit
       YAxisDuration -> "time"
       -- See NOTE: [Chart Units]
       YAxisPace ->
         "pace /" <> case dunit of
+          -- TODO: This should probably be an error.
+          Foot -> "ft"
           Meter -> "400m"
           Kilometer -> "km"
           Mile -> "mi"
@@ -197,7 +210,7 @@ mkChartData finalDistUnit finalPaceUnit globalFilters as request = do
     Empty -> pure $ Err $ CreateChartFilterEmpty $ request ^. #title
     r :<| rs -> do
       activities <- handleChartType (request ^. #chartType) (r :<|| rs)
-      Ok <$> mkChartDataSets finalDistUnit finalPaceUnit request activities
+      pure $ Ok $ mkChartDataSets finalDistUnit finalPaceUnit request activities
   where
     (MkSomeActivities (SetToSeqNE someActivities)) = as
     filteredActivities =
@@ -293,34 +306,32 @@ mkChartDataSets ::
   DistanceUnit ->
   ChartRequest ->
   NESeq SomeActivity ->
-  Eff es ChartData
-mkChartDataSets finalDistUnit finalPaceUnit request activities@(MkSomeActivity sd _ :<|| _) = do
-  let chartData = case request ^. #y1Axis of
-        Nothing ->
-          let values = withSingI sd $ foldMap1 toAccY activities
-              yType = request ^. #yAxis
-              yDistUnit = chooseDistUnit finalDistUnit finalPaceUnit yType
-           in ChartDataY
-                $ MkChartY
-                  { values,
-                    yType,
-                    yDistUnit
-                  }
-        Just y1Type ->
-          let values = withSingI sd $ foldMap1 (toAccY1 y1Type) activities
-              yType = request ^. #yAxis
-              yDistUnit = chooseDistUnit finalDistUnit finalPaceUnit yType
-              y1DistUnit = chooseDistUnit finalDistUnit finalPaceUnit y1Type
-           in ChartDataY1
-                $ MkChartY1
-                  { values,
-                    yType,
-                    y1Type,
-                    yDistUnit,
-                    y1DistUnit
-                  }
-
-  pure chartData
+  ChartData
+mkChartDataSets finalDistUnit finalPaceUnit request activities@(MkSomeActivity sd _ :<|| _) =
+  case request ^. #y1Axis of
+    Nothing ->
+      let values = withSingI sd $ foldMap1 toAccY activities
+          yType = request ^. #yAxis
+          yDistUnit = chooseDistUnit finalDistUnit finalPaceUnit yType
+       in ChartDataY
+            $ MkChartY
+              { values,
+                yType,
+                yDistUnit
+              }
+    Just y1Type ->
+      let values = withSingI sd $ foldMap1 (toAccY1 y1Type) activities
+          yType = request ^. #yAxis
+          yDistUnit = chooseDistUnit finalDistUnit finalPaceUnit yType
+          y1DistUnit = chooseDistUnit finalDistUnit finalPaceUnit y1Type
+       in ChartDataY1
+            $ MkChartY1
+              { values,
+                yType,
+                y1Type,
+                yDistUnit,
+                y1DistUnit
+              }
   where
     toAccY :: SomeActivity -> AccY
     toAccY sr@(MkSomeActivity _ r) = NESeq.singleton (r ^. #datetime, toY sr)
@@ -334,6 +345,18 @@ mkChartDataSets finalDistUnit finalPaceUnit request activities@(MkSomeActivity s
 
     toYHelper :: YAxisType -> SomeActivity -> Double
     toYHelper axisType (MkSomeActivity s r) = case axisType of
+      YAxisAscent ->
+        withSingI s $ case toSing (toElevUnit finalDistUnit) of
+          SomeSing @_ @e s2 ->
+            withSingI s2
+              $ toElevRaw #ascent
+              $ DistU.convertDistance e r
+      YAxisDescent ->
+        withSingI s $ case toSing (toElevUnit finalDistUnit) of
+          SomeSing @_ @e s2 ->
+            withSingI s2
+              $ toElevRaw #descent
+              $ DistU.convertDistance e r
       YAxisDistance ->
         withSingI s $ case toSing finalDistUnit of
           SomeSing @_ @e s2 ->
@@ -358,17 +381,29 @@ mkChartDataSets finalDistUnit finalPaceUnit request activities@(MkSomeActivity s
     toDistRaw :: Activity d -> Double
     toDistRaw = view (#distance % #unDistance % #unPositive)
 
+    toElevRaw :: (forall e. Lens' (Activity e) (DistanceNND e)) -> Activity d -> Double
+    toElevRaw l = view (l % #unDistance % #unNonNegative)
+
     toDurRaw :: Activity d -> Double
     toDurRaw = view (#duration % #unDuration % #unPositive)
 
 -- | Given distUnit and paceUnit, chooses the correct unit for the axis type.
 chooseDistUnit :: DistanceUnit -> DistanceUnit -> YAxisType -> DistanceUnit
 chooseDistUnit distUnit paceUnit = \case
+  YAxisAscent -> toElevUnit distUnit
+  YAxisDescent -> toElevUnit distUnit
   YAxisDistance -> distUnit
   -- Duration does not use either unit (time), so it does not matter what
   -- we choose.
   YAxisDuration -> distUnit
   YAxisPace -> paceUnit
+
+toElevUnit :: DistanceUnit -> DistanceUnit
+toElevUnit = \case
+  Foot -> Foot
+  Meter -> Meter
+  Kilometer -> Meter
+  Mile -> Foot
 
 -- NOTE: [Chart Units]
 --
@@ -505,10 +540,12 @@ sumActivities timestampMod acts@(MkSomeActivity sy y :<|| ys) =
     go (MkSomeActivity sacc acc) (MkSomeActivity sr r) =
       MkSomeActivity sacc
         $ MkActivity
-          { atype = acc ^. #atype,
+          { ascent = newAscent,
+            atype = acc ^. #atype,
             -- Only need to add distance and duration, since everything
             -- else is set in the initial value (init).
             datetime = acc ^. #datetime,
+            descent = newDescent,
             distance = newDist,
             duration = acc ^. #duration .+. r ^. #duration,
             labels = acc ^. #labels,
@@ -523,14 +560,32 @@ sumActivities timestampMod acts@(MkSomeActivity sy y :<|| ys) =
               (acc ^. #distance)
               (r ^. #distance)
 
+        newAscent =
+          withSingI sacc
+            $ withSingI sr
+            $ Dist.liftDistLeft2
+              (.+.)
+              (acc ^. #ascent)
+              (r ^. #ascent)
+
+        newDescent =
+          withSingI sacc
+            $ withSingI sr
+            $ Dist.liftDistLeft2
+              (.+.)
+              (acc ^. #descent)
+              (r ^. #descent)
+
     init =
       MkSomeActivity sy
         $ MkActivity
-          { -- REVIEW: Should this be Nothing? Or something else e.g.
+          { ascent = y ^. #ascent,
+            -- REVIEW: Should this be Nothing? Or something else e.g.
             -- first element, "Sum", or maybe logic to see if all
             -- all elements have the same type?
             atype = Nothing,
             datetime = tsRound $ y ^. #datetime,
+            descent = y ^. #descent,
             -- NOTE: No need to convert the distance to the requested
             -- distance here, as mkChartDataSets will take care of it.
             distance = y ^. #distance,
@@ -550,6 +605,10 @@ filterActivities rs filters =
     filterActivity r = all (eval (applyFilter r)) filters
 
     applyFilter :: SomeActivityKey -> FilterType -> Bool
+    applyFilter srk (FilterAscent op d) =
+      applyElev #ascent (srk ^. #unSomeActivityKey) op d
+    applyFilter srk (FilterDescent op d) =
+      applyElev #descent (srk ^. #unSomeActivityKey) op d
     applyFilter srk (FilterLabel lblSet) =
       Filter.applyFilterSet (srk ^. (#unSomeActivityKey % #labels)) lblSet
     applyFilter srk (FilterDate op m) =
@@ -590,3 +649,15 @@ filterActivities rs filters =
             $ withSingI sfp
             $ case DistU.convertDistance activityDist fPace of
               fPace' -> Ord.toFun op activityPace fPace'
+
+    applyElev ::
+      (forall d. Lens' (Activity d) (DistanceNND d)) ->
+      SomeActivity ->
+      FilterOpOrd ->
+      SomeDistanceNND ->
+      Bool
+    applyElev l (MkSomeActivity @activityDist sr r) op fDist =
+      withSingI sr $ Ord.toFun op (r ^. l) fDist'
+      where
+        fDist' :: DistanceNND activityDist
+        fDist' = withSingI sr $ DistU.convertDistance activityDist fDist

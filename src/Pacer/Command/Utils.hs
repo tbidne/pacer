@@ -19,7 +19,7 @@ where
 
 import Data.List qualified as L
 import Data.Text qualified as T
-import Pacer.Data.Distance (HasDistance (HideDistance, hideDistance))
+import Pacer.Data.Distance (DistanceUnit (Foot), HasDistance (HideDistance, hideDistance))
 import Pacer.Data.Distance.Units
   ( ConvertDistance (ConvertedDistance, ToConstraints),
     DistanceUnit (Kilometer, Meter, Mile),
@@ -33,13 +33,16 @@ displayConvert ::
   ( ConvertDistance x,
     Display x,
     HasCallStack,
+    HasDistance (ConvertedDistance x Foot),
     HasDistance (ConvertedDistance x Meter),
     HasDistance (ConvertedDistance x Kilometer),
     HasDistance (ConvertedDistance x Mile),
+    HideDistance (ConvertedDistance x Foot) ~ x,
     HideDistance (ConvertedDistance x Meter) ~ x,
     HideDistance (ConvertedDistance x Kilometer) ~ x,
     HideDistance (ConvertedDistance x Mile) ~ x,
     Terminal :> es,
+    ToConstraints x Foot,
     ToConstraints x Meter,
     ToConstraints x Kilometer,
     ToConstraints x Mile
@@ -51,12 +54,15 @@ displayConvert v = putDisplayLn . convert v
 
 convert ::
   ( ConvertDistance x,
+    HasDistance (ConvertedDistance x Foot),
     HasDistance (ConvertedDistance x Meter),
     HasDistance (ConvertedDistance x Kilometer),
     HasDistance (ConvertedDistance x Mile),
+    HideDistance (ConvertedDistance x Foot) ~ x,
     HideDistance (ConvertedDistance x Meter) ~ x,
     HideDistance (ConvertedDistance x Kilometer) ~ x,
     HideDistance (ConvertedDistance x Mile) ~ x,
+    ToConstraints x Foot,
     ToConstraints x Meter,
     ToConstraints x Kilometer,
     ToConstraints x Mile
@@ -67,6 +73,7 @@ convert ::
 convert v = \case
   Nothing -> v
   Just unit -> case unit of
+    Foot -> hideDistance $ convertDistance Foot v
     Meter -> hideDistance $ convertDistance Meter v
     Kilometer -> hideDistance $ convertDistance Kilometer v
     Mile -> hideDistance $ convertDistance Mile v

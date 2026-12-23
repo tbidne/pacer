@@ -1,0 +1,41 @@
+{
+  "activities": [
+    {
+      "datetime": "2024-10-15",
+      "distance": "5 km",
+      "time": "20m30s",
+      "type": "Running"
+    },
+    {
+      "datetime": "2024-10-20T14:30:00",
+      "distance": "20 miles",
+      "time": "2h40m54s",
+      "type": "Running",
+      "ascent": "1.2 km",
+      "descent": "1000 feet"
+    },
+    {
+      "datetime": "2024-10-25T12:00:00-08:00",
+      "distance": "marathon",
+      "time": "3h20m",
+      "title": "Some Marathon",
+      "ascent": "200m"
+    },
+    {
+      "datetime": "2024-10-28T12:00:00-08:00",
+      "distance": "marathon",
+      "time": "315m",
+      "title": "Another marathon",
+      "ascent": "50m",
+      "descent": "50m"
+    },
+    {
+      "datetime": "2024-10-10T12:00:00-08:00",
+      "distance": "half-marathon",
+      "time": "1h20m",
+      "title": "Some half marathon",
+      "ascent": "20 feet",
+      "descent": "25 ft"
+    }
+  ]
+}

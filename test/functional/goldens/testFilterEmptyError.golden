@@ -1,1 +1,102 @@
-Chart with title 'Chart 4' is empty due to all activities being filtered out.
+build/charts.json
+
+{
+  "charts": [
+    {
+      "datasets": {
+        "xAxis": [
+          "2024-10-20T14:30:00",
+          "2024-10-24",
+          "2024-10-25T12:00:00-08:00",
+          "2024-10-26T12:00:00-08:00",
+          "2024-10-28T12:00:00-08:00"
+        ],
+        "yAxes": {
+          "y": {
+            "data": [
+              20,
+              3.106863683249034,
+              26.218822622938596,
+              6.213727366498068,
+              6.213727366498068
+            ],
+            "id": "y",
+            "label": "mi",
+            "type": "distance"
+          }
+        }
+      },
+      "extra": {},
+      "title": "Chart 1"
+    },
+    {
+      "datasets": {
+        "xAxis": [
+          "2024-10-20T14:30:00",
+          "2024-10-25T12:00:00-08:00"
+        ],
+        "yAxes": {
+          "y": {
+            "data": [
+              9654,
+              12000
+            ],
+            "id": "y",
+            "label": "time",
+            "type": "time"
+          },
+          "y1": {
+            "data": [
+              20,
+              26.218822622938596
+            ],
+            "id": "y1",
+            "label": "mi",
+            "type": "distance"
+          }
+        }
+      },
+      "extra": {},
+      "title": "Chart 2"
+    },
+    {
+      "datasets": {
+        "xAxis": [
+          "2024-10-25T12:00:00-08:00"
+        ],
+        "yAxes": {
+          "y": {
+            "data": [
+              457.68645574120154
+            ],
+            "id": "y",
+            "label": "pace /mi",
+            "type": "pace"
+          }
+        }
+      },
+      "extra": {},
+      "title": "Chart 3"
+    },
+    {
+      "datasets": {
+        "xAxis": [
+          "2024-10-26T12:00:00-08:00"
+        ],
+        "yAxes": {
+          "y": {
+            "data": [
+              579.3624
+            ],
+            "id": "y",
+            "label": "pace /mi",
+            "type": "pace"
+          }
+        }
+      },
+      "extra": {},
+      "title": "Chart 5"
+    }
+  ]
+}
+

@@ -27,7 +27,7 @@ import Pacer.Data.Distance
   )
 import Pacer.Data.Distance qualified as Dist
 import Pacer.Data.Distance.Units
-  ( DistanceUnit (Kilometer, Meter, Mile),
+  ( DistanceUnit (Foot, Kilometer, Meter, Mile),
     SDistanceUnit (SMeter),
   )
 import Unit.Pacer.Data.Distance.Units qualified as Units
@@ -146,7 +146,9 @@ testParseSomeDistanceCases = testCase "Parses SomeDistance" $ do
     vals = [7, 4.83, 452.5301]
 
     units =
-      [ (Meter, "m"),
+      [ (Foot, "ft"),
+        (Foot, "feet"),
+        (Meter, "m"),
         (Meter, "meters"),
         (Kilometer, "km"),
         (Kilometer, "kilometers"),
@@ -175,7 +177,6 @@ testParseDistanceFailureCases = testCase "Parse failures" $ do
     bothVals =
       [ ("Empty", ""),
         ("Text 'word'", "word"),
-        ("Bad units", "2 feet"),
         ("Multiple units", "2 km meters"),
         ("Wrong order", "km 2")
       ]

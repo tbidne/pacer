@@ -55,8 +55,8 @@ testScaleDistanceUnit = testCase "Scales distance with unit" $ do
           (("10 km", "2", "m"), "20000 m"),
           (("10 km", "2", "km"), "20 km"),
           (("10 km", "2", "mi"), "12.43 mi"),
-          (("10 mi", "0.5", "meters"), "8045 m"),
-          (("10 mi", "0.5", "kilometers"), "8.04 km"),
+          (("10 mi", "0.5", "meters"), "8046.7 m"),
+          (("10 mi", "0.5", "kilometers"), "8.05 km"),
           (("10 mi", "0.5", "miles"), "5 mi")
         ]
 
@@ -190,7 +190,7 @@ testScalePaceUnit = testCase "Scales pace with unit" $ do
           (("4m15s /km", "2", "mi", Just "speed"), "4.39 mi/h"),
           -- rate mi
           (("4m15s /mi", "2", "meters", Just "pace"), "2:07 /400m"),
-          (("4m15s /mi", "2", "meters", Just "speed"), "3.15 m/s"),
+          (("4m15s /mi", "2", "meters", Just "speed"), "3.16 m/s"),
           (("4m15s /mi", "2", "kilometers", Just "pace"), "5:17 /km"),
           (("4m15s /mi", "2", "kilometers", Just "speed"), "11.36 km/h"),
           (("4m15s /mi", "2", "miles", Just "pace"), "8:30 /mi"),
@@ -285,7 +285,7 @@ testScalePaceNoFactorConvert = testCase "Scales pace without factor with unit an
           "0.90: 5:48 /mi",
           "0.95: 6:07 /mi",
           "1.00: 6:26 /mi",
-          "1.05: 6:45 /mi",
+          "1.05: 6:46 /mi",
           "1.10: 7:05 /mi",
           "1.15: 7:24 /mi",
           "1.20: 7:43 /mi"
@@ -346,11 +346,11 @@ testScaleSpeedUnit = testCase "Scales speed with unit" $ do
         [ -- no rate
           (("10 m/s", "2", "m", Nothing), "20 m/s"),
           (("10 m/s", "2", "km", Nothing), "72 km/h"),
-          (("10 m/s", "2", "mi", Nothing), "44.75 mi/h"),
+          (("10 m/s", "2", "mi", Nothing), "44.74 mi/h"),
           -- rate speed
           (("10 m/s", "2", "m", Just "speed"), "20 m/s"),
           (("10 m/s", "2", "km", Just "speed"), "72 km/h"),
-          (("10 m/s", "2", "mi", Just "speed"), "44.75 mi/h"),
+          (("10 m/s", "2", "mi", Just "speed"), "44.74 mi/h"),
           -- rate pace
           (("10 m/s", "2", "m", Just "pace"), "0:20 /400m"),
           (("10 m/s", "2", "km", Just "pace"), "0:50 /km"),
@@ -369,11 +369,11 @@ testScaleSpeedUnit = testCase "Scales speed with unit" $ do
           (("10 km/h", "2", "mi", Just "pace"), "4:50 /mi"),
           -- no rate
           (("10 mi/h", "2", "m", Nothing), "8.94 m/s"),
-          (("10 mi/h", "2", "km", Nothing), "32.18 km/h"),
+          (("10 mi/h", "2", "km", Nothing), "32.19 km/h"),
           (("10 mi/h", "2", "mi", Nothing), "20 mi/h"),
           -- rate speed
           (("10 mi/h", "2", "m", Just "speed"), "8.94 m/s"),
-          (("10 mi/h", "2", "km", Just "speed"), "32.18 km/h"),
+          (("10 mi/h", "2", "km", Just "speed"), "32.19 km/h"),
           (("10 mi/h", "2", "mi", Just "speed"), "20 mi/h"),
           -- rate pace
           (("10 mi/h", "2", "m", Just "pace"), "0:45 /400m"),
@@ -446,8 +446,8 @@ testScaleSpeedNoFactorConvert = testCase "Scales speed without factor with unit 
           "0.85: 5.28 mi/h",
           "0.90: 5.59 mi/h",
           "0.95: 5.90 mi/h",
-          "1.00: 6.22 mi/h",
-          "1.05: 6.53 mi/h",
+          "1.00: 6.21 mi/h",
+          "1.05: 6.52 mi/h",
           "1.10: 6.84 mi/h",
           "1.15: 7.15 mi/h",
           "1.20: 7.46 mi/h"

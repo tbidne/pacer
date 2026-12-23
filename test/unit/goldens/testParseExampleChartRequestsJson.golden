@@ -44,6 +44,37 @@ MkChartRequests
         }
       , MkChartRequest
         { chartType = Nothing
+        , description = Just "The same activities as before, but in miles."
+        , distanceUnit = Nothing
+        , filters =
+          [ Or
+            ( Atom
+              ( FilterAscent FilterOpOrdGt
+                ( MkSomeDistance SMeter
+                  ( MkDistance
+                    ( UnsafeNonNegative 100.0 ) Meter
+                  )
+                )
+              )
+            )
+            ( Atom
+              ( FilterDescent FilterOpOrdGt
+                ( MkSomeDistance SMeter
+                  ( MkDistance
+                    ( UnsafeNonNegative 50.0 ) Meter
+                  )
+                )
+              )
+            )
+          ]
+        , paceUnit = Nothing
+        , unit = Nothing
+        , title = "Activities with ascent"
+        , yAxis = YAxisDistance
+        , y1Axis = Just YAxisAscent
+        }
+      , MkChartRequest
+        { chartType = Nothing
         , description = Nothing
         , distanceUnit = Nothing
         , filters =

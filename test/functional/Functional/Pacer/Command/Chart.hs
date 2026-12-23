@@ -49,6 +49,7 @@ basicTests getTestDir =
       testChartSmooth getTestDir,
       testChartThemes getTestDir,
       testChartMultipleUnits getTestDir,
+      testChartAscentDescent getTestDir,
       testUnmatchedActivityLabelWarning getTestDir,
       testDuplicateActivityLabelWarning getTestDir
     ]
@@ -141,10 +142,37 @@ testFilterGlobalMultiTypes = testChart desc [osp|testFilterGlobalMultiTypes|]
   where
     desc = "Uses global filters with multiple types"
 
+-- This test used to be a total failure, but since filtering errors are no
+-- longer fatal, we just test the log message and the rest.
 testFilterEmptyError :: IO OsPath -> TestTree
-testFilterEmptyError = testChart desc [osp|testFilterEmptyError|]
+testFilterEmptyError getTestDir = testGoldenParams getTestDir params
   where
-    desc = "Filter empty error"
+    params =
+      MkGoldenParams
+        { mkArgs = \p ->
+            [ "chart",
+              "--data",
+              dataDir,
+              "--json",
+              "--build-dir",
+              buildDir p
+            ],
+          outFileName = GoldenOutputFileAssertLogs [ospPathSep|build/charts.json|] checkWarnings,
+          testName,
+          testDesc = "Filter empty error"
+        }
+
+    buildDir p = unsafeDecode $ p </> [osp|build|]
+    dataDir = unsafeDecode $ [ospPathSep|test/functional/data|] </> testName
+    testName = [ospPathSep|testFilterEmptyError|]
+
+    checkWarnings = (msg `T.isInfixOf`)
+
+    msg =
+      mconcat
+        [ "[Warn] Error making chart: Chart with title 'Chart 4' is empty ",
+          "due to all activities being filtered out."
+        ]
 
 testFilterParseExprError :: IO OsPath -> TestTree
 testFilterParseExprError =
@@ -362,6 +390,11 @@ testChartMultipleUnits :: IO OsPath -> TestTree
 testChartMultipleUnits = testChart desc [osp|testChartMultipleUnits|]
   where
     desc = "Uses multiple units"
+
+testChartAscentDescent :: IO OsPath -> TestTree
+testChartAscentDescent = testChart desc [osp|testChartAscentDescent|]
+  where
+    desc = "Charts ascent and descent"
 
 testUnmatchedActivityLabelWarning :: IO OsPath -> TestTree
 testUnmatchedActivityLabelWarning getTestDir = testCase desc $ do

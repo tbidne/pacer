@@ -1,0 +1,43 @@
+{
+  "garmin": {
+    "unit": "km"
+  },
+  "charts": [
+    {
+      "title": "Elevation",
+      "y-axis": "ascent",
+      "y1-axis": "descent"
+    },
+    {
+      "title": "Elevation Feet",
+      "y-axis": "ascent",
+      "y1-axis": "descent",
+      "distance-unit": "mi"
+    },
+    {
+      "title": "Large Ascent",
+      "y-axis": "distance",
+      "y1-axis": "ascent",
+      "filters": [
+        "ascent > 100m"
+      ]
+    },
+    {
+      "title": "Large Descent",
+      "y-axis": "distance",
+      "y1-axis": "descent",
+      "filters": [
+        "descent > 100m"
+      ]
+    },
+    {
+      "title": "Ascent sums",
+      "y-axis": "ascent",
+      "y1-axis": "descent",
+      "type": {
+        "name": "sum",
+        "period": "month"
+      }
+    }
+  ]
+}

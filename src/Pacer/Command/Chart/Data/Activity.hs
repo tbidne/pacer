@@ -61,7 +61,8 @@ import Pacer.Command.Chart.Data.Time.Timestamp (Timestamp)
 import Pacer.Command.Chart.Data.Time.Timestamp qualified as TS
 import Pacer.Command.Derive qualified as Derive
 import Pacer.Data.Distance
-  ( DistancePD,
+  ( DistanceNND,
+    DistancePD,
     DistanceUnit,
     HasDistance
       ( DistanceVal,
@@ -71,6 +72,7 @@ import Pacer.Data.Distance
         hideDistance
       ),
     SomeDistance (MkSomeDistance),
+    SomeDistanceNND,
     SomeDistancePD,
   )
 import Pacer.Data.Distance.Units
@@ -101,7 +103,9 @@ import Pacer.Utils.Show qualified as Show
 -- | Type for activities.
 type Activity :: DistanceUnit -> Type
 data Activity dist = MkActivity
-  { -- | The type of the activity. This is only used in filtering, hence it
+  { -- | Total ascent.
+    ascent :: DistanceNND dist,
+    -- | The type of the activity. This is only used in filtering, hence it
     -- is arguably redundant due to the existence of 'labels'. Its only
     -- justification is for interfacing with garmin (which has exactly one
     -- type), and though we could just parse that into labels, it is probably
@@ -109,6 +113,8 @@ data Activity dist = MkActivity
     atype :: Maybe ActivityType,
     -- | The start time of the activity.
     datetime :: Timestamp,
+    -- | Total descent.
+    descent :: DistanceNND dist,
     -- | The activity's total distance.
     distance :: DistancePD dist,
     -- | The activity's total duration.
@@ -133,8 +139,10 @@ instance (SingI dist) => ConvertDistance (Activity dist) where
 
   convertDistance_ r =
     MkActivity
-      { atype = r ^. #atype,
+      { ascent = convertDistance_ $ r ^. #ascent,
+        atype = r ^. #atype,
         datetime = r ^. #datetime,
+        descent = convertDistance_ $ r ^. #descent,
         distance = convertDistance_ $ r ^. #distance,
         duration = r ^. #duration,
         labels = r ^. #labels,
@@ -266,10 +274,12 @@ instance
 instance ToJSON SomeActivity where
   toJSON (MkSomeActivity sz r) =
     Json.object
-      $ [ "datetime" .= (r ^. #datetime),
+      $ [ "ascent" .= withSingI sz display (r ^. #ascent),
+          "datetime" .= (r ^. #datetime),
+          "descent" .= withSingI sz display (r ^. #descent),
           "distance" .= withSingI sz display (r ^. #distance),
-          "time" .= durationTimeString,
-          "labels" .= (r ^. #labels)
+          "labels" .= (r ^. #labels),
+          "time" .= durationTimeString
         ]
       ++ Json.encodeMaybes
         [ ("title", r ^. #title),
@@ -299,6 +309,12 @@ parseSomeActivityMaybeJson globalFilters = Json.withObject "SomeActivity" $ \v -
     someDistanceTxt <- v .: "distance"
     someDistance <- failErr . P.parseAll $ someDistanceTxt
 
+    ascentTxt <- v .:? "ascent"
+    ascentD <- for ascentTxt (failErr . P.parseAll @SomeDistanceNND)
+
+    descentTxt <- v .:? "descent"
+    descentD <- for descentTxt (failErr . P.parseAll @SomeDistanceNND)
+
     durationTxt <- v .: "time"
     duration <- failErr . P.parseAll $ durationTxt
 
@@ -307,7 +323,9 @@ parseSomeActivityMaybeJson globalFilters = Json.withObject "SomeActivity" $ \v -
 
     Json.failUnknownFields
       "SomeActivity"
-      [ "datetime",
+      [ "ascent",
+        "datetime",
+        "descent",
         "distance",
         "time",
         "labels",
@@ -317,16 +335,23 @@ parseSomeActivityMaybeJson globalFilters = Json.withObject "SomeActivity" $ \v -
       v
 
     pure $ case someDistance of
-      MkSomeDistance s distance ->
-        MkSomeActivity s
-          $ MkActivity
-            { atype = mAType,
-              datetime,
-              distance,
-              duration,
-              labels,
-              title
-            }
+      MkSomeDistance @d s distance ->
+        withSingI s
+          $
+          -- Convert ascent and descent into common units.
+          let ascent = maybe zero (DistU.convertDistance d) ascentD
+              descent = maybe zero (DistU.convertDistance d) descentD
+           in MkSomeActivity s
+                $ MkActivity
+                  { ascent,
+                    atype = mAType,
+                    datetime,
+                    descent,
+                    distance,
+                    duration,
+                    labels,
+                    title
+                  }
 
 -------------------------------------------------------------------------------
 --                                    Units                                  --

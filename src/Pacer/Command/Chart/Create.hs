@@ -101,7 +101,7 @@ createChartSeq ::
   Eff es Charts
 createChartSeq @env mChartConfig chartPaths = do
   (chartRequests, activitiesWithLabels) <- readChartInputs @env chartPaths
-  throwErr =<< Chart.mkCharts mChartConfig activitiesWithLabels chartRequests
+  Chart.mkCharts mChartConfig activitiesWithLabels chartRequests
 
 -- | Given file paths to activities and chart requests, reads the inputs.
 readChartInputs ::

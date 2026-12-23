@@ -46,12 +46,27 @@ import Pacer.Command.Chart.Data.Time.Timestamp qualified as TS
 import Pacer.Command.Chart.Params
   ( ActivitiesType (ActivitiesDefault, ActivitiesGarmin),
   )
-import Pacer.Data.Distance (Distance (MkDistance), DistancePD)
+import Pacer.Data.Distance
+  ( Distance (MkDistance),
+    DistanceNND,
+    DistancePD,
+    DistanceUnit (Foot),
+  )
 import Pacer.Data.Distance qualified as Distance
-import Pacer.Data.Distance.Units (DistanceUnit (Kilometer, Meter, Mile))
+import Pacer.Data.Distance.Units
+  ( DistanceUnit (Kilometer, Meter, Mile),
+    SDistanceUnit (SFoot, SKilometer, SMeter, SMile),
+  )
 import Pacer.Data.Distance.Units qualified as DistanceU
 import Pacer.Data.Duration (DurationPD)
-import Pacer.Exception (GarminE (GarminDecode, GarminMeters, GarminOther))
+import Pacer.Exception
+  ( GarminE
+      ( GarminDecode,
+        GarminFeet,
+        GarminMeters,
+        GarminOther
+      ),
+  )
 import Pacer.Prelude
 import Pacer.Utils qualified as Utils
 import Pacer.Utils.Show qualified as Utils.Show
@@ -60,8 +75,10 @@ import Text.Megaparsec qualified as MP
 import Text.Megaparsec.Char qualified as MPC
 
 data GarminAct d = MkGarminAct
-  { atype :: ActivityType,
+  { ascent :: Maybe (DistanceNND d),
+    atype :: ActivityType,
     datetime :: Timestamp,
+    descent :: Maybe (DistanceNND d),
     distance :: DistancePD d,
     duration :: DurationPD,
     title :: Text
@@ -76,18 +93,21 @@ makeFieldLabelsNoPrefix ''GarminAct
 -- Running,2025-02-06 17:06:03,false,"Wellington Running","5.48","447","00:31:24","153","176","3.6","153","173","5:44","4:06","215","200","1.15","8.6","9.5","281","5:01","371","0.0","343","641","4,808","--","--","No","00:02:15.3","6","00:31:08","00:32:57","-4","190"
 
 parseGarminRow ::
-  forall d.
+  forall (d :: DistanceUnit).
   (SingI d) =>
   List FilterExpr ->
   NamedRecord ->
   Parser (Maybe (GarminAct d))
-parseGarminRow globalFilters r = do
+parseGarminRow @d globalFilters r = do
   activityType <- MkActivityType <$> r .: "Activity Type"
 
   Expr.guardActivityType globalFilters activityType $ do
     title <- r .: "Title"
     datetime <- parseDatetime =<< r .: "Date"
     distance <- parseDistance activityType r
+
+    ascent <- parseAscentDescent @d "Total Ascent" r
+    descent <- parseAscentDescent @d "Total Descent" r
 
     -- NOTE: [Garmin Time]
     --
@@ -117,8 +137,10 @@ parseGarminRow globalFilters r = do
 
     pure
       MkGarminAct
-        { atype = activityType,
+        { ascent,
+          atype = activityType,
           datetime = ts,
+          descent,
           distance,
           duration,
           title
@@ -164,6 +186,7 @@ readActivitiesCsv @env @_ @es inputDistUnit globalFilters csvPath = addNamespace
   bs <- readCsv csvOsPath
 
   someActivitiesList <- case inputDistUnit of
+    Foot -> throwM GarminFeet
     Meter -> throwM GarminMeters
     Kilometer -> bsToActivities Kilometer bs
     Mile -> bsToActivities Mile bs
@@ -203,8 +226,10 @@ readActivitiesCsv @env @_ @es inputDistUnit globalFilters csvPath = addNamespace
     toSomeActivity @d gr =
       MkSomeActivity (sing @d)
         $ MkActivity
-          { atype = Just $ gr ^. #atype,
+          { ascent = fromMaybe zero $ gr ^. #ascent,
+            atype = Just $ gr ^. #atype,
             datetime = gr ^. #datetime,
+            descent = fromMaybe zero $ gr ^. #descent,
             distance = Distance.forceUnit $ gr ^. #distance,
             duration = gr ^. #duration,
             labels = Set.fromList [],
@@ -298,7 +323,7 @@ getActivitiesType activitiesPath = do
     activitiesBaseNameTxt = T.toCaseFold $ packText $ decodeLenient activitiesBaseName
     activitiesExt = OsPath.takeExtension activitiesOsPath
 
--- | Parses the distance. Non-trivial as the units can aparently vary with
+-- | Parses the distance. Non-trivial as the units can apparently vary with
 -- the activity type (ugh).
 parseDistance ::
   forall d.
@@ -317,9 +342,29 @@ parseDistance @d actTy r = do
     "Track Running" ->
       DistanceU.convertDistance d $ MkDistance @Meter distance
     _ -> MkDistance distance
-  where
-    parseX :: forall x. (P.Parser x) => Text -> Parser x
-    parseX = P.parseAll >>> failErr
+
+parseAscentDescent ::
+  forall (d :: DistanceUnit).
+  (SingI d) =>
+  ByteString ->
+  NamedRecord ->
+  Parser (Maybe (DistanceNND d))
+parseAscentDescent @d key r = do
+  r .: key <&> \case
+    -- Sometimes garmin stores these as '--'.
+    "--" -> Nothing
+    other -> case P.parseAll @NNDouble other of
+      -- We don't want failures to kill the entire parse, so no fail. Would
+      -- be nice to log these.
+      Err _ -> Nothing
+      Ok distance -> Just $ case sing @d of
+        SFoot -> DistanceU.convertDistance d $ MkDistance @Foot distance
+        SMeter -> DistanceU.convertDistance d $ MkDistance @Meter distance
+        SKilometer -> DistanceU.convertDistance d $ MkDistance @Meter distance
+        SMile -> DistanceU.convertDistance d $ MkDistance @Foot distance
+
+parseX :: forall x. (P.Parser x) => Text -> Parser x
+parseX = P.parseAll >>> failErr
 
 readCsv ::
   (FileReader :> es) =>

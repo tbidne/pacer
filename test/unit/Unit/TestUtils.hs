@@ -190,14 +190,14 @@ genℕ1 = G.integral (R.exponentialFrom 1 1 1_000_000)
 -- the double directly, to prevent generating doubles w/ many decimals e.g.
 -- N.12345678. These may end up requiring exponential notation e.g.
 -- 1234.5678e-300, which we do _not_ support.
-genDoubleNN :: Gen Double
+genDoubleNN :: Gen NNDouble
 genDoubleNN = do
   t <- genTextDoublePrecision True
 
   let t' = unpackText t
 
   case TR.readMaybe t' of
-    Just x -> pure x
+    Just x -> pure $ unsafeNonNegative x
     Nothing -> error $ "Could not read double: " <> t'
 
 genDoublePos :: Gen PDouble

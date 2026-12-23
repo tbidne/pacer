@@ -97,7 +97,7 @@ instance (Fromℤ a, MetricSpace a, MGroup a, Ord a, SingI d) => Ord (Pace d a) 
       x' = normalize x ^. #unPace
       y' = normalize y ^. #unPace
 
-instance (Fromℤ a, MetricSpace a, MGroup a, SingI d, Toℝ a) => Display (Pace d a) where
+instance (Fromℚ a, MetricSpace a, MGroup a, SingI d, Toℝ a) => Display (Pace d a) where
   displayBuilder :: forall e. (SingI e) => Pace e a -> TextBuilderLinear
   displayBuilder (MkPace r) =
     mconcat
@@ -131,7 +131,7 @@ instance (MGroup a) => MSpace (Pace d a) a where
 --                                    Units                                  --
 -------------------------------------------------------------------------------
 
-instance (Fromℤ a, MGroup a, SingI d) => ConvertDistance (Pace d a) where
+instance (Fromℚ a, MGroup a, SingI d) => ConvertDistance (Pace d a) where
   type ConvertedDistance (Pace d a) e = Pace e a
   type ToConstraints (Pace d a) _ = CUnit
 
@@ -265,10 +265,10 @@ type SomePacePD = SomePace PDouble
 instance (NFData a) => NFData (SomePace a) where
   rnf (MkSomePace s p) = s `deepseq` p `deepseq` ()
 
-instance (Fromℤ a, MetricSpace a, MGroup a) => Eq (SomePace a) where
+instance (Fromℚ a, MetricSpace a, MGroup a) => Eq (SomePace a) where
   (==) = applySomePace2 (==)
 
-instance (Fromℤ a, MetricSpace a, MGroup a, Ord a) => Ord (SomePace a) where
+instance (Fromℚ a, MetricSpace a, MGroup a, Ord a) => Ord (SomePace a) where
   (<=) = applySomePace2 (<=)
 
 instance (Show a) => Show (SomePace a) where
@@ -281,7 +281,7 @@ instance (Show a) => Show (SomePace a) where
           . withSingI s showsPrec 11 x
       )
 
-instance (Fromℤ a, MetricSpace a, MGroup a, Toℝ a) => Display (SomePace a) where
+instance (Fromℚ a, MetricSpace a, MGroup a, Toℝ a) => Display (SomePace a) where
   displayBuilder (MkSomePace s x) = withSingI s displayBuilder x
 
 -------------------------------------------------------------------------------
@@ -298,7 +298,7 @@ instance (MGroup a) => MSpace (SomePace a) a where
 --                                    Units                                  --
 -------------------------------------------------------------------------------
 
-instance (Fromℤ a, MGroup a) => ConvertDistance (SomePace a) where
+instance (Fromℚ a, MGroup a) => ConvertDistance (SomePace a) where
   type ConvertedDistance (SomePace a) e = Pace e a
   type ToConstraints (SomePace a) _ = CUnit
 
@@ -365,7 +365,7 @@ applySomePace ::
 applySomePace f (MkSomePace u p) = withSingI u f p
 
 applySomePace2 ::
-  (Fromℤ a, MGroup a) =>
+  (Fromℚ a, MGroup a) =>
   (forall d. (SingI d) => Pace d a -> Pace d a -> r) ->
   SomePace a ->
   SomePace a ->

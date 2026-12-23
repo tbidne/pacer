@@ -27,9 +27,19 @@ atomTests =
     "Atoms"
     $ testGoldenParams
     <$> [ MkGoldenParams
+            { testDesc = "Ascent",
+              testName = [osp|testParseExprAtomAscent|],
+              runner = pure $ parseExpr "ascent > 1000m"
+            },
+          MkGoldenParams
             { testDesc = "Datetime",
               testName = [osp|testParseExprAtomDatetime|],
               runner = pure $ parseExpr "datetime = 2024"
+            },
+          MkGoldenParams
+            { testDesc = "Descent",
+              testName = [osp|testParseExprAtomDescent|],
+              runner = pure $ parseExpr "descent <= 500 ft"
             },
           MkGoldenParams
             { testDesc = "Distance",
@@ -202,6 +212,11 @@ exprTests =
             { testDesc = "Expr3",
               testName = [osp|testParseExpr3|],
               runner = pure $ parseExpr "(distance = 20 km or labels⊇{foo bar, baz}) and pace <= 4m24s /km)"
+            },
+          MkGoldenParams
+            { testDesc = "Expr4",
+              testName = [osp|testParseExpr4|],
+              runner = pure $ parseExpr "ascent > 100 m and descent > 200 feet"
             },
           MkGoldenParams
             { testDesc = "Expr Failure 1",

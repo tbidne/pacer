@@ -61,6 +61,15 @@
       "pace-unit": "m"
     },
     {
+      "title": "Activities with ascent",
+      "description": "The same activities as before, but in miles.",
+      "y-axis": "distance",
+      "y1-axis": "ascent",
+      "filters": [
+        "ascent > 100m or descent > 50m"
+      ]
+    },
+    {
       // Only takes activities with label 'marathon'
       "title": "Marathons",
       "filters": [
