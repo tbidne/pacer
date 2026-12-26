@@ -77,10 +77,11 @@ export function formatSeconds(value: number): string {
   const s = Math.floor(n % 60);
 
   const dStr = d > 0 ? `${d}d ` : "";
-  const hStr = h > 0 ? `${h}h ` : "";
+  const hStr = h > 0 ? `${h}:` : "";
+  const mStr = h > 0 ? `${pad2(s)}` : `${s}`;
   const sStr = pad2(s);
 
-  return `${dStr}${hStr}${m}'${sStr}"`;
+  return `${dStr}${hStr}${mStr}:${sStr}`;
 }
 
 export function formatOptsSeconds(
