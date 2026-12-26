@@ -88,12 +88,22 @@ import Pacer.Utils.Json qualified as Json
 mkYJson :: DistanceUnit -> List Double -> YAxisType -> Text -> JsonValue
 mkYJson dunit yVal yType yId =
   Json.object
-    [ "data" .= yVal,
+    [ "data" .= (doubleToJson <$> yVal),
       "label" .= mkYLabel yType, -- m, km, mi
       "type" .= yType, -- distance, duration, pace
       "id" .= yId -- y, y1
     ]
   where
+    -- By rounding up to 2 digits, we make the output a bit more stable and
+    -- don't have to worry about rounding on the frontend.
+    --
+    -- This seems to work pretty well, and unlike roundDec2DropZ, means we
+    -- do not need to format to string then parse back to double.
+    --
+    -- Alternatively, we could convert to Fixed.
+    doubleToJson :: Double -> Double
+    doubleToJson x = fromInteger (round (x * 100)) / 100
+
     mkYLabel :: YAxisType -> Text
     mkYLabel = \case
       YAxisAscent -> display dunit

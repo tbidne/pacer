@@ -15,8 +15,8 @@ build/charts.json
           "y": {
             "data": [
               5,
-              32.1868,
-              42.195,
+              32.19,
+              42.2,
               10,
               10
             ],
@@ -47,8 +47,8 @@ build/charts.json
           },
           "y1": {
             "data": [
-              32.1868,
-              42.195
+              32.19,
+              42.2
             ],
             "id": "y1",
             "label": "km",
@@ -67,7 +67,7 @@ build/charts.json
         "yAxes": {
           "y": {
             "data": [
-              284.3938855314611
+              284.39
             ],
             "id": "y",
             "label": "pace /km",

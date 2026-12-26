@@ -11,8 +11,8 @@ build/charts.json
         "yAxes": {
           "y": {
             "data": [
-              42.195,
-              42.195
+              42.2,
+              42.2
             ],
             "id": "y",
             "label": "km",
@@ -33,9 +33,9 @@ build/charts.json
         "yAxes": {
           "y": {
             "data": [
-              42.195,
-              42.195,
-              42.195
+              42.2,
+              42.2,
+              42.2
             ],
             "id": "y",
             "label": "km",
@@ -56,9 +56,9 @@ build/charts.json
         "yAxes": {
           "y": {
             "data": [
-              42.195,
-              42.195,
-              42.195
+              42.2,
+              42.2,
+              42.2
             ],
             "id": "y",
             "label": "km",
@@ -77,7 +77,7 @@ build/charts.json
         "yAxes": {
           "y": {
             "data": [
-              42.195
+              42.2
             ],
             "id": "y",
             "label": "km",
