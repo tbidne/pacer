@@ -81,7 +81,8 @@ data GarminAct d = MkGarminAct
     descent :: Maybe (DistanceNND d),
     distance :: DistancePD d,
     duration :: DurationPD,
-    title :: Text
+    title :: Text,
+    warnings :: List Text
   }
   deriving stock (Eq, Show)
 
@@ -106,8 +107,13 @@ parseGarminRow @d globalFilters r = do
     datetime <- parseDatetime =<< r .: "Date"
     distance <- parseDistance activityType r
 
-    ascent <- parseAscentDescent @d "Total Ascent" r
-    descent <- parseAscentDescent @d "Total Descent" r
+    (mAscentErr, ascent) <- parseAscentDescent @d "Total Ascent" r
+    (mDescentErr, descent) <- parseAscentDescent @d "Total Descent" r
+    let elevErrs = case (mAscentErr, mDescentErr) of
+          (Nothing, Nothing) -> []
+          (Just a, Nothing) -> [a]
+          (Nothing, Just d) -> [d]
+          (Just a, Just d) -> [a, d]
 
     -- NOTE: [Garmin Time]
     --
@@ -143,7 +149,8 @@ parseGarminRow @d globalFilters r = do
           descent,
           distance,
           duration,
-          title
+          title,
+          warnings = elevErrs
         }
   where
     parseDatetime :: String -> Parser LocalTime
@@ -262,7 +269,10 @@ readActivitiesCsv @env @_ @es inputDistUnit globalFilters csvPath = addNamespace
 
         foldGarmin (idx + 1, posErrs', activitiesList) rs
       Cons (Right mr) rs -> case mr of
-        Just r ->
+        Just r -> do
+          -- Handle general warnings here.
+          for_ (r ^. #warnings) (handleWarn idx)
+
           foldGarmin (idx + 1, posErrs, toSomeActivity @d r : activitiesList) rs
         Nothing ->
           foldGarmin (idx + 1, posErrs, activitiesList) rs
@@ -281,6 +291,14 @@ readActivitiesCsv @env @_ @es inputDistUnit globalFilters csvPath = addNamespace
           pure nonPosErrs
       where
         errTxt = packText err
+
+    handleWarn :: Natural -> Text -> Eff es Unit
+    handleWarn idx err =
+      $(Logger.logWarn)
+        $ "Csv parse warning on line "
+        <> showt idx
+        <> ": "
+        <> err
 
 -- Index and parsed activities
 type GarminAcc =
@@ -348,16 +366,24 @@ parseAscentDescent ::
   (SingI d) =>
   ByteString ->
   NamedRecord ->
-  Parser (Maybe (DistanceNND d))
+  Parser (Tuple2 (Maybe Text) (Maybe (DistanceNND d)))
 parseAscentDescent @d key r = do
   r .: key <&> \case
     -- Sometimes garmin stores these as '--'.
-    "--" -> Nothing
+    "--" -> (Nothing, Nothing)
     other -> case P.parseAll @NNDouble other of
       -- We don't want failures to kill the entire parse, so no fail. Would
       -- be nice to log these.
-      Err _ -> Nothing
-      Ok distance -> Just $ case sing @d of
+      Err err ->
+        let msg =
+              mconcat
+                [ "Error parsing elevation '",
+                  decodeUtf8Lenient key,
+                  "': ",
+                  packText err
+                ]
+         in (Just msg, Nothing)
+      Ok distance -> (Nothing,) $ Just $ case sing @d of
         SFoot -> DistanceU.convertDistance d $ MkDistance @Foot distance
         SMeter -> DistanceU.convertDistance d $ MkDistance @Meter distance
         SKilometer -> DistanceU.convertDistance d $ MkDistance @Meter distance
